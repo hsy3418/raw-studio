@@ -55,6 +55,10 @@ Open [test-data/cr2](https://github.com/hsy3418/raw-studio/tree/main/test-data/c
 
 Click inside the graph to add a point, then drag a handle to move it. The graph follows the gesture; the photograph updates and the edit saves when you release the pointer. Each drag is one undo step. Numeric inputs remain available for precise or keyboard editing. Endpoints stay anchored at input 0 and 1; interior points cannot cross their neighbors.
 
+## Library workspace
+
+Use **Library** for an adjustable thumbnail grid with 48 photographs per page. Saved-edit thumbnails load automatically for originals and stack results. Double-click or select **Open in Develop** to edit; workspace, browsing selection, thumbnail size, page and scroll survive navigation and reload. During stacking, **Hide progress** allows browsing and **Stack progress** restores the controls. See [Library guide](docs/LIBRARY.md). Search, ratings, albums and multi-selection remain separate [planned issues](https://github.com/hsy3418/raw-studio/issues/25).
+
 ## Preview navigation
 
 The filmstrip opens by default and lists all imported images. Imports reopen it if hidden. Select a card to return to that photo, or use **Delete selected** to remove only its app-managed copy after confirmation. Use **Hide filmstrip** for more preview space.

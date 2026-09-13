@@ -53,6 +53,8 @@ export class Editor {
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
   private emit(patch: Partial<EditorState>) { this.state = { ...this.state, ...patch }; this.listeners.forEach((listener) => listener()); }
 
+  constructor(private readonly initialSelectedId: string | null = null) {}
+
   async load() {
     if (this.stackBusy) return;
     const epoch = ++this.listEpoch;
@@ -89,13 +91,30 @@ export class Editor {
       if (current && !images.some((image) => image.id === current.id)) images.unshift(current);
       this.emit({ images, health, loading: false });
       if (!this.state.selectedId && images[0]) {
-        const image = images[0];
+        const image = images.find(item => item.id === this.initialSelectedId) ?? images[0];
         this.emit({ selectedId: image.id, adjustments: this.sessions.get(image.id)!.present, saveStatus: 'Saved locally' });
         await this.renderPreview();
       } else if (this.state.selectedId && (!this.state.preview || this.state.previewError)) {
         await this.renderPreview();
       }
     } catch (error) { if (epoch === this.listEpoch) this.emit({ loading: false, error: message(error) }); }
+  }
+  async loadLibraryForBrowsing() {
+    if (!this.stackBusy || !this.state.loading) return;
+    const epoch = ++this.listEpoch;
+    try {
+      // Catalog and thumbnail endpoints have independent stack-safe read paths.
+      const [images, health] = await Promise.all([api.list(), api.health()]);
+      if (epoch !== this.listEpoch || !this.stackBusy) return;
+      this.restoreSessions(images);
+      const image = images.find(item => item.id === this.initialSelectedId) ?? images[0];
+      this.emit({ images, health, loading: false, selectedId: image?.id ?? null,
+        adjustments: image ? this.sessions.get(image.id)!.present : null,
+        saveStatus: image ? 'Saved locally' : 'No image selected' });
+      // Do not request a Develop preview while its worker is occupied by a stack.
+    } catch (error) {
+      if (epoch === this.listEpoch) this.emit({ error: message(error) });
+    }
   }
   private restoreSessions(images: ImageRecord[]) {
     for (const image of images) {

@@ -28,6 +28,13 @@
 - Editable float32 linear-sRGB master, TIFF/JPEG/PNG downloads, progress/cancellation/reload recovery and shared stacking admission.
 - Synthetic numerical tests measure noise reduction/detail retention; real production-browser processing verifies import, merge, edits, reload and downloads. Real matched camera bursts remain needed. See [noise guide](NOISE.md).
 
+## Library workspace — implemented (issue #1)
+- Dedicated Library/Develop navigation, 48-card pages, adjustable thumbnail size and automatic saved-edit thumbnails.
+- Persistent browsing selection/page/size/scroll, keyboard opening/navigation and narrow-viewport support.
+- Browsing remains available during stacking; progress can be hidden/reopened and unsafe mutations stay guarded.
+- Synthetic 2,000-image catalog benchmark verifies bounded grid/thumbnail traffic. The catalog API still loads all metadata; Mac performance is unverified. See [Library guide](LIBRARY.md).
+- Next: [search/sort/filter #2](https://github.com/hsy3418/raw-studio/issues/2), then [multi-selection/stack launch #3](https://github.com/hsy3418/raw-studio/issues/3). Full prioritized backlog: [feature tracker #25](https://github.com/hsy3418/raw-studio/issues/25).
+
 ## 0.5 — Astrophotography
 - Star detection/alignment and outlier rejection distinct from ordinary scene registration.
 - Treat foreground/star motion separately; tracked/untracked workflows explicitly identified.

@@ -1,4 +1,4 @@
-# Verification — editor, HDR, focus and noise stacking
+# Verification — Library workspace, editor and stacking
 
 Executed on Linux ARM64 with Python 3.12.3, rawpy 0.27.1 / LibRaw 0.22.1, Node 26.8.2, and Chromium. This is functional verification, not a claim of Lightroom-equivalent rendering or Mac compatibility.
 
@@ -6,24 +6,45 @@ Executed on Linux ARM64 with Python 3.12.3, rawpy 0.27.1 / LibRaw 0.22.1, Node 2
 
 ```text
 uv run pytest -q
-216 passed, 2 warnings in 42.77s
+245 passed, 2 warnings in 45.77s
 
 uv run --frozen ruff check backend
 All checks passed!
 
 npm --prefix frontend test -- --run
-10 test files passed; 162 tests passed
+11 test files passed; 183 tests passed
 
 npm --prefix frontend run build
 TypeScript compilation and Vite production build passed
 
 cd e2e && CI=1 npm test
-18 passed (1.4m)
+21 passed (1.9m)
 ```
 
 The final browser run started a fresh local service automatically and served the production build, not the Vite development server. It tested real HTTP APIs and Chromium; no fetch mocks were used in the browser suite. Frontend unit/component tests use explicit fetch mocks.
 
 GitHub Actions runs backend tests, frontend tests/build, and Chromium integration tests on pushes and pull requests. Consult the repository Actions tab for the current remote run status; the above results are local execution results.
+
+## Library workspace checks and synthetic catalog measurements
+
+- Backend tests cover saved-edit thumbnail pixels for original/HDR/focus/noise, longest-edge/aspect/profile, persistent cache hits/invalidation, ETag revalidation, deletion/edit races, bounded independent workers, safe UUID paths, and catalog listing while the heavy-work lock is held.
+- Component tests cover independent browse/editor selections, save failure, keyboard movement, thumbnail retry, storage corruption/unavailability, 48-card pagination, and all three stacking modes with hide/reopen progress.
+- Real Chromium verifies 55 synthetic PNG imports with automatic thumbnails, page/size/selection persistence, actual 400px grid-scroll restoration through navigation and reload, saved exposure reflected in thumbnail bytes, and keyboard opening at 390px without horizontal overflow.
+- The real noise-job browser test hides progress, enters Library while the job is active, verifies browsing controls remain enabled and Develop opening remains disabled, reopens progress, reloads, then cancels the job. Its capture fixtures are synthetic repeated exposures.
+
+Reproduce the backend catalog benchmark:
+
+```bash
+uv run --frozen python backend/tests/benchmark_library.py
+# Optional: generate every thumbnail, not just the first page:
+uv run --frozen python backend/tests/benchmark_library.py --all-thumbnails
+```
+
+Parent-observed Linux ARM64/Python 3.12.3 measurement with 2,000 synthetic 640×400 linear-preview records, eight concurrent HTTP requests and two thumbnail workers: catalog first 250.017ms, median 224.348ms; cold 48-thumbnail page with the heavy lock held 855.012ms; warm page 49.211ms. Exactly 48 cache entries existed after the first page. These are in-process ASGI timings, not network/RAW/Mac measurements.
+
+The production-browser fixture adds 2,000 synthetic 96×64 PNG catalog clones to the isolated browser-test directory, then cleans up only those IDs. The final observed run rendered exactly 48 grid image elements and issued exactly 48 thumbnail requests for 48 unique image IDs on the first page; navigation to the first loaded thumbnail took 724ms. This is an observation, not a timing pass threshold or Mac performance promise. Run `cd e2e && CI=1 npm test -- library-workspace.spec.js` after the production build. The filesystem-seeded benchmark is skipped when targeting an external server; ordinary HTTP-import tests still run.
+
+The metadata API still returns the entire catalog, and the Develop filmstrip retains all metadata cards. Only the dedicated Library grid/thumbnail workload is page-bounded. Thumbnails show saved reduced-resolution previews, not true 100% original detail. Search/filter preservation is not claimed before the separate search/filter feature exists.
 
 ## Real camera fixture
 
@@ -51,7 +72,7 @@ Other browser tests use an explicitly synthetic gradient PNG, covering histogram
 - A deliberately letterboxed mobile SVG verifies coordinate mapping, capture outside the graph, clamping, and Before-mode protection. These curve-specific fixtures are synthetic PNGs; no touch hardware or Safari was tested.
 - The real CR2 preview at a 1440 × 800 viewport now fits at about 522 pixels high, compared with about 349 before the layout change. The test measures the visible image, not just its containing element.
 - Zoom/pan/fit, pan bounds, switching image aspect ratios, collapsed/expanded filmstrip, and unchanged saved adjustments are covered by real-browser checks. Zoom magnifies the reduced-resolution preview; it is not full-resolution 1:1.
-- Library is open by default and after reload, and import reveals it again if collapsed. Synthetic PNG browser tests verify retained imports, switching back, cancel/confirm deletion, persistence after reload, unchanged source bytes, and a bounded scrollable 12-image library on desktop/mobile layouts. Unvisited images show filenames and explicit preview placeholders, not fabricated thumbnails. Laptop preview remains over 400 pixels high with the library open and over 480 when collapsed.
+- The Develop filmstrip is open by default and after reload, and import reveals it again if collapsed. Synthetic PNG browser tests verify retained imports, switching back, cancel/confirm deletion, persistence after reload, unchanged source bytes, and a bounded scrollable 12-image library on desktop/mobile layouts. Unvisited images show filenames and explicit preview placeholders, not fabricated thumbnails. Laptop preview remains over 400 pixels high with the library open and over 480 when collapsed.
 - A 390 × 844 viewport has no horizontal page overflow. A regression assertion prevents the preview label from stretching over the image.
 
 ## Reproduce browser tests

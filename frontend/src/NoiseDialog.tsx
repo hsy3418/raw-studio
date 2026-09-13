@@ -49,6 +49,7 @@ export function NoiseDialog({ state, onStack, onCancel, onClose }: {
     </div>}
     {error && <p className="dialog-error" role="alert">{error}</p>}
     <div className="dialog-actions">
+      {busy && <button onClick={onClose}>Hide progress</button>}
       {busy ? <button disabled={!job || cancelling || job.status === 'succeeded'} onClick={onCancel}>Cancel noise stack</button> : <><button onClick={onClose}>Close</button><button className="primary" disabled={!!validation || state.loading || state.hdrBusy || state.focusBusy} aria-describedby={validation ? 'noise-validation' : undefined} onClick={() => { if (!validation) onStack(request); }}>Stack noise</button></>}
     </div>
   </Dialog>;

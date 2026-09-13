@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Editor } from './editor';
+import { Library, PAGE_SIZE } from './Library';
+import { readLibraryView, saveLibraryView, type LibraryView } from './library-state';
 import { Controls } from './Controls';
 import { Histogram } from './Histogram';
 import { CurveEditor } from './CurveEditor';
@@ -13,9 +15,15 @@ import { PhotoViewer } from './PhotoViewer';
 import { defaults } from './types';
 
 export default function App() {
-  const [editor] = useState(() => new Editor());
+  const [view, setView] = useState(readLibraryView);
+  const [editor] = useState(() => new Editor(view.developId));
+  const { workspace, browseId } = view;
+  const updateView = (patch: Partial<LibraryView>) => setView(current => ({ ...current, ...patch }));
+  const setWorkspace = (workspace: LibraryView['workspace']) => updateView({ workspace });
+  const setBrowseId = (browseId: string) => updateView({ browseId });
   const state = useSyncExternalStore(editor.subscribe, editor.getSnapshot);
   const [modal, setModal] = useState<'export' | 'delete' | 'hdr' | 'focus' | 'noise' | null>(null);
+  const [trackedStack, setTrackedStack] = useState<'hdr' | 'focus' | 'noise' | null>(null);
   const [format, setFormat] = useState<'jpeg' | 'png'>('jpeg');
   const [quality, setQuality] = useState(95);
   const [notice, setNotice] = useState('');
@@ -24,6 +32,16 @@ export default function App() {
   const fileInput = useRef<HTMLInputElement>(null);
   const busy = state.noiseBusy || state.focusBusy || state.hdrBusy || state.switching || !!state.importing || state.deleting || state.exporting;
   const selected = state.images.find((image) => image.id === state.selectedId);
+  useEffect(() => { saveLibraryView({ ...view, developId: state.selectedId ?? view.developId }); }, [view, state.selectedId]);
+  useEffect(() => {
+    if (state.loading) return;
+    setView(current => {
+      const page = Math.min(current.page, Math.max(0, Math.ceil(state.images.length / PAGE_SIZE) - 1));
+      const browseId = state.images.some(image => image.id === current.browseId) ? current.browseId : null;
+      if (page === current.page && browseId === current.browseId) return current;
+      return { ...current, page, browseId, scroll: page === current.page ? current.scroll : 0 };
+    });
+  }, [state.loading, state.images]);
   useEffect(() => {
     void editor.load();
     const leaving = (event: BeforeUnloadEvent) => {
@@ -37,7 +55,7 @@ export default function App() {
   useEffect(() => {
     const keyboard = (event: KeyboardEvent) => {
       const target = event.target;
-      if (modal || busy || (target instanceof HTMLElement && (target.matches('input, textarea, select') || target.isContentEditable))) return;
+      if (workspace !== 'develop' || modal || busy || (target instanceof HTMLElement && (target.matches('input, textarea, select') || target.isContentEditable))) return;
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z' && !state.before) {
         event.preventDefault(); if (event.shiftKey) editor.redo(); else editor.undo();
       } else if (!event.ctrlKey && !event.metaKey && !event.altKey && event.key.toLowerCase() === 'b') {
@@ -46,15 +64,23 @@ export default function App() {
     };
     document.addEventListener('keydown', keyboard);
     return () => document.removeEventListener('keydown', keyboard);
-  }, [editor, busy, modal, state.before]);
-  useEffect(() => { if (state.hdrBusy) setModal('hdr'); }, [state.hdrBusy]);
-  useEffect(() => { if (state.focusBusy) setModal('focus'); }, [state.focusBusy]);
-  useEffect(() => { if (state.noiseBusy || state.noiseError) setModal('noise'); }, [state.noiseBusy, state.noiseError]);
+  }, [editor, busy, modal, state.before, workspace]);
+  useEffect(() => { if (state.hdrBusy) { setTrackedStack('hdr'); setModal('hdr'); } }, [state.hdrBusy]);
+  useEffect(() => { if (state.focusBusy) { setTrackedStack('focus'); setModal('focus'); } }, [state.focusBusy]);
+  useEffect(() => { if (state.noiseBusy) { setTrackedStack('noise'); setModal('noise'); } }, [state.noiseBusy]);
+  useEffect(() => {
+    if (workspace === 'library' && state.loading && (state.hdrBusy || state.focusBusy || state.noiseBusy)) void editor.loadLibraryForBrowsing();
+  }, [editor, workspace, state.loading, state.hdrBusy, state.focusBusy, state.noiseBusy]);
   const importFiles = (files: FileList | null) => {
     if (!files?.length || busy) return;
     setFilmstripOpen(true);
     void editor.importFiles(Array.from(files));
   };
+  async function openInDevelop(id: string) {
+    if (busy || state.loading) return;
+    await editor.select(id);
+    if (editor.getSnapshot().selectedId === id) setWorkspace('develop');
+  }
   async function download(master = false) {
     const result = master ? (selected?.kind === 'noise' ? await editor.exportNoiseMaster() : selected?.kind === 'focus' ? await editor.exportFocusMaster() : await editor.exportHDRMaster()) : await editor.exportImage(format, quality);
     if (!result) return;
@@ -68,7 +94,12 @@ export default function App() {
   return <div className="app-shell">
     <header className="app-header">
       <div className="brand"><span className="brand-symbol" aria-hidden="true">◉</span><h1>RAW<span>STUDIO</span></h1><span className="version">LOCAL / 01</span></div>
+      <nav aria-label="Workspace" className="workspace-nav">
+        <button aria-pressed={workspace === 'library'} onClick={() => setWorkspace('library')}>Library</button>
+        <button aria-pressed={workspace === 'develop'} onClick={() => setWorkspace('develop')}>Develop</button>
+      </nav>
       <div className="header-actions">
+        {trackedStack && <button onClick={() => setModal(trackedStack)}>Stack progress</button>}
         <input ref={fileInput} className="visually-hidden" type="file" multiple aria-label="Import photographs" accept=".cr2,.dng,.nef,.arw,.raf,.rw2,.orf,.pef,.jpg,.jpeg,.png,.webp,.tif,.tiff" onChange={(event) => { importFiles(event.target.files); event.target.value = ''; }} />
         <button disabled={busy || state.loading} onClick={() => fileInput.current?.click()}>Import</button>
         <button disabled={busy || state.loading} onClick={() => setModal('hdr')}>HDR merge</button>
@@ -77,7 +108,7 @@ export default function App() {
         <button className="primary" disabled={!selected || busy} onClick={() => setModal('export')}>Export</button>
       </div>
     </header>
-    <div className="workspace">
+    {workspace === 'library' ? <Library images={state.images} view={view} onViewChange={updateView} selectedId={browseId} onSelect={setBrowseId} onOpen={id => void openInDevelop(id)} busy={busy || state.loading} /> : <div className="workspace">
       <main className="main-pane">
         <div className="image-toolbar"><div className="file-heading"><span className="eyebrow">DEVELOP <span aria-hidden="true">/</span></span><strong title={selected?.filename}>{selected?.filename ?? 'Untitled workspace'}</strong></div><div className="save-indicator"><span data-testid="save-status" role="status" aria-live="polite">{state.saveStatus}</span>{state.saveStatus === 'Save failed' && <button onClick={() => { editor.dismissError(); void editor.flush(); }}>Retry save</button>}</div></div>
         <div className="edit-toolbar"><div className="history-actions">
@@ -131,7 +162,7 @@ export default function App() {
         </section>}
         <CurveEditor key={state.selectedId} points={state.adjustments?.curve ?? defaults().curve} disabled={!selected || busy || state.before} onChange={(curve) => editor.change({ curve })} />
       </aside>
-    </div>
+    </div>}
     {state.importing && <div role="status" className="toast">{state.importing}</div>}
     {state.error && !modal && <div role="alert" className="error-banner">{state.error}<div className="error-actions"><button disabled={busy || state.loading} onClick={() => void editor.load()}>Reconnect</button><button onClick={() => editor.dismissError()}>Dismiss</button></div></div>}
     {notice && <div className="toast" role="status">{notice}<button aria-label="Dismiss notification" onClick={() => setNotice('')}>×</button></div>}

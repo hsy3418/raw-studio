@@ -1,5 +1,14 @@
 import json
 import os
+import threading
+
+# Fixed stripes bound synchronization state regardless of catalog size. Only
+# publication/deletion takes these locks, never rendering or heavy stacking.
+_IMAGE_LOCKS = tuple(threading.Lock() for _ in range(64))
+
+
+def image_lock(folder):
+    return _IMAGE_LOCKS[hash(folder) % len(_IMAGE_LOCKS)]
 
 
 def sync_directory(path):

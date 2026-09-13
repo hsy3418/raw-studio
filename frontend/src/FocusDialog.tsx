@@ -47,6 +47,7 @@ export function FocusDialog({ state, onStack, onCancel, onClose }: {
     </div>}
     {error && <p className="dialog-error" role="alert">{error}</p>}
     <div className="dialog-actions">
+      {busy && <button onClick={onClose}>Hide progress</button>}
       {busy ? <button disabled={!job || cancelling || job.status === 'succeeded'} onClick={onCancel}>Cancel focus stack</button> : <><button onClick={onClose}>Close</button><button className="primary" disabled={!!validation || state.loading || state.hdrBusy || state.noiseBusy} aria-describedby={validation ? 'focus-validation' : undefined} onClick={() => { if (!validation) onStack(request); }}>Stack focus</button></>}
     </div>
   </Dialog>;

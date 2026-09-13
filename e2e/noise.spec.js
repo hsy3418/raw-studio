@@ -137,6 +137,13 @@ test('real noise cancellation survives reload before library requests and exclud
     const job = await start(page, dialog); jobId = job.id;
     await expect(page.getByRole('button', { name: 'HDR merge', exact: true })).toBeDisabled();
     await expect(page.getByRole('button', { name: 'Focus stack', exact: true })).toBeDisabled();
+    await dialog.getByRole('button', { name: 'Hide progress', exact: true }).click();
+    await page.getByRole('button', { name: 'Library', exact: true }).click();
+    await expect(page.getByRole('region', { name: 'Photo library', exact: true })).toBeVisible();
+    await expect(page.getByLabel('Thumbnail size', { exact: true })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Open in Develop', exact: true })).toBeDisabled();
+    await page.getByRole('button', { name: 'Stack progress', exact: true }).click();
+    await expect(dialog.getByRole('progressbar', { name: 'Noise stack progress' })).toBeVisible();
     const requests = [];
     page.on('request', req => { if (/\/api\/(noise\/jobs|images)/.test(req.url())) requests.push(req.url()); });
     await page.reload();
@@ -145,11 +152,12 @@ test('real noise cancellation survives reload before library requests and exclud
     expect(requests[0]).toContain(`/api/noise/jobs/${job.id}`);
     await resumed.getByRole('button', { name: 'Cancel noise stack', exact: true }).click();
     await expect(resumed.getByRole('status')).toHaveText('Noise stack cancelled. Originals are unchanged.', { timeout: 60_000 });
+    await resumed.getByRole('button', { name: 'Close', exact: true }).click();
+    await page.getByRole('button', { name: 'Develop', exact: true }).click();
     await expect(page.getByTestId('photo-preview')).toBeVisible();
     expect((await (await request.get(`/api/noise/jobs/${job.id}`)).json()).status).toBe('cancelled');
     expect(await page.evaluate(() => sessionStorage.getItem('raw-studio.noise-job'))).toBeNull();
     expect((await (await request.get('/api/images')).json()).filter(r => owned.has(r.id))).toHaveLength(8);
-    await resumed.getByRole('button', { name: 'Close', exact: true }).click();
     await expect(page.getByRole('button', { name: 'HDR merge', exact: true })).toBeEnabled();
     await expect(page.getByRole('button', { name: 'Focus stack', exact: true })).toBeEnabled();
   } finally { await clean(request, owned, jobId); }

@@ -1,3 +1,4 @@
+import hashlib
 import os
 import shutil
 import threading
@@ -5,10 +6,11 @@ from datetime import UTC, datetime
 from pathlib import Path
 from uuid import UUID, uuid4
 
+import anyio
 import numpy as np
 import rawpy
 import tifffile
-from fastapi import FastAPI, HTTPException, Response, UploadFile
+from fastapi import FastAPI, HTTPException, Request, Response, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, StreamingResponse
 
@@ -19,7 +21,8 @@ from .imaging import decode, downsample, export_image, preview_payload
 from .models import Adjustments, ExportRequest, FocusRequest, HDRRequest, NoiseRequest
 from .noise_jobs import NoiseJobs
 from .security import LocalOnlyMiddleware
-from .storage import load_record, save_record, sync_directory
+from .storage import image_lock, load_record, save_record, sync_directory
+from .thumbnails import get_thumbnail
 
 ROOT = Path(__file__).resolve().parents[2]
 HEAVY_LOCK = threading.Lock()
@@ -33,6 +36,7 @@ def create_app(data_dir=None):
     app.add_middleware(LocalOnlyMiddleware)
     storage = Path(data_dir or os.environ.get("RAW_STUDIO_DATA_DIR", ROOT / ".local-data"))
     app.state.data_dir = storage
+    thumbnail_limiter = anyio.CapacityLimiter(2)
     admission = threading.Lock()
     jobs = HDRJobs(storage, HEAVY_LOCK, admission)
     app.state.hdr_jobs = jobs
@@ -49,7 +53,9 @@ def create_app(data_dir=None):
 
     @app.exception_handler(FileNotFoundError)
     def missing_image(request, exc):
-        return JSONResponse({"detail": "Image not found"}, status_code=404)
+        return JSONResponse(
+            {"detail": "Image not found"}, status_code=404, headers={"Cache-Control": "no-store"}
+        )
 
     @app.exception_handler(OSError)
     def storage_error(request, exc):
@@ -109,20 +115,46 @@ def create_app(data_dir=None):
             response.headers["Cache-Control"] = "no-store"
             return preview_payload(linear, adjustments)
 
+    @app.get("/api/images/{image_id}/thumbnail")
+    async def thumbnail(image_id: UUID, request: Request):
+        # Wait asynchronously on a separate budget; never occupy the shared
+        # request pool with thumbnail waiters or take the stacking lock.
+        content = await anyio.to_thread.run_sync(
+            get_thumbnail, storage / str(image_id), limiter=thumbnail_limiter
+        )
+        etag = '"' + hashlib.sha256(content).hexdigest() + '"'
+        headers = {
+            "Cache-Control": "private, no-cache, must-revalidate",
+            "ETag": etag,
+            "Cross-Origin-Resource-Policy": "same-origin",
+            "X-Content-Type-Options": "nosniff",
+        }
+        conditions = request.headers.get("if-none-match", "").split(",")
+        if any(value.strip().removeprefix("W/") in {etag, "*"} for value in conditions):
+            return Response(status_code=304, headers=headers)
+        return Response(content, media_type="image/jpeg", headers=headers)
+
     @app.get("/api/images")
     def list_images():
-        with HEAVY_LOCK:
-            records = [load_record(p.parent) for p in storage.glob("*/metadata.json")]
-            return sorted(records, key=lambda r: r["created_at"], reverse=True)
+        # metadata.json is atomically published; private job results are deeper
+        # than this glob. A concurrent deletion may remove a discovered record.
+        records = []
+        for path in storage.glob("*/metadata.json"):
+            try:
+                records.append(load_record(path.parent))
+            except FileNotFoundError:
+                continue
+        return sorted(records, key=lambda r: r["created_at"], reverse=True)
 
     @app.put("/api/images/{image_id}/adjustments")
     def save_adjustments(image_id: UUID, adjustments: Adjustments):
         with HEAVY_LOCK:
             folder = storage / str(image_id)
-            record = load_record(folder)
-            record["adjustments"] = adjustments.model_dump()
-            save_record(folder, record)
-            return record
+            with image_lock(folder):
+                record = load_record(folder)
+                record["adjustments"] = adjustments.model_dump()
+                save_record(folder, record)
+                return record
 
     @app.post("/api/images/{image_id}/export")
     def export(image_id: UUID, request: ExportRequest):
@@ -159,9 +191,10 @@ def create_app(data_dir=None):
                     409, "Image is in use by an HDR, focus or noise job; cancel or wait first"
                 )
             folder = storage / str(image_id)
-            load_record(folder)
-            shutil.rmtree(folder)
-            sync_directory(storage)
+            with image_lock(folder):
+                load_record(folder)
+                shutil.rmtree(folder)
+                sync_directory(storage)
             return Response(status_code=204)
 
     @app.post("/api/hdr/jobs", status_code=202)
