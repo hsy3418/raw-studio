@@ -75,6 +75,18 @@ class FocusRequest(StrictModel):
         return self
 
 
+class NoiseRequest(FocusRequest):
+    """Identical selection schema; noise reduction has no EV/deghost/focus controls."""
+
+    @model_validator(mode="after")
+    def valid_sources(self):
+        if len(set(self.image_ids)) != len(self.image_ids):
+            raise ValueError("Noise requires unique original images")
+        if self.reference_id not in self.image_ids:
+            raise ValueError("Noise reference must be a selected image")
+        return self
+
+
 class ExportRequest(StrictModel):
     adjustments: Adjustments
     format: Literal["jpeg", "png"]

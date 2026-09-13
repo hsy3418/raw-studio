@@ -6,6 +6,8 @@ import { CurveEditor } from './CurveEditor';
 import { Dialog } from './Dialog';
 import { HDRDialog } from './HDRDialog';
 import { FocusDialog } from './FocusDialog';
+import { NoiseDialog } from './NoiseDialog';
+import { NoiseProvenance } from './NoiseProvenance';
 import { NumberInput } from './NumberInput';
 import { PhotoViewer } from './PhotoViewer';
 import { defaults } from './types';
@@ -13,14 +15,14 @@ import { defaults } from './types';
 export default function App() {
   const [editor] = useState(() => new Editor());
   const state = useSyncExternalStore(editor.subscribe, editor.getSnapshot);
-  const [modal, setModal] = useState<'export' | 'delete' | 'hdr' | 'focus' | null>(null);
+  const [modal, setModal] = useState<'export' | 'delete' | 'hdr' | 'focus' | 'noise' | null>(null);
   const [format, setFormat] = useState<'jpeg' | 'png'>('jpeg');
   const [quality, setQuality] = useState(95);
   const [notice, setNotice] = useState('');
   const [dragging, setDragging] = useState(false);
   const [filmstripOpen, setFilmstripOpen] = useState(true);
   const fileInput = useRef<HTMLInputElement>(null);
-  const busy = state.focusBusy || state.hdrBusy || state.switching || !!state.importing || state.deleting || state.exporting;
+  const busy = state.noiseBusy || state.focusBusy || state.hdrBusy || state.switching || !!state.importing || state.deleting || state.exporting;
   const selected = state.images.find((image) => image.id === state.selectedId);
   useEffect(() => {
     void editor.load();
@@ -47,13 +49,14 @@ export default function App() {
   }, [editor, busy, modal, state.before]);
   useEffect(() => { if (state.hdrBusy) setModal('hdr'); }, [state.hdrBusy]);
   useEffect(() => { if (state.focusBusy) setModal('focus'); }, [state.focusBusy]);
+  useEffect(() => { if (state.noiseBusy || state.noiseError) setModal('noise'); }, [state.noiseBusy, state.noiseError]);
   const importFiles = (files: FileList | null) => {
     if (!files?.length || busy) return;
     setFilmstripOpen(true);
     void editor.importFiles(Array.from(files));
   };
   async function download(master = false) {
-    const result = master ? (selected?.kind === 'focus' ? await editor.exportFocusMaster() : await editor.exportHDRMaster()) : await editor.exportImage(format, quality);
+    const result = master ? (selected?.kind === 'noise' ? await editor.exportNoiseMaster() : selected?.kind === 'focus' ? await editor.exportFocusMaster() : await editor.exportHDRMaster()) : await editor.exportImage(format, quality);
     if (!result) return;
     const url = URL.createObjectURL(result.blob);
     const link = document.createElement('a');
@@ -70,6 +73,7 @@ export default function App() {
         <button disabled={busy || state.loading} onClick={() => fileInput.current?.click()}>Import</button>
         <button disabled={busy || state.loading} onClick={() => setModal('hdr')}>HDR merge</button>
         <button disabled={busy || state.loading} onClick={() => setModal('focus')}>Focus stack</button>
+        <button disabled={busy || state.loading} onClick={() => setModal('noise')}>Noise stack</button>
         <button className="primary" disabled={!selected || busy} onClick={() => setModal('export')}>Export</button>
       </div>
     </header>
@@ -90,7 +94,7 @@ export default function App() {
             {state.preview ? <PhotoViewer key={selected.id} preview={state.preview} alt={`${state.previewBefore ? 'Before' : 'Edited'} preview of ${selected.filename}`} /> : <p role="status" className="render-placeholder">{state.previewBusy ? 'Rendering preview…' : 'Preview unavailable. Reconnect to try again.'}</p>}
             {state.previewBusy && <div className="render-status" role="status"><i className="spinner" />{state.before ? 'Rendering before…' : 'Updating preview…'}</div>}
             {state.previewError && <div className="preview-error" role="alert"><strong>{state.preview ? 'Preview out of date' : 'Preview unavailable'}</strong><span>{state.previewError}</span><button disabled={busy} onClick={() => void editor.retryPreview()}>Retry preview</button></div>}
-            {state.preview && <div className="view-label">{state.previewBefore ? (selected.kind === 'hdr' ? 'BEFORE · DEFAULT HDR TONE MAP' : selected.kind === 'focus' ? 'BEFORE · FOCUS MASTER' : 'BEFORE · CAMERA DECODE') : 'EDITED'}</div>}
+            {state.preview && <div className="view-label">{state.previewBefore ? (selected.kind === 'hdr' ? 'BEFORE · DEFAULT HDR TONE MAP' : selected.kind === 'noise' ? 'BEFORE · NOISE MASTER' : selected.kind === 'focus' ? 'BEFORE · FOCUS MASTER' : 'BEFORE · CAMERA DECODE') : 'EDITED'}</div>}
           </> : state.loading ? <p className="render-placeholder" role="status"><i className="spinner" /> Connecting to local service…</p> : <div className="empty-state">
             <div className="empty-symbol" aria-hidden="true"><svg viewBox="0 0 80 80"><path d="M12 24V12h12m32 0h12v12m0 32v12H56m-32 0H12V56" /><rect x="23" y="25" width="34" height="30" rx="2" /><circle cx="34" cy="35" r="3" /><path d="m24 48 10-8 8 7 7-5 7 5" /></svg></div>
             <p className="eyebrow">A LITTLE SPACE TO CREATE</p>
@@ -100,10 +104,10 @@ export default function App() {
             <small>Canon CR2 · DNG · other RAW formats · JPEG · PNG<br />Up to 64 MiB per file</small>
           </div>}
         </section>
-        <div className="image-meta"><span>{selected ? `${selected.kind === 'hdr' ? 'HDR' : selected.kind === 'focus' ? 'FOCUS' : selected.is_raw ? 'RAW' : 'IMAGE'} · ${selected.width.toLocaleString()} × ${selected.height.toLocaleString()} px` : 'READY WHEN YOU ARE'}</span><span>{state.preview ? `${state.preview.width} × ${state.preview.height} preview` : 'Non-destructive editing'}</span></div>
+        <div className="image-meta"><span>{selected ? `${selected.kind === 'hdr' ? 'HDR' : selected.kind === 'noise' ? 'NOISE' : selected.kind === 'focus' ? 'FOCUS' : selected.is_raw ? 'RAW' : 'IMAGE'} · ${selected.width.toLocaleString()} × ${selected.height.toLocaleString()} px` : 'READY WHEN YOU ARE'}</span><span>{state.preview ? `${state.preview.width} × ${state.preview.height} preview` : 'Non-destructive editing'}</span></div>
         <section className="library" aria-label="Local library">
           <div className="section-heading"><h2>Library <span>{state.images.length}</span></h2><div className="library-actions"><button aria-expanded={filmstripOpen} aria-controls="library-filmstrip" onClick={() => setFilmstripOpen(!filmstripOpen)}>{filmstripOpen ? 'Hide filmstrip' : 'Show filmstrip'}</button><button disabled={busy || state.loading} onClick={() => void editor.load()} aria-label="Refresh library" title="Refresh saved library">↻</button><span>LOCAL COPIES</span><button disabled={!selected || busy} title={selected ? `Delete local copy of ${selected.filename}` : 'Select an image to delete'} onClick={() => setModal('delete')}>Delete selected</button></div></div>
-          <div id="library-filmstrip" className="filmstrip" hidden={!filmstripOpen} data-testid="image-list">{state.images.map((image) => <button className={`film-card ${image.id === state.selectedId ? 'selected' : ''}`} aria-pressed={image.id === state.selectedId} disabled={busy} title={image.filename} key={image.id} onClick={() => void editor.select(image.id)}><span className="thumbnail">{state.thumbnails[image.id] ? <img src={state.thumbnails[image.id]} alt="" /> : <span className="file-placeholder">{image.is_raw ? 'RAW' : 'IMG'}<small>Select to preview</small></span>}</span><span className="file-name">{image.filename}</span></button>)}</div>
+          <div id="library-filmstrip" className="filmstrip" hidden={!filmstripOpen} data-testid="image-list">{state.images.map((image) => <button className={`film-card ${image.id === state.selectedId ? 'selected' : ''}`} aria-pressed={image.id === state.selectedId} disabled={busy} title={image.filename} key={image.id} onClick={() => void editor.select(image.id)}><span className="thumbnail">{state.thumbnails[image.id] ? <img src={state.thumbnails[image.id]} alt="" /> : <span className="file-placeholder">{image.is_raw ? 'RAW' : 'IMG'}<small>Select to preview</small></span>}</span>{image.kind === 'noise' && <span className="noise-badge">NOISE</span>}<span className="file-name">{image.filename}</span></button>)}</div>
         </section>
       </main>
       <aside className="develop-panel" aria-label="Develop adjustments"><div className="panel-heading"><h2>Develop</h2><span>NON-DESTRUCTIVE</span></div>
@@ -119,12 +123,19 @@ export default function App() {
           <p className="panel-note">Unedited float32 linear-sRGB TIFF, not display-ready and not a depth map. Use Export for an edited JPEG or PNG.</p>
           {selected.focus?.warnings?.map((warning, index) => <p className="panel-note" key={index}>{warning}</p>)}
         </section>}
+        {selected?.kind === 'noise' && <section className="control-section hdr-master">
+          <button disabled={busy} onClick={() => void download(true)}>Download noise master</button>
+          <p className="panel-note">Float32 TIFF of the unedited linear-sRGB noise master, not display-ready. Current edits are not baked in. Use Export for an edited JPEG or PNG.</p>
+          <NoiseProvenance image={selected} images={state.images} />
+          {selected.noise?.warnings?.map((warning, index) => <p className="panel-note" key={index}>{warning}</p>)}
+        </section>}
         <CurveEditor key={state.selectedId} points={state.adjustments?.curve ?? defaults().curve} disabled={!selected || busy || state.before} onChange={(curve) => editor.change({ curve })} />
       </aside>
     </div>
     {state.importing && <div role="status" className="toast">{state.importing}</div>}
     {state.error && !modal && <div role="alert" className="error-banner">{state.error}<div className="error-actions"><button disabled={busy || state.loading} onClick={() => void editor.load()}>Reconnect</button><button onClick={() => editor.dismissError()}>Dismiss</button></div></div>}
     {notice && <div className="toast" role="status">{notice}<button aria-label="Dismiss notification" onClick={() => setNotice('')}>×</button></div>}
+    {modal === 'noise' && <NoiseDialog state={state} onStack={request => void editor.startNoise(request)} onCancel={() => void editor.cancelNoise()} onClose={() => setModal(null)} />}
     {modal === 'focus' && <FocusDialog state={state} onStack={request => void editor.startFocus(request)} onCancel={() => void editor.cancelFocus()} onClose={() => setModal(null)} />}
     {modal === 'hdr' && <HDRDialog state={state} onMerge={(request) => void editor.startHDR(request)} onCancel={() => void editor.cancelHDR()} onClose={() => setModal(null)} />}
     {modal === 'export' && selected && <Dialog title="Export photograph" locked={state.exporting} onClose={() => setModal(null)}>

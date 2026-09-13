@@ -54,7 +54,7 @@ export function HDRDialog({ state, onMerge, onCancel, onClose }: {
     </div>}
     {error && <p className="dialog-error" role="alert">{error}</p>}
     <div className="dialog-actions">
-      {busy ? <button disabled={!job || cancelling || job.status === 'succeeded'} onClick={onCancel}>Cancel HDR merge</button> : <><button onClick={onClose}>Close</button><button className="primary" disabled={!!validation} aria-describedby={validation ? 'hdr-validation' : undefined} onClick={() => { if (!validation) onMerge(request); }}>Merge HDR</button></>}
+      {busy ? <button disabled={!job || cancelling || job.status === 'succeeded'} onClick={onCancel}>Cancel HDR merge</button> : <><button onClick={onClose}>Close</button><button className="primary" disabled={!!validation || state.loading || state.focusBusy || state.noiseBusy} aria-describedby={validation ? 'hdr-validation' : undefined} onClick={() => { if (!validation) onMerge(request); }}>Merge HDR</button></>}
     </div>
   </Dialog>;
 }

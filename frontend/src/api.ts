@@ -1,4 +1,4 @@
-import type { Adjustments, FocusJob, FocusRequest, HDRJob, HDRRequest, ImageRecord, Preview } from './types';
+import type { Adjustments, NoiseJob, NoiseRequest, FocusJob, FocusRequest, HDRJob, HDRRequest, ImageRecord, Preview } from './types';
 
 export class APIError extends Error {
   constructor(message: string, public status: number) { super(message); }
@@ -24,6 +24,12 @@ async function json<T>(path: string, method: string, body?: unknown, signal?: Ab
 }
 const imagePath = (id: string) => `/images/${encodeURIComponent(id)}`;
 export const api = {
+  startNoise: (body: NoiseRequest) => json<NoiseJob>('/noise/jobs', 'POST', body),
+  noiseJob: (id: string, signal?: AbortSignal) => json<NoiseJob>(`/noise/jobs/${encodeURIComponent(id)}`, 'GET', undefined, signal),
+  cancelNoise: (id: string) => json<NoiseJob>(`/noise/jobs/${encodeURIComponent(id)}/cancel`, 'POST'),
+  async noiseMaster(id: string): Promise<Blob> {
+    return (await checked(await fetch(`/api${imagePath(id)}/noise-master`, { method: 'GET' }))).blob();
+  },
   startFocus: (body: FocusRequest) => json<FocusJob>('/focus/jobs', 'POST', body),
   focusJob: (id: string, signal?: AbortSignal) => json<FocusJob>(`/focus/jobs/${encodeURIComponent(id)}`, 'GET', undefined, signal),
   cancelFocus: (id: string) => json<FocusJob>(`/focus/jobs/${encodeURIComponent(id)}/cancel`, 'POST'),

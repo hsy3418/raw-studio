@@ -11,7 +11,7 @@ Combine sharp regions from 2–12 photographs focused at different distances int
 5. Start stacking. Progress and cooperative cancellation remain available after page reload. A native decode or alignment step may need to finish before cancellation takes effect. Restarting the local server loses job status; completed images remain in the library.
 6. The completed FOCUS image is selected automatically. Use existing adjustments, Before/After and JPEG/PNG export. **Download focus master** saves an unedited float32 linear-sRGB TIFF; it is not display-ready, and current edits are not baked into it.
 
-Only one HDR or focus job runs at once. Conflicting controls are disabled. Keep a single server worker.
+Only one HDR, focus or noise job runs at once. Conflicting controls are disabled. Keep a single server worker.
 
 ## What it does
 

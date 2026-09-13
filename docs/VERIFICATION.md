@@ -1,4 +1,4 @@
-# Verification — editor, interactions and HDR
+# Verification — editor, HDR, focus and noise stacking
 
 Executed on Linux ARM64 with Python 3.12.3, rawpy 0.27.1 / LibRaw 0.22.1, Node 26.8.2, and Chromium. This is functional verification, not a claim of Lightroom-equivalent rendering or Mac compatibility.
 
@@ -6,19 +6,19 @@ Executed on Linux ARM64 with Python 3.12.3, rawpy 0.27.1 / LibRaw 0.22.1, Node 2
 
 ```text
 uv run pytest -q
-160 passed, 2 warnings in 37.83s
+216 passed, 2 warnings in 42.77s
 
 uv run --frozen ruff check backend
 All checks passed!
 
 npm --prefix frontend test -- --run
-8 test files passed; 116 tests passed
+10 test files passed; 162 tests passed
 
 npm --prefix frontend run build
 TypeScript compilation and Vite production build passed
 
 cd e2e && CI=1 npm test
-15 passed (56.2s)
+18 passed (1.4m)
 ```
 
 The final browser run started a fresh local service automatically and served the production build, not the Vite development server. It tested real HTTP APIs and Chromium; no fetch mocks were used in the browser suite. Frontend unit/component tests use explicit fetch mocks.
@@ -87,6 +87,15 @@ The real-browser CR2 test expects the named sample and skips when it is absent. 
 - Production Chromium uses spatially defocused synthetic PNGs for merge/edit/reload/TIFF/JPEG downloads, live cancellation after reload, and real alignment failure. Existing HDR and real single-file Canon CR2 tests also pass.
 - No matched real focus-bracket or target-Mac validation. Moving subjects, noise and occlusions can cause halos; no correction masks/depth map. See [focus guide](FOCUS.md).
 
+## Noise-reduction stacking checks
+
+- Synthetic numerical bursts verify noise/error reduction against clean truth without losing narrow-detail contrast; reference-only and nonreference moving objects, reference selection, source permutation, flat colors, invalid samples and cancellation are covered. Tile-seam invariance and guarded disk-backed reads check bounded processing.
+- Native synthetic DNG tests verify stable normalization with/without shared reference RAW white balance. This is not real Canon burst quality validation.
+- Real API jobs verify persistent editable float32 TIFF results, JPEG/PNG exports, source bytes/settings unchanged, metadata/pixel exposure mismatch rejection, bounded budgets, shared admission and deletion protection across all three modes, cancellation, cleanup and publication rollback.
+- Mocked frontend tests verify dialog validation, capture guidance, provenance, progress/cancel/retry, lock-independent reload recovery before library requests, terminal recovery, stale/disposed responses and cross-mode guards.
+- Production Chromium imports six synthetic noisy PNGs and measures the downloaded master against known clean truth: mean squared error **0.000104482**, versus **0.000623878** for the reference (**83.25% lower MSE**, not a general camera-quality claim). It verifies edits/reload, TIFF/JPEG dimensions, unchanged original bytes/settings, real cancellation after reload, and real alignment-failure recovery. No API mocks in browser tests.
+- Matched real-camera bursts, MacBook performance and Safari remain unverified. Protected motion areas retain reference noise; fine texture, low signal and imperfect alignment can still cause artifacts. Exposure consistency is checked conservatively, not guaranteed from missing metadata or clipped/dark scenes. See [noise guide](NOISE.md).
+
 ## Remaining limits
 
 - MacBook installation, Safari, visual/color accuracy and monitor profiles are not yet verified.
@@ -95,6 +104,6 @@ The real-browser CR2 test expects the named sample and skips when it is absent. 
 - CPU processing, a process-local memory lock, and a single server worker. Large images still need substantial RAM.
 - Preview histogram is display-referred, not a raw sensor histogram.
 - Temperature/tint are relative RGB adjustments, not calibrated Kelvin white balance.
-- Display-ready JPEG/PNG exports are 8-bit sRGB; HDR also provides an unedited float32 linear-sRGB TIFF master. No crop or individual RGB curves.
-- HDR and focus stacking are implemented with the limits above. Noise-reduction and astrophotography stacking remain roadmap items.
+- Display-ready JPEG/PNG exports are 8-bit sRGB; HDR, focus and noise also provide unedited float32 linear-sRGB TIFF masters. No crop or individual RGB curves.
+- HDR, focus and noise-reduction stacking are implemented with the limits above. Astrophotography stacking remains a roadmap item.
 - Two pytest warnings are upstream Starlette/HTTPX/AnyIO test-client deprecations.

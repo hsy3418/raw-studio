@@ -27,8 +27,18 @@ ImageRecord: {id:UUID string,filename:string,width:int,height:int,is_raw:bool,cr
 - DELETE /api/images/{id} -> 204 (delete app-managed local copy and edits; never touch user's source). UI requires confirmation.
 - IDs validated as UUID and never used as arbitrary paths. Unknown ID ->404; malformed ID ->422; invalid adjustment ->422. Unsupported routes must not serve index.html as fake API success.
 
+## Stacking extensions
+
+Image records additionally expose `kind: original|hdr|focus|noise` and mode-specific provenance. Derived results export from their stored linear master rather than a source original. HDR adjustments include the tone-mapping extensions in its contract; focus/noise use ordinary defaults.
+
+- [HDR API and processing contract](HDR-CONTRACT.md)
+- [Focus API and processing contract](FOCUS-CONTRACT.md)
+- [Noise API and processing contract](NOISE-CONTRACT.md)
+
+Each mode has POST `/api/{mode}/jobs`, GET `/api/{mode}/jobs/{id}`, POST `/api/{mode}/jobs/{id}/cancel`, and GET `/api/images/{id}/{mode}-master`. Modes share exclusive nonblocking job admission and active-source deletion protection. Completed records persist; active job status is process-local.
+
 ## Processing and honest limits
 RAW decode: camera white balance, no auto brightness, linear 16-bit sRGB output via rawpy; initial decode may clip beyond the decoder's output range. Edits: EV in linear light, then sRGB transfer, levels/gamma, contrast, relative warmth/tint, saturation, piecewise curve, clipping for display/export. This is a prototype, not Lightroom-equivalent highlight recovery or color calibration. Standard image imports honor EXIF orientation and convert embedded ICC to sRGB where possible. Preview histogram is display-referred, not raw sensor statistics. Rendered originals assumed sRGB if no profile. Return clear errors for malformed ICC. No file uploads to third parties.
 
 ## Frontend behavior
-React + TypeScript + Vite. Professional quiet dark photo-editor layout, image list/filmstrip, dropzone, import picker, real histogram SVG/canvas, controls for every implemented adjustment, master curve editor (accessible numeric point controls acceptable), before/after, reset, undo/redo, explicit busy/error states, JPEG/PNG export. Autosave edits debounced and show status. Abort/ignore stale preview responses; avoid applying one image's controls to another. No nonworking crop/stacking buttons; label HDR, focus, noise/astro as roadmap only. No demo photos misrepresented as user imports. Preserve viewing images if server reconnects.
+React + TypeScript + Vite. Professional quiet dark photo-editor layout, image list/filmstrip, dropzone, import picker, real histogram SVG/canvas, controls for every implemented adjustment, master curve editor (accessible numeric point controls acceptable), before/after, reset, undo/redo, explicit busy/error states, JPEG/PNG export. Autosave edits debounced and show status. Abort/ignore stale preview responses; avoid applying one image's controls to another. No nonworking crop/stacking buttons. HDR, focus and noise stacking are implemented; astrophotography remains planned. No demo photos misrepresented as user imports. Preserve viewing images if server reconnects.

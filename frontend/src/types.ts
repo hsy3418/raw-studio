@@ -1,3 +1,5 @@
+export interface NoiseRequest { image_ids: string[]; reference_id: string; align: boolean }
+export type NoiseJob = HDRJob;
 export interface FocusRequest { image_ids: string[]; reference_id: string; align: boolean }
 export type FocusJob = HDRJob;
 export interface HDRRequest {
@@ -18,9 +20,10 @@ export type Scalar = Exclude<keyof Adjustments, 'curve' | 'tone_mapping'>;
 export interface ImageRecord {
   id: string; filename: string; width: number; height: number; is_raw: boolean;
   created_at: string; adjustments: Adjustments;
-  kind?: 'original' | 'hdr' | 'focus'; exposure_ev?: number | null;
+  kind?: 'original' | 'hdr' | 'focus' | 'noise'; exposure_ev?: number | null;
   hdr?: { warnings?: string[]; [key: string]: unknown };
   focus?: { warnings?: string[]; [key: string]: unknown };
+  noise?: { image_ids?: string[]; reference_id?: string; align?: boolean; algorithm?: string; alignment?: Record<string, unknown>; warnings?: string[]; [key: string]: unknown };
 }
 export interface Preview {
   image: string; width: number; height: number;

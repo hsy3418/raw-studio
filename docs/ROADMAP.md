@@ -22,10 +22,11 @@
 - Numerical, API and production-browser tests use synthetic focus brackets. Real macro sets with foreground occlusion, low texture and misalignment still need validation.
 - Halos/motion/noise remain limitations; correction masks and depth maps are not implemented. See [focus guide](FOCUS.md).
 
-## 0.4 — Noise reduction
-- Same-scene exposure consistency checks, alignment, mean/robust rejection methods.
-- Handle movement separately from static content; never silently blur away moving subjects.
-- Test repeated static exposures with a known reference; measure noise and detail retention.
+## 0.4 — Noise reduction (implemented; real-burst quality validation pending)
+- 2–12 repeated originals, exposure consistency checks, bounded translation/uniform-scale registration and common-overlap cropping.
+- Tiled reference-gated temporal mean; motion/outlier rejection retains reference objects instead of averaging them away. Protected areas retain reference noise; no perfect-deghosting guarantee.
+- Editable float32 linear-sRGB master, TIFF/JPEG/PNG downloads, progress/cancellation/reload recovery and shared stacking admission.
+- Synthetic numerical tests measure noise reduction/detail retention; real production-browser processing verifies import, merge, edits, reload and downloads. Real matched camera bursts remain needed. See [noise guide](NOISE.md).
 
 ## 0.5 — Astrophotography
 - Star detection/alignment and outlier rejection distinct from ordinary scene registration.
@@ -39,4 +40,4 @@
 - Lens corrections, crop/straighten, channel curves, rating/batch-edit workflows.
 - Browser-only WASM edition is a separate portability project, not the current architecture.
 
-Every stacking mode remains in scope; HDR and focus are implemented stacking modes. No fake stacking buttons or claims of working RAW support based only on a JPEG demo. Benchmark with the user's Mac chip/RAM before claiming the app is lightweight.
+Every stacking mode remains in scope; HDR, focus and noise reduction are implemented stacking modes. No fake stacking buttons or claims of working RAW support based only on a JPEG demo. Benchmark with the user's Mac chip/RAM before claiming the app is lightweight.

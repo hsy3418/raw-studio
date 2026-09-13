@@ -110,7 +110,9 @@ class HDRJobs:
         }
         with self.lock:
             if self.active is not None or not self.admission.acquire(blocking=False):
-                raise HTTPException(409, "Another HDR or focus job is active; cancel or wait first")
+                raise HTTPException(
+                    409, "Another HDR, focus or noise job is active; cancel or wait first"
+                )
             while len(self.jobs) >= MAX_HISTORY:
                 self.jobs.popitem(last=False)
             self.active = job_id

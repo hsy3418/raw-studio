@@ -1,0 +1,6 @@
+@layer components {
+  .noise-badge { display: block; color: var(--accent); font-size: 9px; letter-spacing: .08em; padding: 2px; }
+  .noise-provenance { color: var(--secondary); font-size: 11px; overflow-wrap: anywhere; }
+  .noise-provenance summary { cursor: pointer; color: var(--accent); padding-block: 8px; }
+  .noise-provenance pre { max-height: 220px; overflow: auto; white-space: pre-wrap; font-size: 10px; }
+}

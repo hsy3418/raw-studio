@@ -1,9 +1,11 @@
 import { api } from './api';
 import { validateHDR } from './hdr';
 import { validateFocus } from './focus';
-import { defaults, type Adjustments, type Health, type FocusJob, type FocusRequest, type HDRJob, type HDRRequest, type ImageRecord, type Preview } from './types';
+import { validateNoise } from './noise';
+import { defaults, type Adjustments, type Health, type NoiseJob, type NoiseRequest, type FocusJob, type FocusRequest, type HDRJob, type HDRRequest, type ImageRecord, type Preview } from './types';
 
 export interface EditorState {
+  noiseJob: NoiseJob | null; noiseBusy: boolean; noiseError: string | null; noiseCancelling: boolean;
   focusJob: FocusJob | null; focusBusy: boolean; focusError: string | null; focusCancelling: boolean;
   hdrJob: HDRJob | null; hdrBusy: boolean; hdrError: string | null; hdrCancelling: boolean;
   images: ImageRecord[]; selectedId: string | null; adjustments: Adjustments | null;
@@ -11,6 +13,10 @@ export interface EditorState {
   error: string | null; saveStatus: string; canUndo: boolean; canRedo: boolean; switching: boolean; before: boolean; importing: string | null; exporting: boolean; deleting: boolean;
 }
 interface Session { present: Adjustments; past: Adjustments[]; future: Adjustments[]; version: number; savedVersion: number; saving?: Promise<boolean> }
+function rememberNoise(id: string | null) {
+  try { if (id) sessionStorage.setItem('raw-studio.noise-job', id); else sessionStorage.removeItem('raw-studio.noise-job'); }
+  catch { /* Tracking still works if storage is unavailable. */ }
+}
 function rememberFocus(id: string | null) {
   try { if (id) sessionStorage.setItem('raw-studio.focus-job', id); else sessionStorage.removeItem('raw-studio.focus-job'); }
   catch { /* The current page can still track the job without storage. */ }
@@ -25,7 +31,10 @@ function rememberedHDR() {
 }
 const message = (error: unknown) => error instanceof Error ? error.message : 'Something went wrong. Please try again.';
 export class Editor {
-  private state: EditorState = { focusJob: null, focusBusy: false, focusError: null, focusCancelling: false, hdrJob: null, hdrBusy: false, hdrError: null, hdrCancelling: false, images: [], selectedId: null, adjustments: null, preview: null, previewBusy: false, previewError: null, previewBefore: false, thumbnails: {}, loading: true, health: null, error: null, saveStatus: 'No image selected', canUndo: false, canRedo: false, switching: false, before: false, importing: null, exporting: false, deleting: false };
+  private state: EditorState = { noiseJob: null, noiseBusy: false, noiseError: null, noiseCancelling: false, focusJob: null, focusBusy: false, focusError: null, focusCancelling: false, hdrJob: null, hdrBusy: false, hdrError: null, hdrCancelling: false, images: [], selectedId: null, adjustments: null, preview: null, previewBusy: false, previewError: null, previewBefore: false, thumbnails: {}, loading: true, health: null, error: null, saveStatus: 'No image selected', canUndo: false, canRedo: false, switching: false, before: false, importing: null, exporting: false, deleting: false };
+  private noiseEpoch = 0;
+  private noiseTimer?: ReturnType<typeof setTimeout>;
+  private noiseAbort?: AbortController;
   private focusEpoch = 0;
   private focusTimer?: ReturnType<typeof setTimeout>;
   private focusAbort?: AbortController;
@@ -39,13 +48,22 @@ export class Editor {
   private previewEpoch = 0;
   private previewAbort?: AbortController;
   private listeners = new Set<() => void>();
+  private get stackBusy() { return this.state.noiseBusy || this.state.focusBusy || this.state.hdrBusy; }
   getSnapshot = () => this.state;
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
   private emit(patch: Partial<EditorState>) { this.state = { ...this.state, ...patch }; this.listeners.forEach((listener) => listener()); }
 
   async load() {
-    if (this.state.focusBusy || this.state.hdrBusy) return;
+    if (this.stackBusy) return;
     const epoch = ++this.listEpoch;
+    let savedNoise: string | null = null;
+    try { savedNoise = sessionStorage.getItem('raw-studio.noise-job'); } catch { /* Storage can be unavailable. */ }
+    if (savedNoise) {
+      // Resume status/cancellation before the library can wait on the worker lock.
+      this.emit({ noiseBusy: true, noiseError: null, loading: true, error: null });
+      await this.pollNoise(savedNoise, ++this.noiseEpoch);
+      return;
+    }
     let savedFocus: string | null = null;
     try { savedFocus = sessionStorage.getItem('raw-studio.focus-job'); } catch { /* Storage can be unavailable. */ }
     if (savedFocus) {
@@ -86,21 +104,21 @@ export class Editor {
   }
   change(patch: Partial<Adjustments>) {
     const session = this.sessions.get(this.state.selectedId ?? '');
-    if (!session || this.state.focusBusy || this.state.hdrBusy || this.state.switching || this.state.before) return;
+    if (!session || this.stackBusy || this.state.switching || this.state.before) return;
     const next = { ...session.present, ...patch };
     if (JSON.stringify(next) === JSON.stringify(session.present)) return;
     session.past = [...session.past.slice(-99), session.present]; session.future = []; session.present = next;
     this.edited(session);
   }
   undo() {
-    if (this.state.focusBusy || this.state.hdrBusy) return;
+    if (this.stackBusy) return;
     const session = this.sessions.get(this.state.selectedId ?? '');
     if (!session?.past.length) return;
     session.future.unshift(session.present); session.present = session.past.pop()!;
     this.edited(session);
   }
   redo() {
-    if (this.state.focusBusy || this.state.hdrBusy) return;
+    if (this.stackBusy) return;
     const session = this.sessions.get(this.state.selectedId ?? '');
     if (!session?.future.length) return;
     session.past.push(session.present); session.present = session.future.shift()!;
@@ -142,7 +160,7 @@ export class Editor {
     return session.saving;
   }
   async select(id: string): Promise<void> {
-    if (this.state.focusBusy || this.state.hdrBusy || this.state.switching || id === this.state.selectedId || !this.sessions.has(id)) return;
+    if (this.stackBusy || this.state.switching || id === this.state.selectedId || !this.sessions.has(id)) return;
     this.emit({ switching: true });
     if (!(await this.flush())) { this.emit({ switching: false }); return; }
     this.invalidatePreview();
@@ -152,7 +170,7 @@ export class Editor {
     await this.renderPreview();
   }
   async importFiles(files: File[]) {
-    if (this.state.focusBusy || this.state.hdrBusy || !files.length || this.state.importing || this.state.switching) return;
+    if (this.stackBusy || !files.length || this.state.importing || this.state.switching) return;
     this.emit({ importing: 'Preparing import…', error: null });
     if (!(await this.flush())) { this.emit({ importing: null }); return; }
     ++this.listEpoch;
@@ -174,7 +192,7 @@ export class Editor {
   }
   async exportImage(format: 'jpeg' | 'png', quality: number) {
     const { selectedId, adjustments } = this.state;
-    if (this.state.focusBusy || this.state.hdrBusy || !selectedId || !adjustments || this.state.exporting) return null;
+    if (this.stackBusy || !selectedId || !adjustments || this.state.exporting) return null;
     const image = this.state.images.find((item) => item.id === selectedId)!;
     this.emit({ exporting: true, error: null });
     try {
@@ -186,7 +204,7 @@ export class Editor {
   }
   async exportHDRMaster() {
     const image = this.state.images.find((item) => item.id === this.state.selectedId);
-    if (this.state.focusBusy || this.state.hdrBusy || this.state.exporting || image?.kind !== 'hdr') return null;
+    if (this.stackBusy || this.state.exporting || image?.kind !== 'hdr') return null;
     this.emit({ exporting: true, error: null });
     try {
       const blob = await api.hdrMaster(image.id);
@@ -196,7 +214,7 @@ export class Editor {
   }
   async exportFocusMaster() {
     const image = this.state.images.find(item => item.id === this.state.selectedId);
-    if (this.state.focusBusy || this.state.hdrBusy || this.state.exporting || image?.kind !== 'focus') return null;
+    if (this.stackBusy || this.state.exporting || image?.kind !== 'focus') return null;
     this.emit({ exporting: true, error: null });
     try {
       const blob = await api.focusMaster(image.id);
@@ -204,9 +222,19 @@ export class Editor {
     } catch (error) { this.emit({ error: message(error) }); return null; }
     finally { this.emit({ exporting: false }); }
   }
+  async exportNoiseMaster() {
+    const image = this.state.images.find(item => item.id === this.state.selectedId);
+    if (this.stackBusy || this.state.exporting || image?.kind !== 'noise') return null;
+    this.emit({ exporting: true, error: null });
+    try {
+      const blob = await api.noiseMaster(image.id);
+      return { blob, filename: image.filename.replace(/[^a-zA-Z0-9._-]/g, '_') };
+    } catch (error) { this.emit({ error: message(error) }); return null; }
+    finally { this.emit({ exporting: false }); }
+  }
   async removeSelected() {
     const id = this.state.selectedId;
-    if (this.state.focusBusy || this.state.hdrBusy || !id || this.state.deleting || this.state.switching) return;
+    if (this.stackBusy || !id || this.state.deleting || this.state.switching) return;
     this.emit({ deleting: true, error: null });
     clearTimeout(this.saveTimer);
     this.invalidatePreview();
@@ -224,7 +252,7 @@ export class Editor {
     finally { this.emit({ deleting: false }); }
   }
   async startHDR(request: HDRRequest) {
-    if (this.state.focusBusy || this.state.hdrBusy || this.state.loading || this.state.switching || this.state.importing || this.state.deleting || this.state.exporting) return;
+    if (this.stackBusy || this.state.loading || this.state.switching || this.state.importing || this.state.deleting || this.state.exporting) return;
     const validation = validateHDR(request, this.state.images);
     if (validation) { this.emit({ hdrError: validation }); return; }
     const epoch = ++this.hdrEpoch;
@@ -317,7 +345,7 @@ export class Editor {
     } else this.scheduleHDR(job.id, epoch);
   }
   async startFocus(request: FocusRequest) {
-    if (this.state.hdrBusy || this.state.focusBusy || this.state.loading || this.state.switching || this.state.importing || this.state.deleting || this.state.exporting) return;
+    if (this.stackBusy || this.state.loading || this.state.switching || this.state.importing || this.state.deleting || this.state.exporting) return;
     const validation = validateFocus(request, this.state.images);
     if (validation) { this.emit({ focusError: validation }); return; }
     const epoch = ++this.focusEpoch;
@@ -410,10 +438,102 @@ export class Editor {
     } else this.scheduleFocus(job.id, epoch);
   }
 
+  async startNoise(request: NoiseRequest) {
+    if (this.stackBusy || this.state.loading || this.state.switching || this.state.importing || this.state.deleting || this.state.exporting) return;
+    const validation = validateNoise(request, this.state.images);
+    if (validation) { this.emit({ noiseError: validation }); return; }
+    const epoch = ++this.noiseEpoch;
+    this.emit({ noiseBusy: true, noiseJob: null, noiseError: null, noiseCancelling: false });
+    this.invalidatePreview();
+    if (!(await this.flush())) {
+      if (epoch === this.noiseEpoch) this.emit({ noiseBusy: false, noiseError: 'Save your pending edits before noise stacking.' });
+      if (epoch === this.noiseEpoch) await this.renderPreview();
+      return;
+    }
+    if (epoch !== this.noiseEpoch) return;
+    try {
+      const job = await api.startNoise(request);
+      if (epoch === this.noiseEpoch) await this.acceptNoiseJob(job, epoch);
+    } catch (error) {
+      if (epoch !== this.noiseEpoch) return;
+      if (this.state.noiseJob) {
+        this.emit({ noiseError: `${message(error)} Retrying result retrieval…` });
+        this.scheduleNoise(this.state.noiseJob.id, epoch);
+      } else {
+        this.emit({ noiseBusy: false, noiseError: message(error) });
+        await this.renderPreview();
+      }
+    }
+  }
+  async cancelNoise() {
+    const job = this.state.noiseJob;
+    if (!this.state.noiseBusy || this.state.noiseCancelling || !job || !['queued', 'running'].includes(job.status)) return;
+    const epoch = ++this.noiseEpoch;
+    clearTimeout(this.noiseTimer); this.noiseAbort?.abort();
+    this.emit({ noiseCancelling: true, noiseError: null });
+    try {
+      const result = await api.cancelNoise(job.id);
+      if (epoch === this.noiseEpoch) await this.acceptNoiseJob(result, epoch);
+    } catch (error) {
+      if (epoch !== this.noiseEpoch) return;
+      this.emit({ noiseCancelling: false, noiseError: `Cancellation not confirmed: ${message(error)}` });
+      this.scheduleNoise(job.id, epoch);
+    }
+  }
+  private scheduleNoise(id: string, epoch: number) {
+    clearTimeout(this.noiseTimer);
+    this.noiseTimer = setTimeout(() => { void this.pollNoise(id, epoch); }, 750);
+  }
+  private async pollNoise(id: string, epoch: number) {
+    if (epoch !== this.noiseEpoch) return;
+    this.noiseAbort = new AbortController();
+    try {
+      const job = await api.noiseJob(id, this.noiseAbort.signal);
+      if (epoch === this.noiseEpoch) await this.acceptNoiseJob(job, epoch);
+    } catch (error) {
+      if (epoch !== this.noiseEpoch) return;
+      if (error && typeof error === 'object' && 'status' in error && error.status === 404) {
+        rememberNoise(null);
+        this.emit({ noiseBusy: false, noiseCancelling: false, noiseJob: null,
+          noiseError: 'Noise job is no longer available. The server may have restarted. Refresh the library to check for a completed result, or start a new stack.' });
+        if (this.state.loading) await this.load();
+        else await this.renderPreview();
+        return;
+      }
+      this.emit({ noiseError: `${message(error)} Retrying job status…` });
+      this.scheduleNoise(id, epoch);
+    }
+  }
+  private async acceptNoiseJob(job: NoiseJob, epoch: number) {
+    if (epoch !== this.noiseEpoch) return;
+    rememberNoise(job.id);
+    this.emit({ noiseJob: job, noiseError: null });
+    if (job.status === 'succeeded') {
+      const restoringLibrary = this.state.loading;
+      const [images, health] = await Promise.all([api.list(), restoringLibrary ? api.health() : this.state.health]);
+      if (epoch !== this.noiseEpoch) return;
+      if (restoringLibrary) this.restoreSessions(images);
+      const image = images.find(item => item.id === job.result_id);
+      if (!image || image.kind !== 'noise') throw new Error('The noise result is not available in the library yet.');
+      rememberNoise(null);
+      const adjustments = { ...defaults('noise'), ...image.adjustments };
+      this.sessions.set(image.id, { present: adjustments, past: [], future: [], version: 0, savedVersion: 0 });
+      this.invalidatePreview();
+      this.emit({ images: [image, ...(restoringLibrary ? images : this.state.images).filter(item => item.id !== image.id)], selectedId: image.id,
+        adjustments, health, loading: false, noiseBusy: false, noiseCancelling: false, before: false, preview: null, canUndo: false, canRedo: false, saveStatus: 'Saved locally' });
+      await this.renderPreview();
+    } else if (job.status === 'failed' || job.status === 'cancelled') {
+      rememberNoise(null);
+      this.emit({ noiseBusy: false, noiseCancelling: false, noiseError: job.error });
+      if (this.state.loading) await this.load();
+      else await this.renderPreview();
+    } else this.scheduleNoise(job.id, epoch);
+  }
+
   dismissError() { this.emit({ error: null }); }
   hasUnsaved() { return [...this.sessions.values()].some((session) => session.version !== session.savedVersion); }
   async setBefore(before: boolean) {
-    if (this.state.focusBusy || this.state.hdrBusy || !this.state.selectedId || this.state.switching) return;
+    if (this.stackBusy || !this.state.selectedId || this.state.switching) return;
     this.emit({ before });
     await this.renderPreview();
   }
@@ -422,7 +542,7 @@ export class Editor {
     this.previewAbort?.abort();
     clearTimeout(this.previewTimer);
   }
-  retryPreview() { if (!this.state.hdrBusy && !this.state.focusBusy) return this.renderPreview(); }
+  retryPreview() { if (!this.stackBusy) return this.renderPreview(); }
   private async renderPreview() {
     const { selectedId, adjustments } = this.state;
     if (!selectedId || !adjustments) return;
@@ -442,5 +562,5 @@ export class Editor {
       if (epoch === this.previewEpoch) this.emit({ previewBusy: false, previewError: message(error) });
     }
   }
-  dispose() { this.focusEpoch++; clearTimeout(this.focusTimer); this.focusAbort?.abort(); this.hdrEpoch++; clearTimeout(this.hdrTimer); this.hdrAbort?.abort(); this.listEpoch++; clearTimeout(this.saveTimer); this.invalidatePreview(); this.listeners.clear(); }
+  dispose() { this.noiseEpoch++; clearTimeout(this.noiseTimer); this.noiseAbort?.abort(); this.focusEpoch++; clearTimeout(this.focusTimer); this.focusAbort?.abort(); this.hdrEpoch++; clearTimeout(this.hdrTimer); this.hdrAbort?.abort(); this.listEpoch++; clearTimeout(this.saveTimer); this.invalidatePreview(); this.listeners.clear(); }
 }

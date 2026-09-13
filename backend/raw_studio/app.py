@@ -16,7 +16,8 @@ from .exposure import capture_metadata
 from .focus_jobs import FocusJobs
 from .hdr_jobs import HDRJobs
 from .imaging import decode, downsample, export_image, preview_payload
-from .models import Adjustments, ExportRequest, FocusRequest, HDRRequest
+from .models import Adjustments, ExportRequest, FocusRequest, HDRRequest, NoiseRequest
+from .noise_jobs import NoiseJobs
 from .security import LocalOnlyMiddleware
 from .storage import load_record, save_record, sync_directory
 
@@ -37,6 +38,8 @@ def create_app(data_dir=None):
     app.state.hdr_jobs = jobs
     focus_jobs = FocusJobs(storage, HEAVY_LOCK, admission)
     app.state.focus_jobs = focus_jobs
+    noise_jobs = NoiseJobs(storage, HEAVY_LOCK, admission)
+    app.state.noise_jobs = noise_jobs
 
     @app.exception_handler(RequestValidationError)
     def invalid_request(request, exc):
@@ -128,7 +131,7 @@ def create_app(data_dir=None):
             record = load_record(folder)
             linear = (
                 tifffile.memmap(folder / "master.tif", mode="r")
-                if record.get("kind") in {"hdr", "focus"}
+                if record.get("kind") in {"hdr", "focus", "noise"}
                 else decode(folder / "original", record["is_raw"])
             )
             content = export_image(linear, request)
@@ -144,12 +147,16 @@ def create_app(data_dir=None):
 
     @app.delete("/api/images/{image_id}", status_code=204)
     def delete_image(image_id: UUID):
-        if jobs.uses_source(str(image_id)) or focus_jobs.uses_source(str(image_id)):
-            raise HTTPException(409, "Image is in use by an HDR or focus job; cancel or wait first")
+        if any(manager.uses_source(str(image_id)) for manager in (jobs, focus_jobs, noise_jobs)):
+            raise HTTPException(
+                409, "Image is in use by an HDR, focus or noise job; cancel or wait first"
+            )
         with HEAVY_LOCK:
-            if jobs.uses_source(str(image_id)) or focus_jobs.uses_source(str(image_id)):
+            if any(
+                manager.uses_source(str(image_id)) for manager in (jobs, focus_jobs, noise_jobs)
+            ):
                 raise HTTPException(
-                    409, "Image is in use by an HDR or focus job; cancel or wait first"
+                    409, "Image is in use by an HDR, focus or noise job; cancel or wait first"
                 )
             folder = storage / str(image_id)
             load_record(folder)
@@ -224,6 +231,41 @@ def create_app(data_dir=None):
             headers={
                 "Cache-Control": "no-store",
                 "Content-Disposition": f'attachment; filename="{image_id}.focus.tif"',
+            },
+        )
+
+    @app.post("/api/noise/jobs", status_code=202)
+    def start_noise(request: NoiseRequest):
+        return noise_jobs.start(request)
+
+    @app.get("/api/noise/jobs/{job_id}")
+    async def noise_status(job_id: UUID):
+        return noise_jobs.get(str(job_id))
+
+    @app.post("/api/noise/jobs/{job_id}/cancel")
+    async def cancel_noise(job_id: UUID):
+        return noise_jobs.cancel(str(job_id))
+
+    @app.get("/api/images/{image_id}/noise-master")
+    def noise_master(image_id: UUID):
+        with HEAVY_LOCK:
+            folder = storage / str(image_id)
+            record = load_record(folder)
+            if record.get("kind") != "noise":
+                raise HTTPException(400, "Only noise images have a noise master")
+            stream = (folder / "master.tif").open("rb")
+
+        def chunks():
+            with stream:
+                while chunk := stream.read(1024 * 1024):
+                    yield chunk
+
+        return StreamingResponse(
+            chunks(),
+            media_type="image/tiff",
+            headers={
+                "Cache-Control": "no-store",
+                "Content-Disposition": f'attachment; filename="{image_id}.noise.tif"',
             },
         )
 

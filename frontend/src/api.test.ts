@@ -2,6 +2,24 @@ import { describe, it, expect, vi } from 'vitest';
 import { api } from './api';
 
 describe('local API', () => {
+  it('uses explicit noise options, abortable status, cancellation and the linear TIFF endpoint', async () => {
+    const job = { id: 'noise-job', status: 'queued', progress: 0, stage: 'Queued', result_id: null, error: null };
+    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify(job))));
+    vi.stubGlobal('fetch', fetchMock);
+    const body = { image_ids: ['a', 'b'], reference_id: 'b', align: false };
+    const signal = new AbortController().signal;
+    expect(await api.startNoise(body)).toEqual(job);
+    expect(await api.noiseJob('noise-job', signal)).toEqual(job);
+    expect(await api.cancelNoise('noise-job')).toEqual(job);
+    expect(fetchMock.mock.calls).toEqual([
+      ['/api/noise/jobs', expect.objectContaining({ method: 'POST', body: JSON.stringify(body) })],
+      ['/api/noise/jobs/noise-job', { method: 'GET', signal }],
+      ['/api/noise/jobs/noise-job/cancel', { method: 'POST' }],
+    ]);
+    fetchMock.mockResolvedValueOnce(new Response(new Uint8Array([73, 73, 42, 0])));
+    expect((await api.noiseMaster('result')).size).toBe(4);
+    expect(fetchMock.mock.calls.at(-1)).toEqual(['/api/images/result/noise-master', { method: 'GET' }]);
+  });
   it('uses the focus contract without HDR exposure fields and downloads its binary master', async () => {
     const job = { id: 'focus-job', status: 'queued', progress: 0, stage: 'Queued', result_id: null, error: null };
     const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify(job))));
