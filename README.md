@@ -51,6 +51,16 @@ Open [test-data/cr2](https://github.com/hsy3418/raw-studio/tree/main/test-data/c
 - Preview processing is CPU-based in this initial version, not GPU-accelerated. Large CR2 decoding/exports can take time and consume significant memory.
 - Save original CR2 files independently. This prototype is not an archival catalog.
 
+## Tone-curve editing
+
+Click inside the graph to add a point, then drag a handle to move it. The graph follows the gesture; the photograph updates and the edit saves when you release the pointer. Each drag is one undo step. Numeric inputs remain available for precise or keyboard editing. Endpoints stay anchored at input 0 and 1; interior points cannot cross their neighbors.
+
+## Preview navigation
+
+The filmstrip starts collapsed to leave more room for the photograph. Use **Show filmstrip** to browse imported photos, then **Hide filmstrip** to recover the space.
+
+Use **+ / −** to magnify the preview and drag the magnified photograph to pan. **Fit** recenters it and fits the entire image. Magnification is relative to Fit and uses the existing reduced-resolution preview—not full-resolution 1:1 inspection. Zooming does not change saved edits or export dimensions. Selecting another photo resets the view to Fit.
+
 ## Tests
 
 ```bash

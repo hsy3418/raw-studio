@@ -100,6 +100,7 @@ it('requires confirmation to delete a local image and preserves it when canceled
   dialog = screen.getByRole('dialog', { name: 'Delete local copy?' });
   await user.click(within(dialog).getByRole('button', { name: 'Delete local copy' }));
   await waitFor(() => expect(within(screen.getByTestId('image-list')).queryByText('a.CR2')).not.toBeInTheDocument());
+  await user.click(screen.getByRole('button', { name: 'Show filmstrip' }));
   expect(within(screen.getByTestId('image-list')).getByText('b.CR2')).toBeVisible();
 });
 

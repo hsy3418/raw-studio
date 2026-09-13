@@ -1,4 +1,4 @@
-# Verification — first working editor milestone
+# Verification — editor and interaction fixes
 
 Executed on Linux ARM64 with Python 3.12.3, rawpy 0.27.1 / LibRaw 0.22.1, Node 26.8.2, and Chromium. This is functional verification, not a claim of Lightroom-equivalent rendering or Mac compatibility.
 
@@ -6,19 +6,19 @@ Executed on Linux ARM64 with Python 3.12.3, rawpy 0.27.1 / LibRaw 0.22.1, Node 2
 
 ```text
 uv run --frozen pytest -q
-70 passed, 2 warnings in 28.47s
+70 passed, 2 warnings in 32.56s
 
 uv run --frozen ruff check backend
 All checks passed!
 
 npm --prefix frontend test -- --run
-4 test files passed; 25 tests passed
+4 test files passed; 39 tests passed
 
 npm --prefix frontend run build
 TypeScript compilation and Vite production build passed
 
 cd e2e && CI=1 npm test
-4 passed (14.1s)
+8 passed (28.7s)
 ```
 
 The final browser run started a fresh local service automatically and served the production build, not the Vite development server. It tested real HTTP APIs and Chromium; no fetch mocks were used in the browser suite. Frontend unit/component tests use explicit fetch mocks.
@@ -44,6 +44,14 @@ The Chromium integration test verified:
 - A real downloaded JPEG decoded by Chromium at **5796 x 3870**.
 
 Other browser tests use an explicitly synthetic gradient PNG, covering histogram counts, exposure edits, persistence across page reload, downloads, and cleanup. Malformed CR2 input is rejected with an error, not a fabricated image. Browser tests create their own app-managed copies and delete those records; a forcibly interrupted run may leave a test copy in `.local-data/`.
+
+## Pointer and preview regression checks
+
+- Real Chromium mouse clicks add curve points; dragging commits on release, changes the rendered preview, persists across reload, and is one undo/redo step. Numeric editing remains available.
+- A deliberately letterboxed mobile SVG verifies coordinate mapping, capture outside the graph, clamping, and Before-mode protection. These curve-specific fixtures are synthetic PNGs; no touch hardware or Safari was tested.
+- The real CR2 preview at a 1440 × 800 viewport now fits at about 522 pixels high, compared with about 349 before the layout change. The test measures the visible image, not just its containing element.
+- Zoom/pan/fit, pan bounds, switching image aspect ratios, collapsed/expanded filmstrip, and unchanged saved adjustments are covered by real-browser checks. Zoom magnifies the reduced-resolution preview; it is not full-resolution 1:1.
+- A 390 × 844 viewport has no horizontal page overflow. A regression assertion prevents the preview label from stretching over the image.
 
 ## Reproduce browser tests
 

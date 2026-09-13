@@ -5,6 +5,7 @@ import { Histogram } from './Histogram';
 import { CurveEditor } from './CurveEditor';
 import { Dialog } from './Dialog';
 import { NumberInput } from './NumberInput';
+import { PhotoViewer } from './PhotoViewer';
 import { defaults } from './types';
 
 export default function App() {
@@ -15,6 +16,7 @@ export default function App() {
   const [quality, setQuality] = useState(95);
   const [notice, setNotice] = useState('');
   const [dragging, setDragging] = useState(false);
+  const [filmstripOpen, setFilmstripOpen] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const busy = state.switching || !!state.importing || state.deleting || state.exporting;
   const selected = state.images.find((image) => image.id === state.selectedId);
@@ -75,7 +77,7 @@ export default function App() {
           onDrop={(event) => { event.preventDefault(); setDragging(false); if (!busy) void editor.importFiles(Array.from(event.dataTransfer.files)); }}>
           {dragging && <div className="drop-overlay">Drop photographs to import</div>}
           {selected ? <>
-            {state.preview ? <img data-testid="photo-preview" className="photo" src={state.preview.image} alt={`${state.previewBefore ? 'Before' : 'Edited'} preview of ${selected.filename}`} /> : <p role="status" className="render-placeholder">{state.previewBusy ? 'Rendering preview…' : 'Preview unavailable. Reconnect to try again.'}</p>}
+            {state.preview ? <PhotoViewer key={selected.id} preview={state.preview} alt={`${state.previewBefore ? 'Before' : 'Edited'} preview of ${selected.filename}`} /> : <p role="status" className="render-placeholder">{state.previewBusy ? 'Rendering preview…' : 'Preview unavailable. Reconnect to try again.'}</p>}
             {state.previewBusy && <div className="render-status" role="status"><i className="spinner" />{state.before ? 'Rendering before…' : 'Updating preview…'}</div>}
             {state.previewError && <div className="preview-error" role="alert"><strong>{state.preview ? 'Preview out of date' : 'Preview unavailable'}</strong><span>{state.previewError}</span><button disabled={busy} onClick={() => void editor.retryPreview()}>Retry preview</button></div>}
             {state.preview && <div className="view-label">{state.previewBefore ? 'BEFORE · CAMERA DECODE' : 'EDITED'}</div>}
@@ -88,10 +90,10 @@ export default function App() {
             <small>Canon CR2 · DNG · other RAW formats · JPEG · PNG<br />Up to 64 MiB per file</small>
           </div>}
         </section>
-        <div className="image-meta"><span>{selected ? `${selected.is_raw ? 'RAW' : 'IMAGE'} · ${selected.width.toLocaleString()} × ${selected.height.toLocaleString()} px` : 'READY WHEN YOU ARE'}</span><span>{state.preview ? `${state.preview.width} × ${state.preview.height} preview · Fit` : 'Non-destructive editing'}</span></div>
+        <div className="image-meta"><span>{selected ? `${selected.is_raw ? 'RAW' : 'IMAGE'} · ${selected.width.toLocaleString()} × ${selected.height.toLocaleString()} px` : 'READY WHEN YOU ARE'}</span><span>{state.preview ? `${state.preview.width} × ${state.preview.height} preview` : 'Non-destructive editing'}</span></div>
         <section className="library" aria-label="Local library">
-          <div className="section-heading"><h2>Library <span>{state.images.length}</span></h2><div className="library-actions"><button disabled={busy || state.loading} onClick={() => void editor.load()} aria-label="Refresh library" title="Refresh saved library">↻</button><span>LOCAL COPIES</span><button disabled={!selected || busy} onClick={() => setModal('delete')}>Delete image</button></div></div>
-          <div className="filmstrip" data-testid="image-list">{state.images.map((image) => <button className={`film-card ${image.id === state.selectedId ? 'selected' : ''}`} aria-pressed={image.id === state.selectedId} disabled={busy} title={image.filename} key={image.id} onClick={() => void editor.select(image.id)}><span className="thumbnail">{state.thumbnails[image.id] ? <img src={state.thumbnails[image.id]} alt="" /> : <span className="file-placeholder">{image.is_raw ? 'RAW' : 'IMG'}<small>Select to preview</small></span>}</span><span className="file-name">{image.filename}</span></button>)}</div>
+          <div className="section-heading"><h2>Library <span>{state.images.length}</span></h2><div className="library-actions"><button aria-expanded={filmstripOpen} aria-controls="library-filmstrip" onClick={() => setFilmstripOpen(!filmstripOpen)}>{filmstripOpen ? 'Hide filmstrip' : 'Show filmstrip'}</button><button disabled={busy || state.loading} onClick={() => void editor.load()} aria-label="Refresh library" title="Refresh saved library">↻</button><span>LOCAL COPIES</span><button disabled={!selected || busy} onClick={() => setModal('delete')}>Delete image</button></div></div>
+          <div id="library-filmstrip" className="filmstrip" hidden={!filmstripOpen} data-testid="image-list">{state.images.map((image) => <button className={`film-card ${image.id === state.selectedId ? 'selected' : ''}`} aria-pressed={image.id === state.selectedId} disabled={busy} title={image.filename} key={image.id} onClick={() => void editor.select(image.id)}><span className="thumbnail">{state.thumbnails[image.id] ? <img src={state.thumbnails[image.id]} alt="" /> : <span className="file-placeholder">{image.is_raw ? 'RAW' : 'IMG'}<small>Select to preview</small></span>}</span><span className="file-name">{image.filename}</span></button>)}</div>
         </section>
       </main>
       <aside className="develop-panel" aria-label="Develop adjustments"><div className="panel-heading"><h2>Develop</h2><span>NON-DESTRUCTIVE</span></div>

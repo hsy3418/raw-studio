@@ -1,0 +1,4 @@
+.curve-graph { touch-action: none; user-select: none; cursor: crosshair; }
+.curve-graph .curve-point { cursor: grab; }
+.curve-graph:active .curve-point { cursor: grabbing; }
+.curve-graph[aria-disabled="true"], .curve-graph[aria-disabled="true"] .curve-point { cursor: default; }
