@@ -17,7 +17,7 @@ export default function App() {
   const [quality, setQuality] = useState(95);
   const [notice, setNotice] = useState('');
   const [dragging, setDragging] = useState(false);
-  const [filmstripOpen, setFilmstripOpen] = useState(false);
+  const [filmstripOpen, setFilmstripOpen] = useState(true);
   const fileInput = useRef<HTMLInputElement>(null);
   const busy = state.hdrBusy || state.switching || !!state.importing || state.deleting || state.exporting;
   const selected = state.images.find((image) => image.id === state.selectedId);
@@ -45,7 +45,11 @@ export default function App() {
     return () => document.removeEventListener('keydown', keyboard);
   }, [editor, busy, modal, state.before]);
   useEffect(() => { if (state.hdrBusy) setModal('hdr'); }, [state.hdrBusy]);
-  const importFiles = (files: FileList | null) => { if (files) void editor.importFiles(Array.from(files)); };
+  const importFiles = (files: FileList | null) => {
+    if (!files?.length || busy) return;
+    setFilmstripOpen(true);
+    void editor.importFiles(Array.from(files));
+  };
   async function download(master = false) {
     const result = master ? await editor.exportHDRMaster() : await editor.exportImage(format, quality);
     if (!result) return;
@@ -77,7 +81,7 @@ export default function App() {
         <section className={`stage ${dragging ? 'dragging' : ''}`} aria-label="Photograph workspace"
           onDragOver={(event) => { event.preventDefault(); if (!busy) setDragging(true); }}
           onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false); }}
-          onDrop={(event) => { event.preventDefault(); setDragging(false); if (!busy) void editor.importFiles(Array.from(event.dataTransfer.files)); }}>
+          onDrop={(event) => { event.preventDefault(); setDragging(false); importFiles(event.dataTransfer.files); }}>
           {dragging && <div className="drop-overlay">Drop photographs to import</div>}
           {selected ? <>
             {state.preview ? <PhotoViewer key={selected.id} preview={state.preview} alt={`${state.previewBefore ? 'Before' : 'Edited'} preview of ${selected.filename}`} /> : <p role="status" className="render-placeholder">{state.previewBusy ? 'Rendering preview…' : 'Preview unavailable. Reconnect to try again.'}</p>}
@@ -95,7 +99,7 @@ export default function App() {
         </section>
         <div className="image-meta"><span>{selected ? `${selected.kind === 'hdr' ? 'HDR' : selected.is_raw ? 'RAW' : 'IMAGE'} · ${selected.width.toLocaleString()} × ${selected.height.toLocaleString()} px` : 'READY WHEN YOU ARE'}</span><span>{state.preview ? `${state.preview.width} × ${state.preview.height} preview` : 'Non-destructive editing'}</span></div>
         <section className="library" aria-label="Local library">
-          <div className="section-heading"><h2>Library <span>{state.images.length}</span></h2><div className="library-actions"><button aria-expanded={filmstripOpen} aria-controls="library-filmstrip" onClick={() => setFilmstripOpen(!filmstripOpen)}>{filmstripOpen ? 'Hide filmstrip' : 'Show filmstrip'}</button><button disabled={busy || state.loading} onClick={() => void editor.load()} aria-label="Refresh library" title="Refresh saved library">↻</button><span>LOCAL COPIES</span><button disabled={!selected || busy} onClick={() => setModal('delete')}>Delete image</button></div></div>
+          <div className="section-heading"><h2>Library <span>{state.images.length}</span></h2><div className="library-actions"><button aria-expanded={filmstripOpen} aria-controls="library-filmstrip" onClick={() => setFilmstripOpen(!filmstripOpen)}>{filmstripOpen ? 'Hide filmstrip' : 'Show filmstrip'}</button><button disabled={busy || state.loading} onClick={() => void editor.load()} aria-label="Refresh library" title="Refresh saved library">↻</button><span>LOCAL COPIES</span><button disabled={!selected || busy} title={selected ? `Delete local copy of ${selected.filename}` : 'Select an image to delete'} onClick={() => setModal('delete')}>Delete selected</button></div></div>
           <div id="library-filmstrip" className="filmstrip" hidden={!filmstripOpen} data-testid="image-list">{state.images.map((image) => <button className={`film-card ${image.id === state.selectedId ? 'selected' : ''}`} aria-pressed={image.id === state.selectedId} disabled={busy} title={image.filename} key={image.id} onClick={() => void editor.select(image.id)}><span className="thumbnail">{state.thumbnails[image.id] ? <img src={state.thumbnails[image.id]} alt="" /> : <span className="file-placeholder">{image.is_raw ? 'RAW' : 'IMG'}<small>Select to preview</small></span>}</span><span className="file-name">{image.filename}</span></button>)}</div>
         </section>
       </main>
@@ -127,7 +131,7 @@ export default function App() {
       <p className="dialog-description">Remove <strong>{selected.filename}</strong> and its edits from this library? Your source file will not be touched.</p>
       <p className="panel-note">This cannot be undone. You can import the source file again.</p>
       {state.error && <p className="dialog-error" role="alert">{state.error}</p>}
-      <div className="dialog-actions"><button autoFocus disabled={state.deleting} onClick={() => setModal(null)}>Cancel</button><button className="danger" disabled={state.deleting} onClick={async () => { await editor.removeSelected(); if (!editor.getSnapshot().error) setModal(null); }}>{state.deleting ? 'Deleting…' : 'Delete local copy'}</button></div>
+      <div className="dialog-actions"><button data-initial-focus disabled={state.deleting} onClick={() => setModal(null)}>Cancel</button><button className="danger" disabled={state.deleting} onClick={async () => { await editor.removeSelected(); if (!editor.getSnapshot().error) setModal(null); }}>{state.deleting ? 'Deleting…' : 'Delete local copy'}</button></div>
     </Dialog>}
     <footer className="app-footer"><span><i className={`status-dot ${!state.health ? 'offline' : ''}`} />{state.health ? 'Local processing. Original files untouched.' : 'Waiting for local service'}</span><span>{state.health?.raw_supported === false ? 'RAW decoder unavailable · JPEG / PNG supported' : '8-bit sRGB export · No cloud'}</span></footer>
   </div>;

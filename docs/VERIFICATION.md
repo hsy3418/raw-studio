@@ -12,13 +12,13 @@ uv run --frozen ruff check backend
 All checks passed!
 
 npm --prefix frontend test -- --run
-6 test files passed; 79 tests passed
+6 test files passed; 82 tests passed
 
 npm --prefix frontend run build
 TypeScript compilation and Vite production build passed
 
 cd e2e && CI=1 npm test
-9 passed (32.9s)
+12 passed (37.7s)
 ```
 
 The final browser run started a fresh local service automatically and served the production build, not the Vite development server. It tested real HTTP APIs and Chromium; no fetch mocks were used in the browser suite. Frontend unit/component tests use explicit fetch mocks.
@@ -51,6 +51,7 @@ Other browser tests use an explicitly synthetic gradient PNG, covering histogram
 - A deliberately letterboxed mobile SVG verifies coordinate mapping, capture outside the graph, clamping, and Before-mode protection. These curve-specific fixtures are synthetic PNGs; no touch hardware or Safari was tested.
 - The real CR2 preview at a 1440 × 800 viewport now fits at about 522 pixels high, compared with about 349 before the layout change. The test measures the visible image, not just its containing element.
 - Zoom/pan/fit, pan bounds, switching image aspect ratios, collapsed/expanded filmstrip, and unchanged saved adjustments are covered by real-browser checks. Zoom magnifies the reduced-resolution preview; it is not full-resolution 1:1.
+- Library is open by default and after reload, and import reveals it again if collapsed. Synthetic PNG browser tests verify retained imports, switching back, cancel/confirm deletion, persistence after reload, unchanged source bytes, and a bounded scrollable 12-image library on desktop/mobile layouts. Unvisited images show filenames and explicit preview placeholders, not fabricated thumbnails. Laptop preview remains over 400 pixels high with the library open and over 480 when collapsed.
 - A 390 × 844 viewport has no horizontal page overflow. A regression assertion prevents the preview label from stretching over the image.
 
 ## Reproduce browser tests

@@ -68,7 +68,10 @@ test('laptop preview uses the workspace and supports zoom, pan, and fit', async 
       return Math.min(rect.height, rect.width * img.naturalHeight / img.naturalWidth);
     });
     testInfo.annotations.push({ type: 'fitted-photo-height', description: `${fittedHeight}px at 1440×800` });
-    expect(fittedHeight).toBeGreaterThan(480);
+    // Default-open library trades one bounded row for discoverable imports.
+    await expect(page.getByTestId('image-list')).toBeVisible();
+    expect((await page.getByTestId('image-list').boundingBox()).height).toBeLessThanOrEqual(120);
+    expect(fittedHeight).toBeGreaterThan(400);
     await page.screenshot({ path: testInfo.outputPath('laptop-preview.png') });
     const oldSource = await image.getAttribute('src');
     await expect(page.getByRole('button', { name: 'Zoom in', exact: true })).toBeVisible();
@@ -86,10 +89,12 @@ test('laptop preview uses the workspace and supports zoom, pan, and fit', async 
     expect(await image.getAttribute('src')).toBe(oldSource);
     const saved = (await (await request.get('/api/images')).json()).find(i => i.id === record.id);
     expect(saved.adjustments).toEqual(record.adjustments);
+    await page.getByRole('button', { name: 'Hide filmstrip', exact: true }).click();
+    await expect(page.getByTestId('image-list')).not.toBeVisible();
+    expect((await image.boundingBox()).height).toBeGreaterThan(480);
+    expect((await image.boundingBox()).height).toBeGreaterThan(fittedHeight);
     await page.getByRole('button', { name: 'Show filmstrip', exact: true }).click();
     await expect(page.getByTestId('image-list')).toBeVisible();
-    expect((await image.boundingBox()).height).toBeLessThan(fittedHeight);
-    await page.getByRole('button', { name: 'Hide filmstrip', exact: true }).click();
     expect((await image.boundingBox()).height).toBeCloseTo(fittedHeight, 0);
     // Narrow viewport still fits without horizontal page overflow.
     await page.setViewportSize({ width: 390, height: 844 });

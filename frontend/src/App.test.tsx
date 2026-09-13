@@ -42,6 +42,40 @@ it('shows an honest empty local workspace and imports a selected file', async ()
   expect(fetchMock.mock.calls.find(([url, init]) => url === '/api/images' && init?.method === 'POST')?.[1]?.body).toBeInstanceOf(FormData);
 });
 
+it('shows every saved import on opening and reopening the library', async () => {
+  mockServer([photo(), photo('b')]);
+  const mounted = render(<App />);
+  await screen.findByTestId('photo-preview');
+  const library = within(screen.getByRole('region', { name: 'Local library' }));
+  expect(library.getByRole('heading', { name: 'Library 2' })).toBeVisible();
+  expect(library.getByRole('button', { name: /a.CR2/ })).toHaveAttribute('aria-pressed', 'true');
+  expect(library.getByRole('button', { name: /b.CR2/ })).toBeVisible();
+  expect(library.getByText('Select to preview')).toBeVisible();
+  mounted.unmount();
+  render(<App />);
+  await screen.findByTestId('photo-preview');
+  expect(within(screen.getByTestId('image-list')).getByText('b.CR2')).toBeVisible();
+});
+
+it.each(['picker', 'drop'])('reveals a collapsed library after %s import without losing previous images', async (method) => {
+  mockServer([photo('b')]);
+  const user = userEvent.setup(); render(<App />);
+  await screen.findByTestId('photo-preview');
+  await user.click(screen.getByRole('button', { name: 'Hide filmstrip' }));
+  expect(screen.getByTestId('image-list')).not.toBeVisible();
+  const file = new File(['synthetic mocked RAW bytes'], 'a.CR2');
+  if (method === 'picker') await user.upload(screen.getByLabelText('Import photographs'), file);
+  else fireEvent.drop(screen.getByRole('region', { name: 'Photograph workspace' }), { dataTransfer: { files: [file] } });
+  await waitFor(() => expect(screen.getByTestId('photo-preview')).toHaveAttribute('alt', 'Edited preview of a.CR2'));
+  const list = within(screen.getByTestId('image-list'));
+  expect(list.getByText('a.CR2')).toBeVisible();
+  expect(list.getByText('b.CR2')).toBeVisible();
+  expect(screen.getByRole('heading', { name: 'Library 2' })).toBeVisible();
+  await user.click(list.getByRole('button', { name: /b.CR2/ }));
+  await waitFor(() => expect(screen.getByTestId('photo-preview')).toHaveAttribute('alt', 'Edited preview of b.CR2'));
+  expect(list.getByRole('button', { name: /b.CR2/ })).toHaveAttribute('aria-pressed', 'true');
+});
+
 it('edits exposure with undo, redo, reset and a real before comparison', async () => {
   const fetchMock = mockServer([photo()]); const user = userEvent.setup(); render(<App />);
   await screen.findByTestId('photo-preview');
@@ -91,16 +125,15 @@ it('saves the numeric master curve and exports a real binary download', async ()
 it('requires confirmation to delete a local image and preserves it when canceled', async () => {
   const fetchMock = mockServer([photo(), photo('b')]); const user = userEvent.setup();
   render(<App />); await screen.findByTestId('photo-preview');
-  await user.click(screen.getByRole('button', { name: 'Delete image' }));
+  await user.click(screen.getByRole('button', { name: 'Delete selected' }));
   let dialog = screen.getByRole('dialog', { name: 'Delete local copy?' });
   expect(within(dialog).getByText(/source file will not be touched/)).toBeVisible();
   await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
   expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(false);
-  await user.click(screen.getByRole('button', { name: 'Delete image' }));
+  await user.click(screen.getByRole('button', { name: 'Delete selected' }));
   dialog = screen.getByRole('dialog', { name: 'Delete local copy?' });
   await user.click(within(dialog).getByRole('button', { name: 'Delete local copy' }));
   await waitFor(() => expect(within(screen.getByTestId('image-list')).queryByText('a.CR2')).not.toBeInTheDocument());
-  await user.click(screen.getByRole('button', { name: 'Show filmstrip' }));
   expect(within(screen.getByTestId('image-list')).getByText('b.CR2')).toBeVisible();
 });
 

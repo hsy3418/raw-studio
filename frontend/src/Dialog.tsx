@@ -7,6 +7,8 @@ export function Dialog({ title, locked, onClose, children }: { title: string; lo
     const previous = document.activeElement as HTMLElement | null;
     const dialog = ref.current!;
     dialog.showModal();
+    // React autoFocus runs while the native dialog is still hidden.
+    dialog.querySelector<HTMLElement>('[data-initial-focus]')?.focus();
     return () => { dialog.close(); previous?.focus(); };
   }, []);
   return <dialog ref={ref} className="dialog" aria-labelledby={titleId} onCancel={(event) => { event.preventDefault(); if (!locked) onClose(); }}>
