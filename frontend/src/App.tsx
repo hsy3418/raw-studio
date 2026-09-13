@@ -1,0 +1,123 @@
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { Editor } from './editor';
+import { Controls } from './Controls';
+import { Histogram } from './Histogram';
+import { CurveEditor } from './CurveEditor';
+import { Dialog } from './Dialog';
+import { NumberInput } from './NumberInput';
+import { defaults } from './types';
+
+export default function App() {
+  const [editor] = useState(() => new Editor());
+  const state = useSyncExternalStore(editor.subscribe, editor.getSnapshot);
+  const [modal, setModal] = useState<'export' | 'delete' | null>(null);
+  const [format, setFormat] = useState<'jpeg' | 'png'>('jpeg');
+  const [quality, setQuality] = useState(95);
+  const [notice, setNotice] = useState('');
+  const [dragging, setDragging] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const busy = state.switching || !!state.importing || state.deleting || state.exporting;
+  const selected = state.images.find((image) => image.id === state.selectedId);
+  useEffect(() => {
+    void editor.load();
+    const leaving = (event: BeforeUnloadEvent) => {
+      if (editor.hasUnsaved()) { event.preventDefault(); event.returnValue = ''; void editor.flush(); }
+    };
+    const visibility = () => { if (document.visibilityState === 'hidden') void editor.flush(); };
+    window.addEventListener('beforeunload', leaving);
+    document.addEventListener('visibilitychange', visibility);
+    return () => { window.removeEventListener('beforeunload', leaving); document.removeEventListener('visibilitychange', visibility); editor.dispose(); };
+  }, [editor]);
+  useEffect(() => {
+    const keyboard = (event: KeyboardEvent) => {
+      const target = event.target;
+      if (modal || busy || (target instanceof HTMLElement && (target.matches('input, textarea, select') || target.isContentEditable))) return;
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z' && !state.before) {
+        event.preventDefault(); if (event.shiftKey) editor.redo(); else editor.undo();
+      } else if (!event.ctrlKey && !event.metaKey && !event.altKey && event.key.toLowerCase() === 'b') {
+        event.preventDefault(); void editor.setBefore(!state.before);
+      }
+    };
+    document.addEventListener('keydown', keyboard);
+    return () => document.removeEventListener('keydown', keyboard);
+  }, [editor, busy, modal, state.before]);
+  const importFiles = (files: FileList | null) => { if (files) void editor.importFiles(Array.from(files)); };
+  async function download() {
+    const result = await editor.exportImage(format, quality);
+    if (!result) return;
+    const url = URL.createObjectURL(result.blob);
+    const link = document.createElement('a');
+    link.href = url; link.download = result.filename;
+    document.body.append(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setNotice(`Export ready · ${result.filename}`); setModal(null);
+  }
+  return <div className="app-shell">
+    <header className="app-header">
+      <div className="brand"><span className="brand-symbol" aria-hidden="true">◉</span><h1>RAW<span>STUDIO</span></h1><span className="version">LOCAL / 01</span></div>
+      <div className="header-actions">
+        <input ref={fileInput} className="visually-hidden" type="file" multiple aria-label="Import photographs" accept=".cr2,.dng,.nef,.arw,.raf,.rw2,.orf,.pef,.jpg,.jpeg,.png,.webp,.tif,.tiff" onChange={(event) => { importFiles(event.target.files); event.target.value = ''; }} />
+        <button disabled={busy || state.loading} onClick={() => fileInput.current?.click()}>Import</button>
+        <button className="primary" disabled={!selected || busy} onClick={() => setModal('export')}>Export</button>
+      </div>
+    </header>
+    <div className="workspace">
+      <main className="main-pane">
+        <div className="image-toolbar"><div className="file-heading"><span className="eyebrow">DEVELOP <span aria-hidden="true">/</span></span><strong title={selected?.filename}>{selected?.filename ?? 'Untitled workspace'}</strong></div><div className="save-indicator"><span data-testid="save-status" role="status" aria-live="polite">{state.saveStatus}</span>{state.saveStatus === 'Save failed' && <button onClick={() => { editor.dismissError(); void editor.flush(); }}>Retry save</button>}</div></div>
+        <div className="edit-toolbar"><div className="history-actions">
+          <button aria-label="Undo" title="Undo (Ctrl / ⌘ Z)" aria-keyshortcuts="Control+Z Meta+Z" disabled={!state.canUndo || busy || state.before} onClick={() => editor.undo()}>↶ <span>Undo</span></button>
+          <button aria-label="Redo" title="Redo (Ctrl / ⌘ Shift Z)" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z" disabled={!state.canRedo || busy || state.before} onClick={() => editor.redo()}>↷ <span>Redo</span></button>
+          <button disabled={!selected || busy || state.before} onClick={() => editor.reset()}>Reset edits</button>
+        </div><button className="compare-button" aria-pressed={state.before} disabled={!selected || busy} onClick={() => void editor.setBefore(!state.before)}>Before <kbd aria-hidden="true">B</kbd></button></div>
+        <section className={`stage ${dragging ? 'dragging' : ''}`} aria-label="Photograph workspace"
+          onDragOver={(event) => { event.preventDefault(); if (!busy) setDragging(true); }}
+          onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false); }}
+          onDrop={(event) => { event.preventDefault(); setDragging(false); if (!busy) void editor.importFiles(Array.from(event.dataTransfer.files)); }}>
+          {dragging && <div className="drop-overlay">Drop photographs to import</div>}
+          {selected ? <>
+            {state.preview ? <img data-testid="photo-preview" className="photo" src={state.preview.image} alt={`${state.previewBefore ? 'Before' : 'Edited'} preview of ${selected.filename}`} /> : <p role="status" className="render-placeholder">{state.previewBusy ? 'Rendering preview…' : 'Preview unavailable. Reconnect to try again.'}</p>}
+            {state.previewBusy && <div className="render-status" role="status"><i className="spinner" />{state.before ? 'Rendering before…' : 'Updating preview…'}</div>}
+            {state.previewError && <div className="preview-error" role="alert"><strong>{state.preview ? 'Preview out of date' : 'Preview unavailable'}</strong><span>{state.previewError}</span><button disabled={busy} onClick={() => void editor.retryPreview()}>Retry preview</button></div>}
+            {state.preview && <div className="view-label">{state.previewBefore ? 'BEFORE · CAMERA DECODE' : 'EDITED'}</div>}
+          </> : state.loading ? <p className="render-placeholder" role="status"><i className="spinner" /> Connecting to local service…</p> : <div className="empty-state">
+            <div className="empty-symbol" aria-hidden="true"><svg viewBox="0 0 80 80"><path d="M12 24V12h12m32 0h12v12m0 32v12H56m-32 0H12V56" /><rect x="23" y="25" width="34" height="30" rx="2" /><circle cx="34" cy="35" r="3" /><path d="m24 48 10-8 8 7 7-5 7 5" /></svg></div>
+            <p className="eyebrow">A LITTLE SPACE TO CREATE</p>
+            <h2>Your photographs, your workspace.</h2>
+            <p>Start with a RAW file or a favorite photograph.<br />Every adjustment stays on this computer.</p>
+            <button className="primary" disabled={busy} onClick={() => fileInput.current?.click()}>Choose photographs <span aria-hidden="true">↗</span></button><span className="drop-hint">or drop them anywhere on the canvas</span>
+            <small>Canon CR2 · DNG · other RAW formats · JPEG · PNG<br />Up to 64 MiB per file</small>
+          </div>}
+        </section>
+        <div className="image-meta"><span>{selected ? `${selected.is_raw ? 'RAW' : 'IMAGE'} · ${selected.width.toLocaleString()} × ${selected.height.toLocaleString()} px` : 'READY WHEN YOU ARE'}</span><span>{state.preview ? `${state.preview.width} × ${state.preview.height} preview · Fit` : 'Non-destructive editing'}</span></div>
+        <section className="library" aria-label="Local library">
+          <div className="section-heading"><h2>Library <span>{state.images.length}</span></h2><div className="library-actions"><button disabled={busy || state.loading} onClick={() => void editor.load()} aria-label="Refresh library" title="Refresh saved library">↻</button><span>LOCAL COPIES</span><button disabled={!selected || busy} onClick={() => setModal('delete')}>Delete image</button></div></div>
+          <div className="filmstrip" data-testid="image-list">{state.images.map((image) => <button className={`film-card ${image.id === state.selectedId ? 'selected' : ''}`} aria-pressed={image.id === state.selectedId} disabled={busy} title={image.filename} key={image.id} onClick={() => void editor.select(image.id)}><span className="thumbnail">{state.thumbnails[image.id] ? <img src={state.thumbnails[image.id]} alt="" /> : <span className="file-placeholder">{image.is_raw ? 'RAW' : 'IMG'}<small>Select to preview</small></span>}</span><span className="file-name">{image.filename}</span></button>)}</div>
+        </section>
+      </main>
+      <aside className="develop-panel" aria-label="Develop adjustments"><div className="panel-heading"><h2>Develop</h2><span>NON-DESTRUCTIVE</span></div>
+        <Histogram preview={state.preview} before={state.previewBefore} busy={state.previewBusy} />
+        <Controls adjustments={state.adjustments} disabled={!selected || busy || state.before} onChange={(patch) => editor.change(patch)} />
+        <CurveEditor key={state.selectedId} points={state.adjustments?.curve ?? defaults().curve} disabled={!selected || busy || state.before} onChange={(curve) => editor.change({ curve })} />
+      </aside>
+    </div>
+    {state.importing && <div role="status" className="toast">{state.importing}</div>}
+    {state.error && !modal && <div role="alert" className="error-banner">{state.error}<div className="error-actions"><button disabled={busy || state.loading} onClick={() => void editor.load()}>Reconnect</button><button onClick={() => editor.dismissError()}>Dismiss</button></div></div>}
+    {notice && <div className="toast" role="status">{notice}<button aria-label="Dismiss notification" onClick={() => setNotice('')}>×</button></div>}
+    {modal === 'export' && selected && <Dialog title="Export photograph" locked={state.exporting} onClose={() => setModal(null)}>
+      <p className="dialog-description">A full-resolution copy of <strong>{selected.filename}</strong>, with your current edits.</p>
+      <div className="export-summary"><span>{selected.width.toLocaleString()} × {selected.height.toLocaleString()} px</span><span>8-bit sRGB</span></div>
+      <div className="dialog-field"><label htmlFor="export-format">File format</label><select id="export-format" value={format} disabled={state.exporting} onChange={(event) => setFormat(event.target.value as 'jpeg' | 'png')}><option value="jpeg">JPEG — smaller file</option><option value="png">PNG — lossless</option></select></div>
+      {format === 'jpeg' && <div className="dialog-field"><span>JPEG quality</span><NumberInput label="JPEG quality" value={quality} min={1} max={100} step={1} disabled={state.exporting} onChange={(value) => setQuality(Math.round(value))} /></div>}
+      <p className="panel-note">Embedded sRGB profile. Original EXIF and GPS are not included. Your source file stays unchanged.</p>
+      {state.error && <p className="dialog-error" role="alert">{state.error}</p>}
+      <div className="dialog-actions"><button autoFocus disabled={state.exporting} onClick={() => setModal(null)}>Cancel</button><button className="primary" disabled={state.exporting} onClick={() => void download()}>{state.exporting ? 'Rendering full resolution…' : 'Download image'}</button></div>
+    </Dialog>}
+    {modal === 'delete' && selected && <Dialog title="Delete local copy?" locked={state.deleting} onClose={() => setModal(null)}>
+      <p className="dialog-description">Remove <strong>{selected.filename}</strong> and its edits from this library? Your source file will not be touched.</p>
+      <p className="panel-note">This cannot be undone. You can import the source file again.</p>
+      {state.error && <p className="dialog-error" role="alert">{state.error}</p>}
+      <div className="dialog-actions"><button autoFocus disabled={state.deleting} onClick={() => setModal(null)}>Cancel</button><button className="danger" disabled={state.deleting} onClick={async () => { await editor.removeSelected(); if (!editor.getSnapshot().error) setModal(null); }}>{state.deleting ? 'Deleting…' : 'Delete local copy'}</button></div>
+    </Dialog>}
+    <footer className="app-footer"><span><i className={`status-dot ${!state.health ? 'offline' : ''}`} />{state.health ? 'Local processing. Original files untouched.' : 'Waiting for local service'}</span><span>{state.health?.raw_supported === false ? 'RAW decoder unavailable · JPEG / PNG supported' : '8-bit sRGB export · No cloud'}</span></footer>
+  </div>;
+}

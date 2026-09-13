@@ -1,0 +1,42 @@
+import type { Adjustments, ImageRecord, Preview } from './types';
+
+async function checked(response: Response): Promise<Response> {
+  if (response.ok) return response;
+  let message = `Request failed (${response.status}). Please try again.`;
+  try {
+    const { detail } = await response.json();
+    if (typeof detail === 'string') message = detail;
+    else if (Array.isArray(detail)) message = detail.map((item) => `${item.loc?.at(-1) ?? 'Request'}: ${item.msg}`).join('; ');
+  } catch { /* Proxy errors are not necessarily JSON. */ }
+  throw new Error(message);
+}
+
+async function json<T>(path: string, method: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+  const response = await fetch(`/api${path}`, {
+    method, ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
+    ...(signal ? { signal } : {}),
+  });
+  return (await checked(response)).json();
+}
+const imagePath = (id: string) => `/images/${encodeURIComponent(id)}`;
+export const api = {
+  health: () => json<import('./types').Health>('/health', 'GET'),
+  async import(file: File): Promise<ImageRecord> {
+    const body = new FormData();
+    body.append('file', file);
+    return (await checked(await fetch('/api/images', { method: 'POST', body }))).json();
+  },
+  async export(id: string, adjustments: Adjustments, format: 'jpeg' | 'png', quality = 95): Promise<Blob> {
+    const response = await fetch(`/api${imagePath(id)}/export`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ adjustments, format, quality }),
+    });
+    return (await checked(response)).blob();
+  },
+  async remove(id: string): Promise<void> {
+    await checked(await fetch(`/api${imagePath(id)}`, { method: 'DELETE' }));
+  },
+  list: () => json<ImageRecord[]>('/images', 'GET'),
+  preview: (id: string, adjustments: Adjustments, signal?: AbortSignal) => json<Preview>(`${imagePath(id)}/preview`, 'POST', adjustments, signal),
+  save: (id: string, adjustments: Adjustments) => json<ImageRecord>(`${imagePath(id)}/adjustments`, 'PUT', adjustments),
+};

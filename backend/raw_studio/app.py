@@ -1,0 +1,154 @@
+import os
+import shutil
+import threading
+from datetime import UTC, datetime
+from pathlib import Path
+from uuid import UUID, uuid4
+
+import numpy as np
+import rawpy
+from fastapi import FastAPI, HTTPException, Response, UploadFile
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+
+from .imaging import decode, downsample, export_image, preview_payload
+from .models import Adjustments, ExportRequest
+from .security import LocalOnlyMiddleware
+from .storage import load_record, save_record, sync_directory
+
+ROOT = Path(__file__).resolve().parents[2]
+HEAVY_LOCK = threading.Lock()
+MAX_UPLOAD_BYTES = 64 * 1024 * 1024
+RAW_EXTENSIONS = {".cr2", ".dng", ".nef", ".arw", ".raf", ".rw2", ".orf", ".pef"}
+IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff"}
+
+
+def create_app(data_dir=None):
+    app = FastAPI(title="RAW Studio", version="0.1.0")
+    app.add_middleware(LocalOnlyMiddleware)
+    storage = Path(data_dir or os.environ.get("RAW_STUDIO_DATA_DIR", ROOT / ".local-data"))
+    app.state.data_dir = storage
+
+    @app.exception_handler(RequestValidationError)
+    def invalid_request(request, exc):
+        # Never echo raw user input (NaN is not JSON serializable) or traceback paths.
+        errors = [{key: error[key] for key in ("loc", "msg", "type")} for error in exc.errors()]
+        return JSONResponse({"detail": errors}, status_code=422)
+
+    @app.exception_handler(FileNotFoundError)
+    def missing_image(request, exc):
+        return JSONResponse({"detail": "Image not found"}, status_code=404)
+
+    @app.exception_handler(OSError)
+    def storage_error(request, exc):
+        return JSONResponse({"detail": "Local storage operation failed"}, status_code=500)
+
+    @app.get("/api/health")
+    def health():
+        return {"status": "ok", "raw_supported": bool(rawpy.libraw_version), "version": "0.1.0"}
+
+    @app.post("/api/images", status_code=201)
+    def import_image(file: UploadFile):
+        extension = Path(file.filename or "").suffix.lower()
+        if extension not in RAW_EXTENSIONS | IMAGE_EXTENSIONS:
+            raise HTTPException(415, "Unsupported file extension")
+        with HEAVY_LOCK:
+            image_id = str(uuid4())
+            folder = storage / image_id
+            folder.mkdir(parents=True)
+            try:
+                original = folder / "original"
+                with original.open("wb") as target:
+                    total = 0
+                    while chunk := file.file.read(1024 * 1024):
+                        total += len(chunk)
+                        if total > MAX_UPLOAD_BYTES:
+                            raise HTTPException(413, "File exceeds the 64 MiB upload limit")
+                        target.write(chunk)
+                    target.flush()
+                    os.fsync(target.fileno())
+                is_raw = extension in RAW_EXTENSIONS
+                linear = decode(original, is_raw)
+                height, width = linear.shape[:2]
+                record = {
+                    "id": image_id,
+                    "filename": file.filename,
+                    "width": width,
+                    "height": height,
+                    "is_raw": is_raw,
+                    "created_at": datetime.now(UTC).isoformat(),
+                    "adjustments": Adjustments().model_dump(),
+                }
+                np.save(folder / "preview.npy", downsample(linear), allow_pickle=False)
+                save_record(folder, record)
+                return record
+            except Exception:
+                shutil.rmtree(folder, ignore_errors=True)
+                raise
+            finally:
+                file.file.close()
+
+    @app.post("/api/images/{image_id}/preview")
+    def preview(image_id: UUID, adjustments: Adjustments, response: Response):
+        with HEAVY_LOCK:
+            linear = np.load(storage / str(image_id) / "preview.npy", allow_pickle=False)
+            response.headers["Cache-Control"] = "no-store"
+            return preview_payload(linear, adjustments)
+
+    @app.get("/api/images")
+    def list_images():
+        with HEAVY_LOCK:
+            records = [load_record(p.parent) for p in storage.glob("*/metadata.json")]
+            return sorted(records, key=lambda r: r["created_at"], reverse=True)
+
+    @app.put("/api/images/{image_id}/adjustments")
+    def save_adjustments(image_id: UUID, adjustments: Adjustments):
+        with HEAVY_LOCK:
+            folder = storage / str(image_id)
+            record = load_record(folder)
+            record["adjustments"] = adjustments.model_dump()
+            save_record(folder, record)
+            return record
+
+    @app.post("/api/images/{image_id}/export")
+    def export(image_id: UUID, request: ExportRequest):
+        with HEAVY_LOCK:
+            folder = storage / str(image_id)
+            record = load_record(folder)
+            linear = decode(folder / "original", record["is_raw"])
+            content = export_image(linear, request)
+            extension = "jpg" if request.format == "jpeg" else "png"
+            return Response(
+                content,
+                media_type="image/" + request.format,
+                headers={
+                    "Cache-Control": "no-store",
+                    "Content-Disposition": f'attachment; filename="{image_id}-edited.{extension}"',
+                },
+            )
+
+    @app.delete("/api/images/{image_id}", status_code=204)
+    def delete_image(image_id: UUID):
+        with HEAVY_LOCK:
+            folder = storage / str(image_id)
+            load_record(folder)
+            shutil.rmtree(folder)
+            sync_directory(storage)
+            return Response(status_code=204)
+
+    @app.api_route(
+        "/api/{path:path}", methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
+    )
+    def unknown_api(path: str):
+        raise HTTPException(404, "API route not found")
+
+    dist = ROOT / "frontend" / "dist"
+    if dist.is_dir():
+        from fastapi.staticfiles import StaticFiles
+
+        app.mount("/", StaticFiles(directory=dist, html=True), name="frontend")
+
+    return app
+
+
+app = create_app()

@@ -1,0 +1,152 @@
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, expect, it, vi } from 'vitest';
+import App from './App';
+import './test/dialog';
+import { defaults, type ImageRecord, type Preview } from './types';
+
+const photo = (id = 'a'): ImageRecord => ({ id, filename: `${id}.CR2`, width: 5760, height: 3840, is_raw: true, created_at: '2026-01-01T00:00:00Z', adjustments: defaults() });
+const rendered: Preview = { image: 'data:image/jpeg;base64,YQ==', width: 1280, height: 853, histogram: { red: Array(256).fill(2), green: Array(256).fill(3), blue: Array(256).fill(4), luminance: Array(256).fill(3) }, clipping: { shadows: 0.012, highlights: 0.035 } };
+function mockServer(images: ImageRecord[] = []) {
+  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    let value: unknown;
+    if (url === '/api/health') value = { status: 'ok', raw_supported: true, version: '0.1.0' };
+    else if (url === '/api/images' && init?.method === 'POST') value = photo();
+    else if (url === '/api/images') value = images;
+    else if (url.endsWith('/preview')) value = rendered;
+    else if (url.endsWith('/adjustments')) value = { ...photo(url.split('/')[3]), adjustments: JSON.parse(init!.body as string) };
+    else if (url.endsWith('/export')) return new Response('export bytes', { headers: { 'content-type': 'image/jpeg' } });
+    else if (init?.method === 'DELETE') return new Response(null, { status: 204 });
+    else throw Error(`Unexpected fetch: ${url}`);
+    return new Response(JSON.stringify(value));
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}
+afterEach(() => vi.useRealTimers());
+
+it('shows an honest empty local workspace and imports a selected file', async () => {
+  const fetchMock = mockServer(); const user = userEvent.setup();
+  render(<App />);
+  expect(await screen.findByText('Your photographs, your workspace.')).toBeVisible();
+  expect(screen.queryByTestId('photo-preview')).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Export' })).toBeDisabled();
+  expect(screen.getByTestId('image-list')).toBeEmptyDOMElement();
+  const input = screen.getByLabelText('Import photographs') as HTMLInputElement;
+  expect(input.type).toBe('file');
+  expect(input.accept).toContain('.cr2');
+  await user.upload(input, new File(['raw bytes'], 'first.CR2'));
+  expect(await screen.findByTestId('photo-preview')).toHaveAttribute('src', rendered.image);
+  expect(screen.getByTestId('save-status')).toHaveTextContent('Saved locally');
+  expect(screen.getByRole('button', { name: 'Export' })).toBeEnabled();
+  expect(fetchMock.mock.calls.find(([url, init]) => url === '/api/images' && init?.method === 'POST')?.[1]?.body).toBeInstanceOf(FormData);
+});
+
+it('edits exposure with undo, redo, reset and a real before comparison', async () => {
+  const fetchMock = mockServer([photo()]); const user = userEvent.setup(); render(<App />);
+  await screen.findByTestId('photo-preview');
+  const exposure = screen.getByRole('slider', { name: 'Exposure' });
+  fireEvent.change(exposure, { target: { value: '1.5' } });
+  expect(exposure).toHaveValue('1.5');
+  expect(screen.getByTestId('save-status')).toHaveTextContent('Unsaved changes');
+  await waitFor(() => expect(screen.getByTestId('save-status')).toHaveTextContent('Saved locally'), { timeout: 2000 });
+  expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT' && JSON.parse(init.body as string).exposure === 1.5)).toBe(true);
+  await user.click(screen.getByRole('button', { name: 'Undo' })); expect(exposure).toHaveValue('0');
+  await user.click(screen.getByRole('button', { name: 'Redo' })); expect(exposure).toHaveValue('1.5');
+  await user.click(screen.getByRole('button', { name: 'Reset edits' })); expect(exposure).toHaveValue('0');
+  await user.click(screen.getByRole('button', { name: 'Undo' })); expect(exposure).toHaveValue('1.5');
+  await user.click(screen.getByRole('button', { name: 'Before' }));
+  expect(exposure).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Before' })).toHaveAttribute('aria-pressed', 'true');
+  await waitFor(() => expect(JSON.parse(fetchMock.mock.calls.filter(([url]) => url.endsWith('/preview')).at(-1)![1]!.body as string)).toEqual(defaults()));
+  expect(screen.getByTestId('histogram')).toBeVisible();
+  expect(screen.getByText('1.2%')).toBeVisible();
+  expect(screen.getByText('3.5%')).toBeVisible();
+  expect(screen.getByRole('slider', { name: 'Gamma' })).toHaveAttribute('min', '0.2');
+  expect(screen.getByRole('slider', { name: 'White point' })).toHaveAttribute('min', '0.51');
+});
+
+it('saves the numeric master curve and exports a real binary download', async () => {
+  const fetchMock = mockServer([photo()]); const user = userEvent.setup();
+  const create = vi.fn().mockReturnValue('blob:local-export'); const revoke = vi.fn();
+  vi.stubGlobal('URL', { createObjectURL: create, revokeObjectURL: revoke });
+  const download = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+  render(<App />); await screen.findByTestId('photo-preview');
+  await user.click(within(screen.getByTestId('curve-editor')).getByRole('button', { name: 'Add point' }));
+  const output = screen.getByLabelText('Point 2 output');
+  fireEvent.change(output, { target: { value: '0.8' } }); fireEvent.blur(output);
+  await user.click(screen.getByRole('button', { name: 'Export' }));
+  const dialog = screen.getByRole('dialog', { name: 'Export photograph' });
+  await user.selectOptions(within(dialog).getByLabelText('File format'), 'png');
+  await user.click(within(dialog).getByRole('button', { name: 'Download image' }));
+  await waitFor(() => expect(create).toHaveBeenCalledOnce());
+  expect(create.mock.calls[0][0].size).toBe(12);
+  expect(download).toHaveBeenCalledOnce();
+  const request = fetchMock.mock.calls.find(([url]) => url.endsWith('/export'))!;
+  expect(JSON.parse(request[1]!.body as string).format).toBe('png');
+  expect(JSON.parse(request[1]!.body as string).adjustments.curve[1]).toEqual({ x: 0.5, y: 0.8 });
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});
+
+it('requires confirmation to delete a local image and preserves it when canceled', async () => {
+  const fetchMock = mockServer([photo(), photo('b')]); const user = userEvent.setup();
+  render(<App />); await screen.findByTestId('photo-preview');
+  await user.click(screen.getByRole('button', { name: 'Delete image' }));
+  let dialog = screen.getByRole('dialog', { name: 'Delete local copy?' });
+  expect(within(dialog).getByText(/source file will not be touched/)).toBeVisible();
+  await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+  expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(false);
+  await user.click(screen.getByRole('button', { name: 'Delete image' }));
+  dialog = screen.getByRole('dialog', { name: 'Delete local copy?' });
+  await user.click(within(dialog).getByRole('button', { name: 'Delete local copy' }));
+  await waitFor(() => expect(within(screen.getByTestId('image-list')).queryByText('a.CR2')).not.toBeInTheDocument());
+  expect(within(screen.getByTestId('image-list')).getByText('b.CR2')).toBeVisible();
+});
+
+it('recovers from a disconnected server and accepts drag-and-drop import', async () => {
+  const fetchMock = mockServer();
+  fetchMock.mockRejectedValueOnce(new Error('Local service offline'));
+  const user = userEvent.setup(); render(<App />);
+  expect(await screen.findByRole('alert')).toHaveTextContent('Local service offline');
+  await user.click(screen.getByRole('button', { name: 'Reconnect' }));
+  await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+  fireEvent.drop(screen.getByRole('region', { name: 'Photograph workspace' }), { dataTransfer: { files: [new File(['raw'], 'drop.CR2')] } });
+  expect(await screen.findByTestId('photo-preview')).toBeVisible();
+});
+
+it('warns on closing with pending edits and supports history shortcuts outside inputs', async () => {
+  mockServer([photo()]); render(<App />); await screen.findByTestId('photo-preview');
+  fireEvent.change(screen.getByRole('slider', { name: 'Exposure' }), { target: { value: '2' } });
+  fireEvent.keyDown(document, { key: 'z', ctrlKey: true });
+  expect(screen.getByRole('slider', { name: 'Exposure' })).toHaveValue('0');
+  fireEvent.keyDown(document, { key: 'z', ctrlKey: true, shiftKey: true });
+  expect(screen.getByRole('slider', { name: 'Exposure' })).toHaveValue('2');
+  const event = new Event('beforeunload', { cancelable: true });
+  act(() => { window.dispatchEvent(event); });
+  expect(event.defaultPrevented).toBe(true);
+});
+
+it('accepts bounded numeric exposure entry without empty or invalid values reaching the API', async () => {
+  mockServer([photo()]); render(<App />); await screen.findByTestId('photo-preview');
+  const number = screen.getByRole('spinbutton', { name: 'Exposure value' });
+  fireEvent.change(number, { target: { value: '2.75' } }); fireEvent.blur(number);
+  expect(screen.getByRole('slider', { name: 'Exposure' })).toHaveValue('2.75');
+  fireEvent.change(number, { target: { value: '' } }); fireEvent.blur(number);
+  expect(number).toHaveValue(2.75);
+  fireEvent.change(number, { target: { value: '20' } }); fireEvent.blur(number);
+  expect(number).toHaveValue(4);
+});
+
+it('keeps the last preview visible on render failure and retries explicitly', async () => {
+  const fetchMock = mockServer([photo()]); const user = userEvent.setup();
+  render(<App />); await screen.findByTestId('photo-preview');
+  const original = fetchMock.getMockImplementation()!;
+  fetchMock.mockImplementation((url, init) => url.endsWith('/preview') ? Promise.reject(Error('Renderer unavailable')) : original(url, init));
+  fireEvent.change(screen.getByRole('slider', { name: 'Exposure' }), { target: { value: '2' } });
+  expect(await screen.findByText('Preview out of date')).toBeVisible();
+  expect(screen.getByTestId('photo-preview')).toHaveAttribute('src', rendered.image);
+  fetchMock.mockImplementation(original);
+  await user.click(screen.getByRole('button', { name: 'Retry preview' }));
+  await waitFor(() => expect(screen.queryByText('Preview out of date')).not.toBeInTheDocument());
+  expect(screen.getByRole('slider', { name: 'Exposure' })).toHaveValue('2');
+});

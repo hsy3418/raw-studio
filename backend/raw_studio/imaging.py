@@ -1,0 +1,140 @@
+import base64
+from io import BytesIO
+
+import numpy as np
+import rawpy
+from fastapi import HTTPException
+from PIL import Image, ImageCms, ImageOps
+
+MAX_PIXELS = 50_000_000
+
+
+def check_pixels(width, height):
+    if width * height > MAX_PIXELS:
+        raise HTTPException(413, "Image exceeds the 50 million pixel limit")
+
+
+def srgb_to_linear(pixels):
+    pixels = np.asarray(pixels)
+    output = np.empty(pixels.shape, dtype=np.float32)
+    for start in range(0, pixels.shape[0], 128):
+        tile = pixels[start : start + 128].astype(np.float32) / 255
+        output[start : start + 128] = np.where(
+            tile <= 0.04045, tile / 12.92, ((tile + 0.055) / 1.055) ** 2.4
+        )
+    return output
+
+
+def decode(path, is_raw=False):
+    try:
+        if is_raw:
+            with rawpy.RawPy() as raw:
+                raw.open_file(str(path))
+                check_pixels(raw.sizes.raw_width, raw.sizes.raw_height)
+                raw.unpack()
+                pixels = raw.postprocess(
+                    use_camera_wb=True,
+                    no_auto_bright=True,
+                    output_bps=16,
+                    gamma=(1, 1),
+                    output_color=rawpy.ColorSpace.sRGB,
+                )
+                check_pixels(pixels.shape[1], pixels.shape[0])
+                linear = pixels.astype(np.float32)
+                linear /= 65535
+                return linear
+        with Image.open(path) as image:
+            check_pixels(*image.size)
+            image = ImageOps.exif_transpose(image)
+            profile = image.info.get("icc_profile")
+            if profile:
+                try:
+                    source = ImageCms.ImageCmsProfile(BytesIO(profile))
+                    if image.mode not in {"RGB", "RGBA", "CMYK", "LAB", "L"}:
+                        image = image.convert("RGB")
+                    image = ImageCms.profileToProfile(
+                        image, source, ImageCms.createProfile("sRGB"), outputMode="RGB"
+                    )
+                except (ImageCms.PyCMSError, OSError, ValueError) as exc:
+                    raise HTTPException(400, "Cannot convert embedded ICC profile to sRGB") from exc
+            return srgb_to_linear(image.convert("RGB"))
+    except Image.DecompressionBombError as exc:
+        raise HTTPException(413, "Image exceeds the 50 million pixel limit") from exc
+    except (rawpy.LibRawError, OSError, ValueError) as exc:
+        kind = "RAW" if is_raw else "image"
+        raise HTTPException(400, f"Cannot decode {kind}; file is damaged or unsupported") from exc
+
+
+def render(linear, adjustments):
+    # Tile arithmetic to avoid multiple full-resolution float64 intermediates.
+    output = np.empty(linear.shape, dtype=np.uint8)
+    for start in range(0, linear.shape[0], 128):
+        output[start : start + 128] = _render_tile(linear[start : start + 128], adjustments)
+    return output
+
+
+def _render_tile(linear, adjustments):
+    a = adjustments
+    pixels = np.maximum(linear, 0) * (2**a.exposure)
+    pixels = np.where(pixels <= 0.0031308, pixels * 12.92, 1.055 * pixels ** (1 / 2.4) - 0.055)
+    pixels = np.maximum((pixels - a.black_point) / (a.white_point - a.black_point), 0)
+    pixels **= 1 / a.gamma
+    contrast = 1 + a.contrast / 100 * (1.5 if a.contrast >= 0 else 1)
+    pixels = (pixels - 0.5) * contrast + 0.5
+    warmth, tint = a.temperature / 100, a.tint / 100
+    pixels *= np.array([1 + 0.2 * warmth, 1, 1 - 0.2 * warmth], dtype=np.float32)
+    pixels *= np.array([1 + 0.1 * tint, 1 - 0.2 * tint, 1 + 0.1 * tint], dtype=np.float32)
+    luminance = (pixels @ np.array([0.2126, 0.7152, 0.0722], dtype=np.float32))[:, :, None]
+    pixels = luminance + (pixels - luminance) * (1 + a.saturation / 100)
+    pixels = np.interp(pixels, [p.x for p in a.curve], [p.y for p in a.curve])
+    return np.rint(np.clip(pixels, 0, 1) * 255).astype(np.uint8)
+
+
+def export_image(linear, request):
+    stream = BytesIO()
+    profile = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+    Image.fromarray(render(linear, request.adjustments)).save(
+        stream,
+        request.format.upper(),
+        quality=request.quality,
+        subsampling=0,
+        icc_profile=profile,
+    )
+    return stream.getvalue()
+
+
+def preview_payload(linear, adjustments):
+    stream = BytesIO()
+    Image.fromarray(render(linear, adjustments)).save(stream, "JPEG", quality=95, subsampling=0)
+    encoded = stream.getvalue()
+    # JPEG is lossy: measure the actual displayed, decoded JPEG, not its input.
+    pixels = np.asarray(Image.open(BytesIO(encoded)))
+    histogram = {
+        name: np.bincount(pixels[:, :, i].ravel(), minlength=256).tolist()
+        for i, name in enumerate(("red", "green", "blue"))
+    }
+    luminance = np.rint(pixels @ np.array([0.2126, 0.7152, 0.0722])).astype(np.uint8)
+    histogram["luminance"] = np.bincount(luminance.ravel(), minlength=256).tolist()
+    return {
+        "image": "data:image/jpeg;base64," + base64.b64encode(encoded).decode(),
+        "width": pixels.shape[1],
+        "height": pixels.shape[0],
+        "histogram": histogram,
+        "clipping": {
+            "shadows": float(np.any(pixels == 0, axis=2).mean()),
+            "highlights": float(np.any(pixels == 255, axis=2).mean()),
+        },
+    }
+
+
+def downsample(linear):
+    height, width = linear.shape[:2]
+    scale = min(1, 1280 / max(height, width))
+    size = (max(1, round(width * scale)), max(1, round(height * scale)))
+    return np.stack(
+        [
+            np.asarray(Image.fromarray(linear[:, :, i]).resize(size, Image.Resampling.LANCZOS))
+            for i in range(3)
+        ],
+        axis=-1,
+    ).astype(np.float32)

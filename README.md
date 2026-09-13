@@ -6,7 +6,7 @@ A local-first browser photo editor for Canon EOS 5D Mark III CR2 files. Early de
 
 ## First milestone
 
-Being implemented: native LibRaw decoding through rawpy, image import/list, RGB + luminance histogram, exposure/contrast/relative warmth/tint/saturation, black/white levels, gamma and a master tone curve, before/after, edit persistence, undo/redo, full-resolution JPEG/PNG export, and a browser interface. Check [verification](docs/VERIFICATION.md) for what has actually been exercised; a build or a JPEG test is not proof of CR2 support.
+Implemented and tested: native LibRaw decoding through rawpy, image import/list, RGB + luminance histogram, exposure/contrast/relative warmth/tint/saturation, black/white levels, gamma and a master tone curve, before/after, edit persistence, undo/redo, full-resolution JPEG/PNG export, and a browser interface. Your real `1P5A4470.CR2` passed import/preview/export tests and a Chromium editing workflow. See [verification](docs/VERIFICATION.md) for exact checks and remaining limits.
 
 HDR, focus stacking, noise reduction, and astrophotography stacking are **planned**, not implemented. See [roadmap](docs/ROADMAP.md).
 
@@ -28,7 +28,9 @@ uv run uvicorn raw_studio.app:app --host 127.0.0.1 --port 8000
 
 Open **http://127.0.0.1:8000** in your browser. Keep that Terminal session running. Stop with Ctrl-C. Initial dependencies require internet; core image editing then runs locally. No Rust compiler is needed for this first version. Python uses rawpy's bundled native LibRaw library; we can replace performance-critical code later based on measurements.
 
-The program is currently exercised on Linux, not yet on your MacBook. Apple Silicon/Intel installation and your original CR2 images still need verification. Do not expose this unauthenticated prototype on a public IP or bind it to `0.0.0.0`.
+Use a **single server worker**; the image-processing memory lock is process-local.
+
+The program is currently exercised on Linux, including your original CR2, not yet on your MacBook. Apple Silicon/Intel installation, Safari, and visual/color accuracy still need verification. Do not expose this unauthenticated prototype on a public IP or bind it to `0.0.0.0`.
 
 Development UI: keep the API command running in one terminal; run `npm --prefix frontend run dev` in another, then open http://127.0.0.1:5173.
 

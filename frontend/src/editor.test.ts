@@ -1,0 +1,219 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Editor } from './editor';
+import { defaults, type ImageRecord, type Preview } from './types';
+
+export const record = (id = 'a', exposure = 0): ImageRecord => ({ id, filename: `${id}.CR2`, width: 5760, height: 3840, is_raw: true, created_at: '2026-01-01T00:00:00Z', adjustments: { ...defaults(), exposure } });
+export const preview = (tag = 'a'): Preview => ({ image: `data:image/jpeg;base64,${tag}`, width: 1280, height: 853, histogram: { red: Array(256).fill(2), green: Array(256).fill(3), blue: Array(256).fill(4), luminance: Array(256).fill(3) }, clipping: { shadows: 0.012, highlights: 0.035 } });
+const response = (value: unknown) => new Response(JSON.stringify(value));
+const tick = async () => { await vi.advanceTimersByTimeAsync(0); };
+function server(images = [record('a', 1), record('b', -1)]) {
+  const mock = vi.fn(async (url: string, init?: RequestInit) => {
+    if (url === '/api/health') return response({ status: 'ok', raw_supported: true, version: '0.1.0' });
+    if (url === '/api/images') return response(images);
+    const id = url.split('/')[3];
+    if (url.endsWith('/preview')) return response(preview(id));
+    if (url.endsWith('/adjustments')) return response({ ...record(id), adjustments: JSON.parse(init!.body as string) });
+    throw Error(`Unexpected fetch ${url}`);
+  });
+  vi.stubGlobal('fetch', mock);
+  return mock;
+}
+
+describe('editor lifecycle', () => {
+  let editor: Editor;
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { editor?.dispose(); vi.useRealTimers(); });
+  it('restores saved adjustments and renders a real preview without saving on startup', async () => {
+    const fetchMock = server();
+    editor = new Editor();
+    await editor.load();
+    await tick();
+    const state = editor.getSnapshot();
+    expect(state.images).toHaveLength(2);
+    expect(state.selectedId).toBe('a');
+    expect(state.adjustments?.exposure).toBe(1);
+    expect(state.preview?.image).toBe(preview().image);
+    expect(state.saveStatus).toBe('Saved locally');
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false);
+  });
+  it('debounces adjustments, persists the last edit, and keeps undo/redo/reset history', async () => {
+    const fetchMock = server();
+    editor = new Editor();
+    await editor.load();
+    editor.change({ exposure: 2 });
+    editor.change({ exposure: 3 });
+    expect(editor.getSnapshot().canUndo).toBe(true);
+    expect(editor.getSnapshot().saveStatus).toBe('Unsaved changes');
+    await vi.advanceTimersByTimeAsync(249);
+    expect(fetchMock.mock.calls.filter(([url]) => url.endsWith('/preview'))).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(751);
+    const saves = fetchMock.mock.calls.filter(([, init]) => init?.method === 'PUT');
+    expect(saves).toHaveLength(1);
+    expect(JSON.parse(saves[0][1]!.body as string).exposure).toBe(3);
+    expect(editor.getSnapshot().saveStatus).toBe('Saved locally');
+    editor.undo();
+    expect(editor.getSnapshot().adjustments?.exposure).toBe(2);
+    editor.redo();
+    expect(editor.getSnapshot().adjustments?.exposure).toBe(3);
+    editor.reset();
+    expect(editor.getSnapshot().adjustments).toEqual(defaults());
+    editor.undo();
+    expect(editor.getSnapshot().adjustments?.exposure).toBe(3);
+    editor.change({ contrast: 10 });
+    expect(editor.getSnapshot().canRedo).toBe(false);
+  });
+  it('serializes saves and flushes the final version before switching images', async () => {
+    const fetchMock = server();
+    editor = new Editor(); await editor.load();
+    const original = fetchMock.getMockImplementation()!;
+    let finishSave!: (value: Response) => void;
+    fetchMock.mockImplementation((url, init) => url === '/api/images/a/adjustments'
+      ? new Promise<Response>((resolve) => { finishSave = resolve; }) : original(url, init));
+    editor.change({ exposure: 2 });
+    await vi.advanceTimersByTimeAsync(701);
+    editor.change({ exposure: 3 });
+    const switching = editor.select('b');
+    expect(editor.getSnapshot().selectedId).toBe('a');
+    expect(editor.getSnapshot().switching).toBe(true);
+    expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'PUT')).toHaveLength(1);
+    fetchMock.mockImplementation(original);
+    finishSave(response(record('a', 2)));
+    await switching;
+    const saves = fetchMock.mock.calls.filter(([, init]) => init?.method === 'PUT');
+    expect(saves.map(([, init]) => JSON.parse(init!.body as string).exposure)).toEqual([2, 3]);
+    expect(saves.every(([url]) => url === '/api/images/a/adjustments')).toBe(true);
+    expect(editor.getSnapshot().selectedId).toBe('b');
+    expect(editor.getSnapshot().adjustments?.exposure).toBe(-1);
+    expect(editor.getSnapshot().canUndo).toBe(false);
+    await editor.select('a');
+    expect(editor.getSnapshot().adjustments?.exposure).toBe(3);
+    expect(editor.getSnapshot().canUndo).toBe(true);
+  });
+  it('ignores stale previews across image switches and immediately invalidates old edits', async () => {
+    const fetchMock = server(); editor = new Editor(); await editor.load();
+    const original = fetchMock.getMockImplementation()!;
+    let finishPreview!: (value: Response) => void;
+    fetchMock.mockImplementation((url, init) => url === '/api/images/a/preview'
+      ? new Promise<Response>((resolve) => { finishPreview = resolve; }) : original(url, init));
+    editor.change({ exposure: 2 }); await vi.advanceTimersByTimeAsync(251);
+    await editor.select('b');
+    expect(editor.getSnapshot().preview?.image).toBe(preview('b').image);
+    finishPreview(response(preview('stale-a'))); await tick();
+    expect(editor.getSnapshot().preview?.image).toBe(preview('b').image);
+    // A response for an earlier edit is also stale during the next debounce window.
+    fetchMock.mockImplementation((url, init) => url.endsWith('/preview')
+      ? new Promise<Response>((resolve) => { finishPreview = resolve; }) : original(url, init));
+    editor.change({ exposure: 0 }); await vi.advanceTimersByTimeAsync(251);
+    editor.change({ exposure: 1 });
+    finishPreview(response(preview('stale-edit'))); await tick();
+    expect(editor.getSnapshot().preview?.image).toBe(preview('b').image);
+  });
+  it('rejects stale lists and preserves selected edits and preview through reconnect failures', async () => {
+    const fetchMock = server(); editor = new Editor(); await editor.load(); await editor.select('b');
+    editor.change({ exposure: 2 });
+    let finishList!: (value: Response) => void;
+    const original = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementationOnce(() => new Promise<Response>((resolve) => { finishList = resolve; }));
+    const stale = editor.load();
+    await editor.load();
+    finishList(response([record('old')])); await stale;
+    expect(editor.getSnapshot().images.map((item) => item.id)).toEqual(['a', 'b']);
+    expect(editor.getSnapshot().selectedId).toBe('b');
+    expect(editor.getSnapshot().adjustments?.exposure).toBe(2);
+    fetchMock.mockImplementation((url, init) => url === '/api/images' ? Promise.reject(Error('Offline')) : original(url, init));
+    await editor.load();
+    expect(editor.getSnapshot().error).toBe('Offline');
+    expect(editor.getSnapshot().preview?.image).toBe(preview('b').image);
+    expect(editor.getSnapshot().adjustments?.exposure).toBe(2);
+  });
+  it('compares identity settings without modifying edits or autosaving the before view', async () => {
+    const fetchMock = server(); editor = new Editor(); await editor.load();
+    await editor.setBefore(true);
+    expect(editor.getSnapshot().before).toBe(true);
+    expect(JSON.parse(fetchMock.mock.calls.at(-1)![1]!.body as string)).toEqual(defaults());
+    expect(editor.getSnapshot().adjustments?.exposure).toBe(1);
+    await editor.setBefore(false);
+    expect(JSON.parse(fetchMock.mock.calls.at(-1)![1]!.body as string).exposure).toBe(1);
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false);
+  });
+  it('retains unsaved edits on save failure and allows retry before leaving', async () => {
+    const fetchMock = server(); editor = new Editor(); await editor.load();
+    const original = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation((url, init) => url.endsWith('/adjustments') ? Promise.reject(Error('Disk full')) : original(url, init));
+    editor.change({ exposure: 2 });
+    await editor.select('b');
+    expect(editor.getSnapshot().selectedId).toBe('a');
+    expect(editor.getSnapshot().saveStatus).toBe('Save failed');
+    expect(editor.hasUnsaved()).toBe(true);
+    fetchMock.mockImplementation(original);
+    expect(await editor.flush()).toBe(true);
+    expect(editor.hasUnsaved()).toBe(false);
+    await editor.select('b');
+    expect(editor.getSnapshot().selectedId).toBe('b');
+  });
+  it('imports files serially, selects the first success, and rejects oversize files locally', async () => {
+    const fetchMock = server([]); editor = new Editor(); await editor.load();
+    const original = fetchMock.getMockImplementation()!;
+    let active = 0; let maxActive = 0; let index = 0;
+    fetchMock.mockImplementation(async (url, init) => {
+      if (url === '/api/images' && init?.method === 'POST') {
+        active++; maxActive = Math.max(maxActive, active);
+        await Promise.resolve(); active--;
+        return response(record(`import-${++index}`));
+      }
+      return original(url, init);
+    });
+    const huge = new File(['a'], 'huge.CR2'); Object.defineProperty(huge, 'size', { value: 65 * 1024 * 1024 });
+    await editor.importFiles([new File(['a'], 'a.CR2'), huge, new File(['b'], 'b.png')]);
+    expect(maxActive).toBe(1);
+    expect(editor.getSnapshot().images).toHaveLength(2);
+    expect(editor.getSnapshot().selectedId).toBe('import-1');
+    expect(editor.getSnapshot().error).toContain('64 MiB');
+    expect(editor.getSnapshot().importing).toBeNull();
+  });
+  it('retries an unavailable preview when reconnecting without overwriting edits', async () => {
+    const fetchMock = server();
+    const original = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation((url, init) => url.endsWith('/preview') ? Promise.reject(Error('Render interrupted')) : original(url, init));
+    editor = new Editor(); await editor.load();
+    expect(editor.getSnapshot().preview).toBeNull();
+    editor.change({ exposure: 2 });
+    fetchMock.mockImplementation(original);
+    await editor.load();
+    expect(editor.getSnapshot().preview?.image).toBe(preview('a').image);
+    expect(editor.getSnapshot().adjustments?.exposure).toBe(2);
+  });
+  it('labels the displayed preview truthfully while a before render is pending', async () => {
+    const fetchMock = server(); editor = new Editor(); await editor.load();
+    let finish!: (value: Response) => void;
+    fetchMock.mockImplementationOnce(() => new Promise<Response>((resolve) => { finish = resolve; }));
+    const comparing = editor.setBefore(true);
+    expect(editor.getSnapshot().previewBefore).toBe(false);
+    expect(editor.getSnapshot().previewBusy).toBe(true);
+    finish(response(preview('before'))); await comparing;
+    expect(editor.getSnapshot().previewBefore).toBe(true);
+    expect(editor.getSnapshot().thumbnails['a']).toBe(preview('a').image);
+  });
+  it('exports the current edit snapshot and removes only the selected local copy', async () => {
+    const fetchMock = server(); editor = new Editor(); await editor.load();
+    const original = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation((url, init) => {
+      if (url.endsWith('/export')) return Promise.resolve(new Response('PNG bytes', { headers: { 'content-type': 'image/png' } }));
+      if (init?.method === 'DELETE') return Promise.resolve(new Response(null, { status: 204 }));
+      return original(url, init);
+    });
+    editor.change({ exposure: 2 });
+    const result = await editor.exportImage('png', 90);
+    expect(result?.blob.size).toBe(9);
+    expect(result?.filename).toBe('a-edited.png');
+    const request = fetchMock.mock.calls.find(([url]) => url.endsWith('/export'))!;
+    expect(JSON.parse(request[1]!.body as string)).toEqual({ adjustments: { ...defaults(), exposure: 2 }, format: 'png', quality: 90 });
+    await editor.removeSelected();
+    expect(fetchMock.mock.calls.some(([url, init]) => url === '/api/images/a' && init?.method === 'DELETE')).toBe(true);
+    expect(editor.getSnapshot().images.map((item) => item.id)).toEqual(['b']);
+    expect(editor.getSnapshot().selectedId).toBe('b');
+    expect(editor.getSnapshot().adjustments?.exposure).toBe(-1);
+    expect(editor.getSnapshot().exporting).toBe(false);
+    expect(editor.getSnapshot().deleting).toBe(false);
+  });
+});

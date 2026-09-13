@@ -1,0 +1,32 @@
+import { NumberInput } from './NumberInput';
+import { defaults, type Adjustments, type Scalar } from './types';
+
+const groups: { title: string; note?: string; controls: { key: Scalar; label: string; min: number; max: number; step: number; unit?: string }[] }[] = [
+  { title: 'Light', controls: [
+    { key: 'exposure', label: 'Exposure', min: -4, max: 4, step: 0.05, unit: 'EV' },
+    { key: 'contrast', label: 'Contrast', min: -100, max: 100, step: 1 },
+  ] },
+  { title: 'Color', note: 'Relative warmth & tint · not Kelvin white balance', controls: [
+    { key: 'temperature', label: 'Temperature', min: -100, max: 100, step: 1 },
+    { key: 'tint', label: 'Tint', min: -100, max: 100, step: 1 },
+    { key: 'saturation', label: 'Saturation', min: -100, max: 100, step: 1 },
+  ] },
+  { title: 'Levels', controls: [
+    { key: 'black_point', label: 'Black point', min: 0, max: 0.49, step: 0.005 },
+    { key: 'white_point', label: 'White point', min: 0.51, max: 1, step: 0.005 },
+    { key: 'gamma', label: 'Gamma', min: 0.2, max: 3, step: 0.01 },
+  ] },
+];
+export function Controls({ adjustments, disabled, onChange }: { adjustments: Adjustments | null; disabled: boolean; onChange: (patch: Partial<Adjustments>) => void }) {
+  const values = adjustments ?? defaults();
+  return <fieldset className="adjustment-controls" disabled={disabled} aria-label="Image adjustments">
+    {groups.map((group) => <section className="control-section" key={group.title}>
+      <h3>{group.title}</h3>
+      {group.controls.map(({ key, label, min, max, step, unit }) => <div className={`slider-control control-${key}`} key={key}>
+        <div className="control-label"><label htmlFor={`slider-${key}`}>{label}</label><div className="numeric-value"><NumberInput label={`${label} value`} value={values[key]} min={min} max={max} step={step} onChange={(value) => onChange({ [key]: value })} />{unit && <span>{unit}</span>}</div></div>
+        <input id={`slider-${key}`} type="range" min={min} max={max} step={step} value={values[key]} onChange={(event) => onChange({ [key]: Number(event.target.value) })} />
+      </div>)}
+      {group.note && <p className="panel-note">{group.note}</p>}
+    </section>)}
+  </fieldset>;
+}
