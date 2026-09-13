@@ -8,7 +8,7 @@ A local-first browser photo editor for Canon EOS 5D Mark III CR2 files. Early de
 
 Implemented and tested: native LibRaw decoding through rawpy, image import/list, RGB + luminance histogram, exposure/contrast/relative warmth/tint/saturation, black/white levels, gamma and a master tone curve, before/after, edit persistence, undo/redo, full-resolution JPEG/PNG export, and a browser interface. Your real `1P5A4470.CR2` passed import/preview/export tests and a Chromium editing workflow. See [verification](docs/VERIFICATION.md) for exact checks and remaining limits.
 
-**HDR merging is implemented:** combine 2–7 exposures into an editable float32 linear-sRGB master, with translation alignment, optional reference-frame deghosting, progress/cancellation, tone mapping, and TIFF master download. See [HDR guide](docs/HDR.md) for use and limitations. Focus, noise-reduction, and astrophotography stacking remain planned. See [roadmap](docs/ROADMAP.md).
+**HDR merging is implemented:** combine 2–7 exposures into an editable float32 linear-sRGB master, with translation alignment, optional reference-frame deghosting, progress/cancellation, tone mapping, and TIFF master download. See [HDR guide](docs/HDR.md) for use and limitations. **Focus stacking is also implemented:** select 2–12 focus-bracket originals, align small shifts/focus breathing, combine sharp regions, then edit/export the result. See [focus guide](docs/FOCUS.md). Both stacking modes still need real matched camera-bracket quality validation. Noise-reduction and astrophotography stacking remain planned. See [roadmap](docs/ROADMAP.md).
 
 ## Run on your MacBook
 
@@ -57,7 +57,7 @@ Click inside the graph to add a point, then drag a handle to move it. The graph 
 
 ## Preview navigation
 
-The filmstrip starts collapsed to leave more room for the photograph. Use **Show filmstrip** to browse imported photos, then **Hide filmstrip** to recover the space.
+The filmstrip opens by default and lists all imported images. Imports reopen it if hidden. Select a card to return to that photo, or use **Delete selected** to remove only its app-managed copy after confirmation. Use **Hide filmstrip** for more preview space.
 
 Use **+ / −** to magnify the preview and drag the magnified photograph to pan. **Fit** recenters it and fits the entire image. Magnification is relative to Fit and uses the existing reduced-resolution preview—not full-resolution 1:1 inspection. Zooming does not change saved edits or export dimensions. Selecting another photo resets the view to Fit.
 

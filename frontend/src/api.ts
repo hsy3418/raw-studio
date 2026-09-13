@@ -1,4 +1,4 @@
-import type { Adjustments, HDRJob, HDRRequest, ImageRecord, Preview } from './types';
+import type { Adjustments, FocusJob, FocusRequest, HDRJob, HDRRequest, ImageRecord, Preview } from './types';
 
 export class APIError extends Error {
   constructor(message: string, public status: number) { super(message); }
@@ -24,6 +24,12 @@ async function json<T>(path: string, method: string, body?: unknown, signal?: Ab
 }
 const imagePath = (id: string) => `/images/${encodeURIComponent(id)}`;
 export const api = {
+  startFocus: (body: FocusRequest) => json<FocusJob>('/focus/jobs', 'POST', body),
+  focusJob: (id: string, signal?: AbortSignal) => json<FocusJob>(`/focus/jobs/${encodeURIComponent(id)}`, 'GET', undefined, signal),
+  cancelFocus: (id: string) => json<FocusJob>(`/focus/jobs/${encodeURIComponent(id)}/cancel`, 'POST'),
+  async focusMaster(id: string): Promise<Blob> {
+    return (await checked(await fetch(`/api${imagePath(id)}/focus-master`, { method: 'GET' }))).blob();
+  },
   startHDR: (body: HDRRequest) => json<HDRJob>('/hdr/jobs', 'POST', body),
   hdrJob: (id: string, signal?: AbortSignal) => json<HDRJob>(`/hdr/jobs/${encodeURIComponent(id)}`, 'GET', undefined, signal),
   cancelHDR: (id: string) => json<HDRJob>(`/hdr/jobs/${encodeURIComponent(id)}/cancel`, 'POST'),

@@ -6,19 +6,19 @@ Executed on Linux ARM64 with Python 3.12.3, rawpy 0.27.1 / LibRaw 0.22.1, Node 2
 
 ```text
 uv run pytest -q
-114 passed, 2 warnings in 29.76s
+160 passed, 2 warnings in 37.83s
 
 uv run --frozen ruff check backend
 All checks passed!
 
 npm --prefix frontend test -- --run
-6 test files passed; 82 tests passed
+8 test files passed; 116 tests passed
 
 npm --prefix frontend run build
 TypeScript compilation and Vite production build passed
 
 cd e2e && CI=1 npm test
-12 passed (37.7s)
+15 passed (56.2s)
 ```
 
 The final browser run started a fresh local service automatically and served the production build, not the Vite development server. It tested real HTTP APIs and Chromium; no fetch mocks were used in the browser suite. Frontend unit/component tests use explicit fetch mocks.
@@ -79,6 +79,14 @@ The real-browser CR2 test expects the named sample and skips when it is absent. 
 - `test-data/cr2/hdr/` has no real matched bracket files. These results do **not** establish real CR2 bracket color accuracy, motion quality, handheld robustness or MacBook performance.
 - Alignment is bounded integer translation, not rotation/perspective. Deghosting is a reference heuristic, not guaranteed reconstruction. The master preserves linear radiance; global Reinhard renders display previews. Read [HDR guide](HDR.md).
 
+## Focus stacking checks
+
+- Synthetic numerical tests verify local sharp-region recovery versus averages/single inputs, flat/tied regions, finite data validation, tile seam invariance, known translation/scale transforms, and rejection of rotation/unrelated frames.
+- Real API jobs verify focus master persistence, JPEG/PNG exports and TIFF download, original bytes/settings unchanged, resource budgets, shared HDR/focus exclusion, responsive cancellation/status, source deletion protection, cleanup and atomic publication. Native synthetic DNG decoding verifies stable normalization with/without reference white balance.
+- Mocked frontend tests cover source/reference validation, cross-mode busy states, progress/cancel, reload before library retrieval, terminal recovery, disposal and stale responses.
+- Production Chromium uses spatially defocused synthetic PNGs for merge/edit/reload/TIFF/JPEG downloads, live cancellation after reload, and real alignment failure. Existing HDR and real single-file Canon CR2 tests also pass.
+- No matched real focus-bracket or target-Mac validation. Moving subjects, noise and occlusions can cause halos; no correction masks/depth map. See [focus guide](FOCUS.md).
+
 ## Remaining limits
 
 - MacBook installation, Safari, visual/color accuracy and monitor profiles are not yet verified.
@@ -88,5 +96,5 @@ The real-browser CR2 test expects the named sample and skips when it is absent. 
 - Preview histogram is display-referred, not a raw sensor histogram.
 - Temperature/tint are relative RGB adjustments, not calibrated Kelvin white balance.
 - Display-ready JPEG/PNG exports are 8-bit sRGB; HDR also provides an unedited float32 linear-sRGB TIFF master. No crop or individual RGB curves.
-- HDR is implemented with the limits below. Focus, noise-reduction and astrophotography stacking remain roadmap items.
+- HDR and focus stacking are implemented with the limits above. Noise-reduction and astrophotography stacking remain roadmap items.
 - Two pytest warnings are upstream Starlette/HTTPX/AnyIO test-client deprecations.

@@ -1,3 +1,5 @@
+export interface FocusRequest { image_ids: string[]; reference_id: string; align: boolean }
+export type FocusJob = HDRJob;
 export interface HDRRequest {
   image_ids: string[]; exposure_evs: number[]; reference_id: string;
   align: boolean; deghost: 'off' | 'reference';
@@ -16,8 +18,9 @@ export type Scalar = Exclude<keyof Adjustments, 'curve' | 'tone_mapping'>;
 export interface ImageRecord {
   id: string; filename: string; width: number; height: number; is_raw: boolean;
   created_at: string; adjustments: Adjustments;
-  kind?: 'original' | 'hdr'; exposure_ev?: number | null;
+  kind?: 'original' | 'hdr' | 'focus'; exposure_ev?: number | null;
   hdr?: { warnings?: string[]; [key: string]: unknown };
+  focus?: { warnings?: string[]; [key: string]: unknown };
 }
 export interface Preview {
   image: string; width: number; height: number;

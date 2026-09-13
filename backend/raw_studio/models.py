@@ -61,6 +61,20 @@ class HDRRequest(StrictModel):
         return self
 
 
+class FocusRequest(StrictModel):
+    image_ids: list[UUID] = Field(min_length=2, max_length=12)
+    reference_id: UUID
+    align: StrictBool
+
+    @model_validator(mode="after")
+    def valid_sources(self):
+        if len(set(self.image_ids)) != len(self.image_ids):
+            raise ValueError("Focus requires unique original images")
+        if self.reference_id not in self.image_ids:
+            raise ValueError("Focus reference must be a selected image")
+        return self
+
+
 class ExportRequest(StrictModel):
     adjustments: Adjustments
     format: Literal["jpeg", "png"]

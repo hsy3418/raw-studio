@@ -13,9 +13,10 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, StreamingResponse
 
 from .exposure import capture_metadata
+from .focus_jobs import FocusJobs
 from .hdr_jobs import HDRJobs
 from .imaging import decode, downsample, export_image, preview_payload
-from .models import Adjustments, ExportRequest, HDRRequest
+from .models import Adjustments, ExportRequest, FocusRequest, HDRRequest
 from .security import LocalOnlyMiddleware
 from .storage import load_record, save_record, sync_directory
 
@@ -31,8 +32,11 @@ def create_app(data_dir=None):
     app.add_middleware(LocalOnlyMiddleware)
     storage = Path(data_dir or os.environ.get("RAW_STUDIO_DATA_DIR", ROOT / ".local-data"))
     app.state.data_dir = storage
-    jobs = HDRJobs(storage, HEAVY_LOCK)
+    admission = threading.Lock()
+    jobs = HDRJobs(storage, HEAVY_LOCK, admission)
     app.state.hdr_jobs = jobs
+    focus_jobs = FocusJobs(storage, HEAVY_LOCK, admission)
+    app.state.focus_jobs = focus_jobs
 
     @app.exception_handler(RequestValidationError)
     def invalid_request(request, exc):
@@ -124,7 +128,7 @@ def create_app(data_dir=None):
             record = load_record(folder)
             linear = (
                 tifffile.memmap(folder / "master.tif", mode="r")
-                if record.get("kind") == "hdr"
+                if record.get("kind") in {"hdr", "focus"}
                 else decode(folder / "original", record["is_raw"])
             )
             content = export_image(linear, request)
@@ -140,11 +144,13 @@ def create_app(data_dir=None):
 
     @app.delete("/api/images/{image_id}", status_code=204)
     def delete_image(image_id: UUID):
-        if jobs.uses_source(str(image_id)):
-            raise HTTPException(409, "Image is in use by an HDR job; cancel or wait first")
+        if jobs.uses_source(str(image_id)) or focus_jobs.uses_source(str(image_id)):
+            raise HTTPException(409, "Image is in use by an HDR or focus job; cancel or wait first")
         with HEAVY_LOCK:
-            if jobs.uses_source(str(image_id)):
-                raise HTTPException(409, "Image is in use by an HDR job; cancel or wait first")
+            if jobs.uses_source(str(image_id)) or focus_jobs.uses_source(str(image_id)):
+                raise HTTPException(
+                    409, "Image is in use by an HDR or focus job; cancel or wait first"
+                )
             folder = storage / str(image_id)
             load_record(folder)
             shutil.rmtree(folder)
@@ -183,6 +189,41 @@ def create_app(data_dir=None):
             headers={
                 "Cache-Control": "no-store",
                 "Content-Disposition": f'attachment; filename="{image_id}.hdr.tif"',
+            },
+        )
+
+    @app.post("/api/focus/jobs", status_code=202)
+    def start_focus(request: FocusRequest):
+        return focus_jobs.start(request)
+
+    @app.get("/api/focus/jobs/{job_id}")
+    async def focus_status(job_id: UUID):
+        return focus_jobs.get(str(job_id))
+
+    @app.post("/api/focus/jobs/{job_id}/cancel")
+    async def cancel_focus(job_id: UUID):
+        return focus_jobs.cancel(str(job_id))
+
+    @app.get("/api/images/{image_id}/focus-master")
+    def focus_master(image_id: UUID):
+        with HEAVY_LOCK:
+            folder = storage / str(image_id)
+            record = load_record(folder)
+            if record.get("kind") != "focus":
+                raise HTTPException(400, "Only focus images have a focus master")
+            stream = (folder / "master.tif").open("rb")
+
+        def chunks():
+            with stream:
+                while chunk := stream.read(1024 * 1024):
+                    yield chunk
+
+        return StreamingResponse(
+            chunks(),
+            media_type="image/tiff",
+            headers={
+                "Cache-Control": "no-store",
+                "Content-Disposition": f'attachment; filename="{image_id}.focus.tif"',
             },
         )
 

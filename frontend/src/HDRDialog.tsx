@@ -2,13 +2,14 @@ import { useState } from 'react';
 import './HDRDialog.css';
 import { Dialog } from './Dialog';
 import { validateHDR } from './hdr';
+import { isOriginal } from './focus';
 import type { EditorState } from './editor';
 import type { HDRRequest } from './types';
 
 export function HDRDialog({ state, onMerge, onCancel, onClose }: {
   state: EditorState; onMerge: (request: HDRRequest) => void; onCancel: () => void; onClose: () => void;
 }) {
-  const originals = state.images.filter((image) => image.kind !== 'hdr');
+  const originals = state.images.filter(isOriginal);
   const [ids, setIds] = useState<string[]>([]);
   const [evs, setEVs] = useState<Record<string, string>>({});
   const [reference, setReference] = useState('');

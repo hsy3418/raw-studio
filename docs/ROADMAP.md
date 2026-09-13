@@ -16,10 +16,11 @@
 - Synthetic numerical, API and production-browser verification. Real tripod, moving-subject and handheld CR2 brackets are still needed.
 - See [HDR guide](HDR.md) and [verification](VERIFICATION.md).
 
-## 0.3 — Focus stacking
-- Alignment and focus-breathing compensation, sharpness selection and edge-aware blending.
-- Preview and inspect halos/occlusions; manual reference selection and future correction masks.
-- Test: macro set with foreground occlusion, flat low-texture surfaces, misalignment.
+## 0.3 — Focus stacking (implemented; real-bracket quality validation pending)
+- 2–12 originals, manual reference selection, bounded translation/uniform-scale alignment for modest focus breathing. No rotation/perspective support.
+- Multiscale local detail selection with smoothed masks, editable float32 linear-sRGB master, progress/cancellation and reload recovery.
+- Numerical, API and production-browser tests use synthetic focus brackets. Real macro sets with foreground occlusion, low texture and misalignment still need validation.
+- Halos/motion/noise remain limitations; correction masks and depth maps are not implemented. See [focus guide](FOCUS.md).
 
 ## 0.4 — Noise reduction
 - Same-scene exposure consistency checks, alignment, mean/robust rejection methods.
@@ -38,4 +39,4 @@
 - Lens corrections, crop/straighten, channel curves, rating/batch-edit workflows.
 - Browser-only WASM edition is a separate portability project, not the current architecture.
 
-Every stacking mode remains in scope; HDR is the first implemented stacking mode. No fake stacking buttons or claims of working RAW support based only on a JPEG demo. Benchmark with the user's Mac chip/RAM before claiming the app is lightweight.
+Every stacking mode remains in scope; HDR and focus are implemented stacking modes. No fake stacking buttons or claims of working RAW support based only on a JPEG demo. Benchmark with the user's Mac chip/RAM before claiming the app is lightweight.

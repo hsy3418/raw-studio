@@ -2,6 +2,24 @@ import { describe, it, expect, vi } from 'vitest';
 import { api } from './api';
 
 describe('local API', () => {
+  it('uses the focus contract without HDR exposure fields and downloads its binary master', async () => {
+    const job = { id: 'focus-job', status: 'queued', progress: 0, stage: 'Queued', result_id: null, error: null };
+    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify(job))));
+    vi.stubGlobal('fetch', fetchMock);
+    const body = { image_ids: ['a', 'b'], reference_id: 'b', align: false };
+    const signal = new AbortController().signal;
+    expect(await api.startFocus(body)).toEqual(job);
+    expect(await api.focusJob('focus-job', signal)).toEqual(job);
+    expect(await api.cancelFocus('focus-job')).toEqual(job);
+    expect(fetchMock.mock.calls).toEqual([
+      ['/api/focus/jobs', expect.objectContaining({ method: 'POST', body: JSON.stringify(body) })],
+      ['/api/focus/jobs/focus-job', { method: 'GET', signal }],
+      ['/api/focus/jobs/focus-job/cancel', { method: 'POST' }],
+    ]);
+    fetchMock.mockResolvedValueOnce(new Response(new Uint8Array([73, 73, 42, 0])));
+    expect((await api.focusMaster('result')).size).toBe(4);
+    expect(fetchMock.mock.calls.at(-1)).toEqual(['/api/images/result/focus-master', { method: 'GET' }]);
+  });
   it('uses the HDR contract methods and downloads a binary master with GET', async () => {
     const job = { id: 'job-a', status: 'queued', progress: 0, stage: 'Queued', result_id: null, error: null };
     const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify(job))));

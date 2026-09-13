@@ -1,14 +1,20 @@
 import { api } from './api';
 import { validateHDR } from './hdr';
-import { defaults, type Adjustments, type Health, type HDRJob, type HDRRequest, type ImageRecord, type Preview } from './types';
+import { validateFocus } from './focus';
+import { defaults, type Adjustments, type Health, type FocusJob, type FocusRequest, type HDRJob, type HDRRequest, type ImageRecord, type Preview } from './types';
 
 export interface EditorState {
+  focusJob: FocusJob | null; focusBusy: boolean; focusError: string | null; focusCancelling: boolean;
   hdrJob: HDRJob | null; hdrBusy: boolean; hdrError: string | null; hdrCancelling: boolean;
   images: ImageRecord[]; selectedId: string | null; adjustments: Adjustments | null;
   preview: Preview | null; previewBusy: boolean; previewError: string | null; previewBefore: boolean; thumbnails: Record<string, string>; loading: boolean; health: Health | null;
   error: string | null; saveStatus: string; canUndo: boolean; canRedo: boolean; switching: boolean; before: boolean; importing: string | null; exporting: boolean; deleting: boolean;
 }
 interface Session { present: Adjustments; past: Adjustments[]; future: Adjustments[]; version: number; savedVersion: number; saving?: Promise<boolean> }
+function rememberFocus(id: string | null) {
+  try { if (id) sessionStorage.setItem('raw-studio.focus-job', id); else sessionStorage.removeItem('raw-studio.focus-job'); }
+  catch { /* The current page can still track the job without storage. */ }
+}
 const HDR_STORAGE_KEY = 'raw-studio.hdr-job';
 function rememberHDR(id: string | null) {
   try { if (id) sessionStorage.setItem(HDR_STORAGE_KEY, id); else sessionStorage.removeItem(HDR_STORAGE_KEY); }
@@ -19,7 +25,10 @@ function rememberedHDR() {
 }
 const message = (error: unknown) => error instanceof Error ? error.message : 'Something went wrong. Please try again.';
 export class Editor {
-  private state: EditorState = { hdrJob: null, hdrBusy: false, hdrError: null, hdrCancelling: false, images: [], selectedId: null, adjustments: null, preview: null, previewBusy: false, previewError: null, previewBefore: false, thumbnails: {}, loading: true, health: null, error: null, saveStatus: 'No image selected', canUndo: false, canRedo: false, switching: false, before: false, importing: null, exporting: false, deleting: false };
+  private state: EditorState = { focusJob: null, focusBusy: false, focusError: null, focusCancelling: false, hdrJob: null, hdrBusy: false, hdrError: null, hdrCancelling: false, images: [], selectedId: null, adjustments: null, preview: null, previewBusy: false, previewError: null, previewBefore: false, thumbnails: {}, loading: true, health: null, error: null, saveStatus: 'No image selected', canUndo: false, canRedo: false, switching: false, before: false, importing: null, exporting: false, deleting: false };
+  private focusEpoch = 0;
+  private focusTimer?: ReturnType<typeof setTimeout>;
+  private focusAbort?: AbortController;
   private hdrEpoch = 0;
   private hdrTimer?: ReturnType<typeof setTimeout>;
   private hdrAbort?: AbortController;
@@ -35,8 +44,16 @@ export class Editor {
   private emit(patch: Partial<EditorState>) { this.state = { ...this.state, ...patch }; this.listeners.forEach((listener) => listener()); }
 
   async load() {
-    if (this.state.hdrBusy) return;
+    if (this.state.focusBusy || this.state.hdrBusy) return;
     const epoch = ++this.listEpoch;
+    let savedFocus: string | null = null;
+    try { savedFocus = sessionStorage.getItem('raw-studio.focus-job'); } catch { /* Storage can be unavailable. */ }
+    if (savedFocus) {
+      // Status and cancellation must precede lock-blocked library/preview requests.
+      this.emit({ focusBusy: true, focusError: null, loading: true, error: null });
+      await this.pollFocus(savedFocus, ++this.focusEpoch);
+      return;
+    }
     const savedJob = rememberedHDR();
     if (savedJob) {
       // The library waits for the HDR worker's lock; status and cancellation do not.
@@ -69,21 +86,21 @@ export class Editor {
   }
   change(patch: Partial<Adjustments>) {
     const session = this.sessions.get(this.state.selectedId ?? '');
-    if (!session || this.state.hdrBusy || this.state.switching || this.state.before) return;
+    if (!session || this.state.focusBusy || this.state.hdrBusy || this.state.switching || this.state.before) return;
     const next = { ...session.present, ...patch };
     if (JSON.stringify(next) === JSON.stringify(session.present)) return;
     session.past = [...session.past.slice(-99), session.present]; session.future = []; session.present = next;
     this.edited(session);
   }
   undo() {
-    if (this.state.hdrBusy) return;
+    if (this.state.focusBusy || this.state.hdrBusy) return;
     const session = this.sessions.get(this.state.selectedId ?? '');
     if (!session?.past.length) return;
     session.future.unshift(session.present); session.present = session.past.pop()!;
     this.edited(session);
   }
   redo() {
-    if (this.state.hdrBusy) return;
+    if (this.state.focusBusy || this.state.hdrBusy) return;
     const session = this.sessions.get(this.state.selectedId ?? '');
     if (!session?.future.length) return;
     session.past.push(session.present); session.present = session.future.shift()!;
@@ -125,7 +142,7 @@ export class Editor {
     return session.saving;
   }
   async select(id: string): Promise<void> {
-    if (this.state.hdrBusy || this.state.switching || id === this.state.selectedId || !this.sessions.has(id)) return;
+    if (this.state.focusBusy || this.state.hdrBusy || this.state.switching || id === this.state.selectedId || !this.sessions.has(id)) return;
     this.emit({ switching: true });
     if (!(await this.flush())) { this.emit({ switching: false }); return; }
     this.invalidatePreview();
@@ -135,7 +152,7 @@ export class Editor {
     await this.renderPreview();
   }
   async importFiles(files: File[]) {
-    if (this.state.hdrBusy || !files.length || this.state.importing || this.state.switching) return;
+    if (this.state.focusBusy || this.state.hdrBusy || !files.length || this.state.importing || this.state.switching) return;
     this.emit({ importing: 'Preparing import…', error: null });
     if (!(await this.flush())) { this.emit({ importing: null }); return; }
     ++this.listEpoch;
@@ -157,7 +174,7 @@ export class Editor {
   }
   async exportImage(format: 'jpeg' | 'png', quality: number) {
     const { selectedId, adjustments } = this.state;
-    if (this.state.hdrBusy || !selectedId || !adjustments || this.state.exporting) return null;
+    if (this.state.focusBusy || this.state.hdrBusy || !selectedId || !adjustments || this.state.exporting) return null;
     const image = this.state.images.find((item) => item.id === selectedId)!;
     this.emit({ exporting: true, error: null });
     try {
@@ -169,7 +186,7 @@ export class Editor {
   }
   async exportHDRMaster() {
     const image = this.state.images.find((item) => item.id === this.state.selectedId);
-    if (this.state.hdrBusy || this.state.exporting || image?.kind !== 'hdr') return null;
+    if (this.state.focusBusy || this.state.hdrBusy || this.state.exporting || image?.kind !== 'hdr') return null;
     this.emit({ exporting: true, error: null });
     try {
       const blob = await api.hdrMaster(image.id);
@@ -177,9 +194,19 @@ export class Editor {
     } catch (error) { this.emit({ error: message(error) }); return null; }
     finally { this.emit({ exporting: false }); }
   }
+  async exportFocusMaster() {
+    const image = this.state.images.find(item => item.id === this.state.selectedId);
+    if (this.state.focusBusy || this.state.hdrBusy || this.state.exporting || image?.kind !== 'focus') return null;
+    this.emit({ exporting: true, error: null });
+    try {
+      const blob = await api.focusMaster(image.id);
+      return { blob, filename: image.filename.replace(/[^a-zA-Z0-9._-]/g, '_') };
+    } catch (error) { this.emit({ error: message(error) }); return null; }
+    finally { this.emit({ exporting: false }); }
+  }
   async removeSelected() {
     const id = this.state.selectedId;
-    if (this.state.hdrBusy || !id || this.state.deleting || this.state.switching) return;
+    if (this.state.focusBusy || this.state.hdrBusy || !id || this.state.deleting || this.state.switching) return;
     this.emit({ deleting: true, error: null });
     clearTimeout(this.saveTimer);
     this.invalidatePreview();
@@ -197,7 +224,7 @@ export class Editor {
     finally { this.emit({ deleting: false }); }
   }
   async startHDR(request: HDRRequest) {
-    if (this.state.hdrBusy || this.state.loading || this.state.switching || this.state.importing || this.state.deleting || this.state.exporting) return;
+    if (this.state.focusBusy || this.state.hdrBusy || this.state.loading || this.state.switching || this.state.importing || this.state.deleting || this.state.exporting) return;
     const validation = validateHDR(request, this.state.images);
     if (validation) { this.emit({ hdrError: validation }); return; }
     const epoch = ++this.hdrEpoch;
@@ -289,10 +316,104 @@ export class Editor {
       else await this.renderPreview();
     } else this.scheduleHDR(job.id, epoch);
   }
+  async startFocus(request: FocusRequest) {
+    if (this.state.hdrBusy || this.state.focusBusy || this.state.loading || this.state.switching || this.state.importing || this.state.deleting || this.state.exporting) return;
+    const validation = validateFocus(request, this.state.images);
+    if (validation) { this.emit({ focusError: validation }); return; }
+    const epoch = ++this.focusEpoch;
+    this.emit({ focusBusy: true, focusJob: null, focusError: null, focusCancelling: false });
+    this.invalidatePreview();
+    if (!(await this.flush())) {
+      if (epoch === this.focusEpoch) this.emit({ focusBusy: false, focusError: 'Save your pending edits before focus stacking.' });
+      if (epoch === this.focusEpoch) await this.renderPreview();
+      return;
+    }
+    if (epoch !== this.focusEpoch) return;
+    try {
+      const job = await api.startFocus(request);
+      if (epoch === this.focusEpoch) await this.acceptFocusJob(job, epoch);
+    } catch (error) {
+      if (epoch === this.focusEpoch) {
+        // An accepted job remains authoritative even if fetching its result fails.
+        if (this.state.focusJob) {
+          this.emit({ focusError: `${message(error)} Retrying result retrieval…` });
+          this.scheduleFocus(this.state.focusJob.id, epoch);
+        } else {
+          this.emit({ focusBusy: false, focusError: message(error) });
+          await this.renderPreview();
+        }
+      }
+    }
+  }
+  async cancelFocus() {
+    const job = this.state.focusJob;
+    if (!this.state.focusBusy || this.state.focusCancelling || !job || !['queued', 'running'].includes(job.status)) return;
+    const epoch = ++this.focusEpoch;
+    clearTimeout(this.focusTimer); this.focusAbort?.abort();
+    this.emit({ focusCancelling: true, focusError: null });
+    try {
+      const result = await api.cancelFocus(job.id);
+      if (epoch === this.focusEpoch) await this.acceptFocusJob(result, epoch);
+    } catch (error) {
+      if (epoch !== this.focusEpoch) return;
+      this.emit({ focusCancelling: false, focusError: `Cancellation not confirmed: ${message(error)}` });
+      this.scheduleFocus(job.id, epoch);
+    }
+  }
+  private scheduleFocus(id: string, epoch: number) {
+    clearTimeout(this.focusTimer);
+    this.focusTimer = setTimeout(() => { void this.pollFocus(id, epoch); }, 750);
+  }
+  private async pollFocus(id: string, epoch: number) {
+    if (epoch !== this.focusEpoch) return;
+    this.focusAbort = new AbortController();
+    try {
+      const job = await api.focusJob(id, this.focusAbort.signal);
+      if (epoch === this.focusEpoch) await this.acceptFocusJob(job, epoch);
+    } catch (error) {
+      if (epoch !== this.focusEpoch) return;
+      if (error && typeof error === 'object' && 'status' in error && error.status === 404) {
+        rememberFocus(null);
+        this.emit({ focusBusy: false, focusCancelling: false, focusJob: null,
+          focusError: 'Focus job is no longer available. The server may have restarted. Refresh the library to check for a completed result, or start a new merge.' });
+        if (this.state.loading) await this.load();
+        else await this.renderPreview();
+        return;
+      }
+      this.emit({ focusError: `${message(error)} Retrying job status…` });
+      this.scheduleFocus(id, epoch);
+    }
+  }
+  private async acceptFocusJob(job: FocusJob, epoch: number) {
+    if (epoch !== this.focusEpoch) return;
+    rememberFocus(job.id);
+    this.emit({ focusJob: job, focusError: null });
+    if (job.status === 'succeeded') {
+      const restoringLibrary = this.state.loading;
+      const [images, health] = await Promise.all([api.list(), restoringLibrary ? api.health() : this.state.health]);
+      if (epoch !== this.focusEpoch) return;
+      const image = images.find((item) => item.id === job.result_id);
+      if (!image || image.kind !== 'focus') throw new Error('The focus result is not available in the library yet.');
+      rememberFocus(null);
+      const adjustments = { ...defaults('focus'), ...image.adjustments };
+      if (restoringLibrary) this.restoreSessions(images);
+      this.sessions.set(image.id, { present: adjustments, past: [], future: [], version: 0, savedVersion: 0 });
+      this.invalidatePreview();
+      this.emit({ images: [image, ...(restoringLibrary ? images : this.state.images).filter((item) => item.id !== image.id)], selectedId: image.id,
+        adjustments, health, loading: false, focusBusy: false, focusCancelling: false, before: false, preview: null, canUndo: false, canRedo: false, saveStatus: 'Saved locally' });
+      await this.renderPreview();
+    } else if (job.status === 'failed' || job.status === 'cancelled') {
+      rememberFocus(null);
+      this.emit({ focusBusy: false, focusCancelling: false, focusError: job.error });
+      if (this.state.loading) await this.load();
+      else await this.renderPreview();
+    } else this.scheduleFocus(job.id, epoch);
+  }
+
   dismissError() { this.emit({ error: null }); }
   hasUnsaved() { return [...this.sessions.values()].some((session) => session.version !== session.savedVersion); }
   async setBefore(before: boolean) {
-    if (this.state.hdrBusy || !this.state.selectedId || this.state.switching) return;
+    if (this.state.focusBusy || this.state.hdrBusy || !this.state.selectedId || this.state.switching) return;
     this.emit({ before });
     await this.renderPreview();
   }
@@ -301,7 +422,7 @@ export class Editor {
     this.previewAbort?.abort();
     clearTimeout(this.previewTimer);
   }
-  retryPreview() { if (!this.state.hdrBusy) return this.renderPreview(); }
+  retryPreview() { if (!this.state.hdrBusy && !this.state.focusBusy) return this.renderPreview(); }
   private async renderPreview() {
     const { selectedId, adjustments } = this.state;
     if (!selectedId || !adjustments) return;
@@ -321,5 +442,5 @@ export class Editor {
       if (epoch === this.previewEpoch) this.emit({ previewBusy: false, previewError: message(error) });
     }
   }
-  dispose() { this.hdrEpoch++; clearTimeout(this.hdrTimer); this.hdrAbort?.abort(); this.listEpoch++; clearTimeout(this.saveTimer); this.invalidatePreview(); this.listeners.clear(); }
+  dispose() { this.focusEpoch++; clearTimeout(this.focusTimer); this.focusAbort?.abort(); this.hdrEpoch++; clearTimeout(this.hdrTimer); this.hdrAbort?.abort(); this.listEpoch++; clearTimeout(this.saveTimer); this.invalidatePreview(); this.listeners.clear(); }
 }

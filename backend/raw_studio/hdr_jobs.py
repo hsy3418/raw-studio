@@ -47,17 +47,26 @@ class Cancelled(Exception):
 
 
 class HDRJobs:
-    def __init__(self, storage, heavy_lock):
+    kind = "hdr"
+    max_edge = 50_000_000
+
+    def work_bytes(self, pixels, count):
+        return pixels * 12 * (count + 2) + DISK_RESERVE
+
+    def __init__(self, storage, heavy_lock, admission=None):
         self.storage = storage
         self.heavy_lock = heavy_lock
+        # This reservation is separate from native processing: never wait on heavy
+        # work just to reject another stack, including during validation/cleanup.
+        self.admission = admission if admission is not None else threading.Lock()
         self.lock = threading.Lock()
         self.jobs = OrderedDict()
         self.active = None
         # Single-process service: no persistent jobs. Recover only our UUID work dirs.
         with self.heavy_lock:
-            for path in storage.glob(".hdr-*"):
+            for path in storage.glob(f".{self.kind}-*"):
                 try:
-                    UUID(path.name.removeprefix(".hdr-"))
+                    UUID(path.name.removeprefix(f".{self.kind}-"))
                 except ValueError:
                     continue
                 shutil.rmtree(path, ignore_errors=True)
@@ -65,13 +74,15 @@ class HDRJobs:
     def get(self, job_id):
         with self.lock:
             if job_id not in self.jobs:
-                raise HTTPException(404, "HDR job not found (jobs expire on server restart)")
+                raise HTTPException(
+                    404, f"{self.kind.upper()} job not found (jobs expire on server restart)"
+                )
             return self.jobs[job_id]["public"].copy()
 
     def cancel(self, job_id):
         with self.lock:
             if job_id not in self.jobs:
-                raise HTTPException(404, "HDR job not found")
+                raise HTTPException(404, f"{self.kind.upper()} job not found")
             job = self.jobs[job_id]
             if job["public"]["status"] not in TERMINAL and not job.get("committed", False):
                 job["cancel"].set()
@@ -98,8 +109,8 @@ class HDRJobs:
             "error": None,
         }
         with self.lock:
-            if self.active is not None:
-                raise HTTPException(409, "Another HDR job is active")
+            if self.active is not None or not self.admission.acquire(blocking=False):
+                raise HTTPException(409, "Another HDR or focus job is active; cancel or wait first")
             while len(self.jobs) >= MAX_HISTORY:
                 self.jobs.popitem(last=False)
             self.active = job_id
@@ -108,20 +119,26 @@ class HDRJobs:
             with self.heavy_lock:
                 records = [load_record(self.storage / i) for i in ids]
                 if any(r.get("kind", "original") != "original" for r in records):
-                    raise HTTPException(400, "HDR requires original images, not derived masters")
+                    raise HTTPException(
+                        400, f"{self.kind.upper()} requires original images, not derived masters"
+                    )
                 if len({(r["width"], r["height"]) for r in records}) != 1:
-                    raise HTTPException(400, "HDR requires matching oriented dimensions")
+                    raise HTTPException(
+                        400, f"{self.kind.upper()} requires matching oriented dimensions"
+                    )
                 pixels = records[0]["width"] * records[0]["height"]
-                needed = pixels * 12 * (len(records) + 2) + DISK_RESERVE
+                needed = self.work_bytes(pixels, len(records))
                 library = sum(p.stat().st_size for p in self.storage.glob("*/master.tif"))
                 if (
                     pixels > 50_000_000
+                    or max(records[0]["width"], records[0]["height"]) > self.max_edge
                     or needed > MAX_WORK_BYTES
                     or library + pixels * 12 > MAX_HDR_LIBRARY_BYTES
                     or shutil.disk_usage(self.storage).free < needed + DISK_RESERVE
                 ):
                     raise HTTPException(
-                        413, "HDR exceeds pixel/disk budget or available disk space"
+                        413,
+                        f"{self.kind.upper()} exceeds pixel/disk budget or available disk space",
                     )
             worker = threading.Thread(target=self.run, args=(job_id, request, records), daemon=True)
             worker.start()
@@ -129,6 +146,7 @@ class HDRJobs:
             with self.lock:
                 self.jobs.pop(job_id, None)
                 self.active = None
+                self.admission.release()
             raise
         return self.get(job_id)
 
@@ -288,3 +306,4 @@ class HDRJobs:
             with self.lock:
                 job["public"].update(outcome)
                 self.active = None
+                self.admission.release()
