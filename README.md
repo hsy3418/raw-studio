@@ -1,0 +1,66 @@
+# RAW Studio
+
+A local-first browser photo editor for Canon EOS 5D Mark III CR2 files. Early development, not a Lightroom replacement.
+
+**This repository is private.** Imported photos remain on the computer running the app. GitHub stores only source code and the sample photos you deliberately upload to `test-data/cr2/`. No cloud image processing, AI service, account, or telemetry is needed.
+
+## First milestone
+
+Being implemented: native LibRaw decoding through rawpy, image import/list, RGB + luminance histogram, exposure/contrast/relative warmth/tint/saturation, black/white levels, gamma and a master tone curve, before/after, edit persistence, undo/redo, full-resolution JPEG/PNG export, and a browser interface. Check [verification](docs/VERIFICATION.md) for what has actually been exercised; a build or a JPEG test is not proof of CR2 support.
+
+HDR, focus stacking, noise reduction, and astrophotography stacking are **planned**, not implemented. See [roadmap](docs/ROADMAP.md).
+
+## Run on your MacBook
+
+Install Python dependency manager uv and Node LTS with Homebrew:
+
+```bash
+brew install uv node@22 gh
+export PATH="$(brew --prefix node@22)/bin:$PATH"
+gh auth login
+gh repo clone hsy3418/raw-studio
+cd raw-studio
+uv sync --locked
+npm --prefix frontend ci
+npm --prefix frontend run build
+uv run uvicorn raw_studio.app:app --host 127.0.0.1 --port 8000
+```
+
+Open **http://127.0.0.1:8000** in your browser. Keep that Terminal session running. Stop with Ctrl-C. Initial dependencies require internet; core image editing then runs locally. No Rust compiler is needed for this first version. Python uses rawpy's bundled native LibRaw library; we can replace performance-critical code later based on measurements.
+
+The program is currently exercised on Linux, not yet on your MacBook. Apple Silicon/Intel installation and your original CR2 images still need verification. Do not expose this unauthenticated prototype on a public IP or bind it to `0.0.0.0`.
+
+Development UI: keep the API command running in one terminal; run `npm --prefix frontend run dev` in another, then open http://127.0.0.1:5173.
+
+## Upload your test CR2 files
+
+Open [test-data/cr2](https://github.com/hsy3418/raw-studio/tree/main/test-data/cr2) and read its upload guide. Start with one `.CR2` in `single/`; then add matching sequences to `hdr/`, `focus/`, `noise/`, and `astro/`.
+
+**Do not convert RAW files to JPEG.** GitHub's browser upload limit is 25 MiB per file; larger CR2 files (under 100 MiB) can be committed with Git/GitHub Desktop. Keep the initial fixture set small. These are real private photographs in Git history; delete/rewrite history if later needing complete removal. Never upload photos you do not have permission to store here.
+
+## Storage and privacy
+
+- `.local-data/` holds this app's imported copies, previews, metadata and edit settings. Ignored by Git; back it up separately if wanted.
+- `RAW_STUDIO_DATA_DIR` overrides that storage directory.
+- Your input files are not modified. Deleting an image in the app removes its app-managed copy and edits, not the file you originally picked.
+- Downloaded exports intentionally omit source EXIF/GPS. The stored original still contains its original metadata.
+- The histogram describes the rendered preview, not untouched sensor samples.
+- Relative warmth/tint are not a calibrated Kelvin RAW white-balance control.
+- Preview processing is CPU-based in this initial version, not GPU-accelerated. Large CR2 decoding/exports can take time and consume significant memory.
+- Save original CR2 files independently. This prototype is not an archival catalog.
+
+## Tests
+
+```bash
+uv run pytest
+npm --prefix frontend test -- --run
+npm --prefix frontend run build
+```
+
+For browser integration tests, see [verification](docs/VERIFICATION.md).
+
+## Architecture and inspiration
+
+[API contract](docs/API.md) · [Roadmap](docs/ROADMAP.md) · [Sample upload guide](test-data/cr2/README.md)
+
+RapidRAW inspired the feature discussion and separation of UI from image processing. This is an independent implementation, not a fork; no RapidRAW code or assets are included. RapidRAW is AGPL-3.0; any future code reuse needs a deliberate licensing decision. Dependencies retain their own licenses. No license for this application's original code has been selected yet.

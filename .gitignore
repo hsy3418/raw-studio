@@ -1,0 +1,22 @@
+# Local environments, generated output, imported originals, and credentials
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+node_modules/
+dist/
+.local-data/
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log
+coverage/
+playwright-report/
+test-results/
+*.pem
+*.key
+# Deliberate fixtures belong only in the explicitly designated private folder.
+*.[Cc][Rr]2
+!test-data/cr2/**/*.[Cc][Rr]2

@@ -1,0 +1,34 @@
+# RAW Studio v0.1 contract
+
+Local-first browser UI with a FastAPI service; no cloud, login, AI, remote image URLs, or arbitrary file-path API. Default server binds 127.0.0.1:8000. Frontend dev server 127.0.0.1:5173 proxies /api. Production frontend/dist is served by FastAPI when present. Repository root is resolved relative to source, not cwd. State lives in RAW_STUDIO_DATA_DIR (default .local-data/ at repo root), never committed. Backend package: backend/raw_studio; factory raw_studio.app.create_app(data_dir=None); ASGI raw_studio.app:app.
+
+## Models
+
+Adjustments (all defaults; unknown fields rejected):
+- exposure: float -4..4 (EV), default 0
+- contrast: float -100..100, default 0
+- temperature: float -100..100, default 0 (relative RGB warmth, NOT absolute Kelvin RAW WB)
+- tint: float -100..100, default 0
+- saturation: float -100..100, default 0
+- black_point: float 0..0.49, default 0
+- white_point: float 0.51..1, default 1
+- gamma: float 0.2..3, default 1
+- curve: array of 2..16 {x:float 0..1,y:float 0..1}, default [{x:0,y:0},{x:1,y:1}]; strictly increasing x with endpoints x=0 and x=1. Piecewise-linear master curve in display-referred sRGB. No per-channel curve yet. All numbers finite.
+
+ImageRecord: {id:UUID string,filename:string,width:int,height:int,is_raw:bool,created_at:ISO8601 string,adjustments:Adjustments}. Width/height reflect decoded orientation. Stored filenames are generated IDs; original names are metadata only.
+
+## API
+- GET /api/health -> {status:'ok',raw_supported:bool,version:'0.1.0'}
+- GET /api/images -> ImageRecord[] (newest first)
+- POST /api/images multipart `file` -> ImageRecord, HTTP 201. Accepted: .cr2,.dng,.nef,.arw,.raf,.rw2,.orf,.pef,.jpg,.jpeg,.png,.webp,.tif,.tiff. Validate decode, not only extension. 64 MiB file limit, 50 million decoded pixels limit. Fail with useful 400/413/415; no filesystem paths in errors. Decode using rawpy/LibRaw for RAW, Pillow for rendered images. Original bytes unchanged. Imports serial / bounded heavy work. Persist metadata and a downsampled linear RGB cache for previews (max edge 1280).
+- POST /api/images/{id}/preview body Adjustments -> {image:'data:image/jpeg;base64,...',width:int,height:int,histogram:{red:int[256],green:int[256],blue:int[256],luminance:int[256]},clipping:{shadows:float,highlights:float}}. Histogram uses displayed preview pixels; clipping fields are fractions 0..1. Does NOT save edits. Default identity request gives before view. Work off ASGI event loop. Response no-store.
+- PUT /api/images/{id}/adjustments body Adjustments -> ImageRecord. Atomic durable edit save. UI debounces save separately, no startup writes.
+- POST /api/images/{id}/export body {adjustments:Adjustments,format:'jpeg'|'png',quality:int 1..100 default95} -> binary image with safe attachment filename. Always full resolution; baseline 8-bit sRGB output, embedded sRGB profile, NO original EXIF/GPS. Process from original, not cached JPEG. Serialize heavy work to limit memory. Response no-store.
+- DELETE /api/images/{id} -> 204 (delete app-managed local copy and edits; never touch user's source). UI requires confirmation.
+- IDs validated as UUID and never used as arbitrary paths. Unknown ID ->404; malformed ID ->422; invalid adjustment ->422. Unsupported routes must not serve index.html as fake API success.
+
+## Processing and honest limits
+RAW decode: camera white balance, no auto brightness, linear 16-bit sRGB output via rawpy; initial decode may clip beyond the decoder's output range. Edits: EV in linear light, then sRGB transfer, levels/gamma, contrast, relative warmth/tint, saturation, piecewise curve, clipping for display/export. This is a prototype, not Lightroom-equivalent highlight recovery or color calibration. Standard image imports honor EXIF orientation and convert embedded ICC to sRGB where possible. Preview histogram is display-referred, not raw sensor statistics. Rendered originals assumed sRGB if no profile. Return clear errors for malformed ICC. No file uploads to third parties.
+
+## Frontend behavior
+React + TypeScript + Vite. Professional quiet dark photo-editor layout, image list/filmstrip, dropzone, import picker, real histogram SVG/canvas, controls for every implemented adjustment, master curve editor (accessible numeric point controls acceptable), before/after, reset, undo/redo, explicit busy/error states, JPEG/PNG export. Autosave edits debounced and show status. Abort/ignore stale preview responses; avoid applying one image's controls to another. No nonworking crop/stacking buttons; label HDR, focus, noise/astro as roadmap only. No demo photos misrepresented as user imports. Preserve viewing images if server reconnects.

@@ -1,0 +1,7 @@
+* text=auto
+*.CR2 binary
+*.cr2 binary
+*.jpg binary
+*.png binary
+*.tif binary
+*.tiff binary
