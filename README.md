@@ -8,7 +8,7 @@ A local-first browser photo editor for Canon EOS 5D Mark III CR2 files. Early de
 
 Implemented and tested: native LibRaw decoding through rawpy, image import/list, RGB + luminance histogram, exposure/contrast/relative warmth/tint/saturation, black/white levels, gamma and a master tone curve, before/after, edit persistence, undo/redo, full-resolution JPEG/PNG export, and a browser interface. Your real `1P5A4470.CR2` passed import/preview/export tests and a Chromium editing workflow. See [verification](docs/VERIFICATION.md) for exact checks and remaining limits.
 
-HDR, focus stacking, noise reduction, and astrophotography stacking are **planned**, not implemented. See [roadmap](docs/ROADMAP.md).
+**HDR merging is implemented:** combine 2–7 exposures into an editable float32 linear-sRGB master, with translation alignment, optional reference-frame deghosting, progress/cancellation, tone mapping, and TIFF master download. See [HDR guide](docs/HDR.md) for use and limitations. Focus, noise-reduction, and astrophotography stacking remain planned. See [roadmap](docs/ROADMAP.md).
 
 ## Run on your MacBook
 

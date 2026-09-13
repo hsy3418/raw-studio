@@ -1,4 +1,8 @@
-import type { Adjustments, ImageRecord, Preview } from './types';
+import type { Adjustments, HDRJob, HDRRequest, ImageRecord, Preview } from './types';
+
+export class APIError extends Error {
+  constructor(message: string, public status: number) { super(message); }
+}
 
 async function checked(response: Response): Promise<Response> {
   if (response.ok) return response;
@@ -8,7 +12,7 @@ async function checked(response: Response): Promise<Response> {
     if (typeof detail === 'string') message = detail;
     else if (Array.isArray(detail)) message = detail.map((item) => `${item.loc?.at(-1) ?? 'Request'}: ${item.msg}`).join('; ');
   } catch { /* Proxy errors are not necessarily JSON. */ }
-  throw new Error(message);
+  throw new APIError(message, response.status);
 }
 
 async function json<T>(path: string, method: string, body?: unknown, signal?: AbortSignal): Promise<T> {
@@ -20,6 +24,12 @@ async function json<T>(path: string, method: string, body?: unknown, signal?: Ab
 }
 const imagePath = (id: string) => `/images/${encodeURIComponent(id)}`;
 export const api = {
+  startHDR: (body: HDRRequest) => json<HDRJob>('/hdr/jobs', 'POST', body),
+  hdrJob: (id: string, signal?: AbortSignal) => json<HDRJob>(`/hdr/jobs/${encodeURIComponent(id)}`, 'GET', undefined, signal),
+  cancelHDR: (id: string) => json<HDRJob>(`/hdr/jobs/${encodeURIComponent(id)}/cancel`, 'POST'),
+  async hdrMaster(id: string): Promise<Blob> {
+    return (await checked(await fetch(`/api${imagePath(id)}/hdr-master`, { method: 'GET' }))).blob();
+  },
   health: () => json<import('./types').Health>('/health', 'GET'),
   async import(file: File): Promise<ImageRecord> {
     const body = new FormData();

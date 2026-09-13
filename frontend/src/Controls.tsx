@@ -1,5 +1,5 @@
 import { NumberInput } from './NumberInput';
-import { defaults, type Adjustments, type Scalar } from './types';
+import { defaults, type Adjustments, type Scalar, type ImageRecord } from './types';
 
 const groups: { title: string; note?: string; controls: { key: Scalar; label: string; min: number; max: number; step: number; unit?: string }[] }[] = [
   { title: 'Light', controls: [
@@ -17,9 +17,15 @@ const groups: { title: string; note?: string; controls: { key: Scalar; label: st
     { key: 'gamma', label: 'Gamma', min: 0.2, max: 3, step: 0.01 },
   ] },
 ];
-export function Controls({ adjustments, disabled, onChange }: { adjustments: Adjustments | null; disabled: boolean; onChange: (patch: Partial<Adjustments>) => void }) {
+export function Controls({ adjustments, disabled, onChange, kind }: { kind?: ImageRecord['kind']; adjustments: Adjustments | null; disabled: boolean; onChange: (patch: Partial<Adjustments>) => void }) {
   const values = adjustments ?? defaults();
   return <fieldset className="adjustment-controls" disabled={disabled} aria-label="Image adjustments">
+    {kind === 'hdr' && <section className="control-section hdr-tone-map">
+      <h3>HDR tone mapping</h3>
+      <div className="dialog-field"><label htmlFor="tone-mapping">Tone mapping</label><select id="tone-mapping" value={values.tone_mapping} onChange={(event) => onChange({ tone_mapping: event.target.value as Adjustments['tone_mapping'] })}><option value="reinhard">Reinhard</option><option value="none">None</option></select></div>
+      <div className="control-label"><span>HDR white point</span><NumberInput label="HDR white point" value={values.hdr_white_point} min={1} max={64} step={0.1} disabled={values.tone_mapping === 'none'} onChange={(value) => onChange({ hdr_white_point: value })} /></div>
+      <p className="panel-note">Exposure is applied before tone mapping. White point controls highlight compression; the radiance master stays unchanged.</p>
+    </section>}
     {groups.map((group) => <section className="control-section" key={group.title}>
       <h3>{group.title}</h3>
       {group.controls.map(({ key, label, min, max, step, unit }) => <div className={`slider-control control-${key}`} key={key}>

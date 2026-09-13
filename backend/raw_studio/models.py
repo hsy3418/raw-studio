@@ -1,7 +1,8 @@
 import itertools
-from typing import Literal
+from typing import Annotated, Literal
+from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, field_validator, model_validator
 
 
 class StrictModel(BaseModel):
@@ -14,6 +15,8 @@ class CurvePoint(StrictModel):
 
 
 class Adjustments(StrictModel):
+    tone_mapping: Literal["none", "reinhard"] = "none"
+    hdr_white_point: float = Field(default=4, ge=1, le=64)
     exposure: float = Field(default=0, ge=-4, le=4)
     contrast: float = Field(default=0, ge=-100, le=100)
     temperature: float = Field(default=0, ge=-100, le=100)
@@ -36,6 +39,26 @@ class Adjustments(StrictModel):
         if any(a.x >= b.x for a, b in itertools.pairwise(points)):
             raise ValueError("Curve x values must be strictly increasing")
         return points
+
+
+class HDRRequest(StrictModel):
+    image_ids: list[UUID] = Field(min_length=2, max_length=7)
+    exposure_evs: list[Annotated[float, Field(ge=-30, le=30)]] = Field(min_length=2, max_length=7)
+    reference_id: UUID
+    align: StrictBool
+    deghost: Literal["off", "reference"]
+
+    @model_validator(mode="after")
+    def valid_bracket(self):
+        if len(set(self.image_ids)) != len(self.image_ids):
+            raise ValueError("HDR requires unique original images")
+        if len(self.exposure_evs) != len(self.image_ids):
+            raise ValueError("HDR requires one exposure EV per image")
+        if self.reference_id not in self.image_ids:
+            raise ValueError("HDR reference must be a selected image")
+        if not 0.5 <= max(self.exposure_evs) - min(self.exposure_evs) <= 16:
+            raise ValueError("HDR exposure span must be between 0.5 and 16 stops")
+        return self
 
 
 class ExportRequest(StrictModel):

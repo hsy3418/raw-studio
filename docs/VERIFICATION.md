@@ -1,24 +1,24 @@
-# Verification — editor and interaction fixes
+# Verification — editor, interactions and HDR
 
 Executed on Linux ARM64 with Python 3.12.3, rawpy 0.27.1 / LibRaw 0.22.1, Node 26.8.2, and Chromium. This is functional verification, not a claim of Lightroom-equivalent rendering or Mac compatibility.
 
 ## Actual results
 
 ```text
-uv run --frozen pytest -q
-70 passed, 2 warnings in 32.56s
+uv run pytest -q
+114 passed, 2 warnings in 29.76s
 
 uv run --frozen ruff check backend
 All checks passed!
 
 npm --prefix frontend test -- --run
-4 test files passed; 39 tests passed
+6 test files passed; 79 tests passed
 
 npm --prefix frontend run build
 TypeScript compilation and Vite production build passed
 
 cd e2e && CI=1 npm test
-8 passed (28.7s)
+9 passed (32.9s)
 ```
 
 The final browser run started a fresh local service automatically and served the production build, not the Vite development server. It tested real HTTP APIs and Chromium; no fetch mocks were used in the browser suite. Frontend unit/component tests use explicit fetch mocks.
@@ -68,6 +68,16 @@ On Linux, missing system libraries may require `npx playwright install --with-de
 
 The real-browser CR2 test expects the named sample and skips when it is absent. The backend discovers CR2 files directly in `test-data/cr2/single/`; additional samples can change runtime and test counts.
 
+## HDR checks
+
+- Numerical tests use explicitly synthetic linear brackets: highlight/shadow reconstruction, radiance above 1, exposure scaling, translation alignment/overlap rejection, reference-frame motion suppression, and tone mapping.
+- Real API/worker tests use synthetic PNG brackets: float32 TIFF publication/download, persistent edits, full-resolution JPEG/PNG exports, unchanged source hashes, request validation, missing/derived sources, disk budget, active-job exclusion, responsive cancellation, bounded history, cleanup and publication rollback.
+- Native rawpy tests decode explicitly synthetic CFA DNG pairs with known 2:1 samples and common black/white metadata, with and without reference WB. HDR disables LibRaw automatic maximum adjustment: decoded exposure ratios and recovered radiance are verified while ordinary-image behavior is unchanged. This is not real-camera bracket quality validation.
+- Frontend component/state tests use mocks for validation, job polling, cancellation/failure/retry, reload recovery, stale responses/disposal, HDR controls and master download. Deferred-library regressions verify progress/cancel before library loading and recovery after success, failure, cancellation or missing jobs; a rendered component test exercises cancellation during resumed processing.
+- Production-build Chromium imports synthetic exposure brackets, requires explicit EVs when metadata is absent, merges, selects the result, changes the white point, reloads persisted edits, and downloads a float32 TIFF (finite samples above 2) and correctly sized JPEG. It also reruns the real single-file Canon CR2 workflow.
+- `test-data/cr2/hdr/` has no real matched bracket files. These results do **not** establish real CR2 bracket color accuracy, motion quality, handheld robustness or MacBook performance.
+- Alignment is bounded integer translation, not rotation/perspective. Deghosting is a reference heuristic, not guaranteed reconstruction. The master preserves linear radiance; global Reinhard renders display previews. Read [HDR guide](HDR.md).
+
 ## Remaining limits
 
 - MacBook installation, Safari, visual/color accuracy and monitor profiles are not yet verified.
@@ -76,6 +86,6 @@ The real-browser CR2 test expects the named sample and skips when it is absent. 
 - CPU processing, a process-local memory lock, and a single server worker. Large images still need substantial RAM.
 - Preview histogram is display-referred, not a raw sensor histogram.
 - Temperature/tint are relative RGB adjustments, not calibrated Kelvin white balance.
-- 8-bit sRGB exports only; no advanced highlight reconstruction, crop, individual RGB curves, or stacking.
-- HDR, focus stacking, noise reduction and astrophotography remain roadmap items.
+- Display-ready JPEG/PNG exports are 8-bit sRGB; HDR also provides an unedited float32 linear-sRGB TIFF master. No crop or individual RGB curves.
+- HDR is implemented with the limits below. Focus, noise-reduction and astrophotography stacking remain roadmap items.
 - Two pytest warnings are upstream Starlette/HTTPX/AnyIO test-client deprecations.

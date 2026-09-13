@@ -23,6 +23,23 @@ describe('editor lifecycle', () => {
   let editor: Editor;
   beforeEach(() => { vi.useFakeTimers(); });
   afterEach(() => { editor?.dispose(); vi.useRealTimers(); });
+  it('hydrates legacy fields and uses kind-specific defaults for HDR Before and reset', async () => {
+    const legacy = record('legacy');
+    delete (legacy.adjustments as Partial<typeof legacy.adjustments>).tone_mapping;
+    delete (legacy.adjustments as Partial<typeof legacy.adjustments>).hdr_white_point;
+    const hdr = { ...record('hdr'), kind: 'hdr' as const, adjustments: { ...defaults(), tone_mapping: 'none' as const, hdr_white_point: 8 } };
+    const fetchMock = server([legacy, hdr]); editor = new Editor(); await editor.load();
+    expect(editor.getSnapshot().adjustments?.tone_mapping).toBe('none');
+    expect(editor.getSnapshot().adjustments?.hdr_white_point).toBe(4);
+    await editor.select('hdr');
+    expect(editor.getSnapshot().adjustments?.tone_mapping).toBe('none');
+    await editor.setBefore(true);
+    expect(JSON.parse(fetchMock.mock.calls.at(-1)![1]!.body as string)).toEqual(defaults('hdr'));
+    expect(defaults('hdr').tone_mapping).toBe('reinhard');
+    expect(editor.getSnapshot().adjustments?.hdr_white_point).toBe(8);
+    await editor.setBefore(false); editor.reset();
+    expect(editor.getSnapshot().adjustments).toEqual(defaults('hdr'));
+  });
   it('restores saved adjustments and renders a real preview without saving on startup', async () => {
     const fetchMock = server();
     editor = new Editor();

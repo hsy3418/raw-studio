@@ -25,7 +25,7 @@ def srgb_to_linear(pixels):
     return output
 
 
-def decode(path, is_raw=False):
+def decode(path, is_raw=False, camera_wb=None, *, hdr=False):
     try:
         if is_raw:
             with rawpy.RawPy() as raw:
@@ -33,8 +33,12 @@ def decode(path, is_raw=False):
                 check_pixels(raw.sizes.raw_width, raw.sizes.raw_height)
                 raw.unpack()
                 pixels = raw.postprocess(
-                    use_camera_wb=True,
+                    use_camera_wb=camera_wb is None,
+                    **({"user_wb": camera_wb} if camera_wb is not None else {}),
                     no_auto_bright=True,
+                    # Auto-bright and maximum adjustment are independent in LibRaw.
+                    # HDR must use the declared white level, not a frame's peak.
+                    **({"adjust_maximum_thr": 0} if hdr else {}),
                     output_bps=16,
                     gamma=(1, 1),
                     output_color=rawpy.ColorSpace.sRGB,
@@ -76,6 +80,9 @@ def render(linear, adjustments):
 def _render_tile(linear, adjustments):
     a = adjustments
     pixels = np.maximum(linear, 0) * (2**a.exposure)
+    if a.tone_mapping == "reinhard":
+        luminance = pixels @ np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
+        pixels *= ((1 + luminance / a.hdr_white_point**2) / (1 + luminance))[..., None]
     pixels = np.where(pixels <= 0.0031308, pixels * 12.92, 1.055 * pixels ** (1 / 2.4) - 0.055)
     pixels = np.maximum((pixels - a.black_point) / (a.white_point - a.black_point), 0)
     pixels **= 1 / a.gamma

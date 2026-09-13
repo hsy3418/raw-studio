@@ -7,12 +7,15 @@ from uuid import UUID, uuid4
 
 import numpy as np
 import rawpy
+import tifffile
 from fastapi import FastAPI, HTTPException, Response, UploadFile
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 
+from .exposure import capture_metadata
+from .hdr_jobs import HDRJobs
 from .imaging import decode, downsample, export_image, preview_payload
-from .models import Adjustments, ExportRequest
+from .models import Adjustments, ExportRequest, HDRRequest
 from .security import LocalOnlyMiddleware
 from .storage import load_record, save_record, sync_directory
 
@@ -28,6 +31,8 @@ def create_app(data_dir=None):
     app.add_middleware(LocalOnlyMiddleware)
     storage = Path(data_dir or os.environ.get("RAW_STUDIO_DATA_DIR", ROOT / ".local-data"))
     app.state.data_dir = storage
+    jobs = HDRJobs(storage, HEAVY_LOCK)
+    app.state.hdr_jobs = jobs
 
     @app.exception_handler(RequestValidationError)
     def invalid_request(request, exc):
@@ -76,6 +81,8 @@ def create_app(data_dir=None):
                     "width": width,
                     "height": height,
                     "is_raw": is_raw,
+                    "kind": "original",
+                    "exposure_ev": capture_metadata(original)["exposure_ev"],
                     "created_at": datetime.now(UTC).isoformat(),
                     "adjustments": Adjustments().model_dump(),
                 }
@@ -115,7 +122,11 @@ def create_app(data_dir=None):
         with HEAVY_LOCK:
             folder = storage / str(image_id)
             record = load_record(folder)
-            linear = decode(folder / "original", record["is_raw"])
+            linear = (
+                tifffile.memmap(folder / "master.tif", mode="r")
+                if record.get("kind") == "hdr"
+                else decode(folder / "original", record["is_raw"])
+            )
             content = export_image(linear, request)
             extension = "jpg" if request.format == "jpeg" else "png"
             return Response(
@@ -129,12 +140,51 @@ def create_app(data_dir=None):
 
     @app.delete("/api/images/{image_id}", status_code=204)
     def delete_image(image_id: UUID):
+        if jobs.uses_source(str(image_id)):
+            raise HTTPException(409, "Image is in use by an HDR job; cancel or wait first")
         with HEAVY_LOCK:
+            if jobs.uses_source(str(image_id)):
+                raise HTTPException(409, "Image is in use by an HDR job; cancel or wait first")
             folder = storage / str(image_id)
             load_record(folder)
             shutil.rmtree(folder)
             sync_directory(storage)
             return Response(status_code=204)
+
+    @app.post("/api/hdr/jobs", status_code=202)
+    def start_hdr(request: HDRRequest):
+        return jobs.start(request)
+
+    @app.get("/api/hdr/jobs/{job_id}")
+    async def hdr_status(job_id: UUID):
+        return jobs.get(str(job_id))
+
+    @app.post("/api/hdr/jobs/{job_id}/cancel")
+    async def cancel_hdr(job_id: UUID):
+        return jobs.cancel(str(job_id))
+
+    @app.get("/api/images/{image_id}/hdr-master")
+    def hdr_master(image_id: UUID):
+        with HEAVY_LOCK:
+            folder = storage / str(image_id)
+            record = load_record(folder)
+            if record.get("kind") != "hdr":
+                raise HTTPException(400, "Only HDR images have a radiance master")
+            stream = (folder / "master.tif").open("rb")
+
+        def chunks():
+            with stream:
+                while chunk := stream.read(1024 * 1024):
+                    yield chunk
+
+        return StreamingResponse(
+            chunks(),
+            media_type="image/tiff",
+            headers={
+                "Cache-Control": "no-store",
+                "Content-Disposition": f'attachment; filename="{image_id}.hdr.tif"',
+            },
+        )
 
     @app.api_route(
         "/api/{path:path}", methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]

@@ -2,6 +2,28 @@ import { describe, it, expect, vi } from 'vitest';
 import { api } from './api';
 
 describe('local API', () => {
+  it('uses the HDR contract methods and downloads a binary master with GET', async () => {
+    const job = { id: 'job-a', status: 'queued', progress: 0, stage: 'Queued', result_id: null, error: null };
+    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify(job))));
+    vi.stubGlobal('fetch', fetchMock);
+    const body = { image_ids: ['a', 'b'], exposure_evs: [-2, 0], reference_id: 'b', align: true, deghost: 'reference' as const };
+    const signal = new AbortController().signal;
+    expect(await api.startHDR(body)).toEqual(job);
+    expect(await api.hdrJob('job-a', signal)).toEqual(job);
+    expect(await api.cancelHDR('job-a')).toEqual(job);
+    expect(fetchMock.mock.calls.slice(0, 3)).toEqual([
+      ['/api/hdr/jobs', expect.objectContaining({ method: 'POST', body: JSON.stringify(body) })],
+      ['/api/hdr/jobs/job-a', { method: 'GET', signal }],
+      ['/api/hdr/jobs/job-a/cancel', { method: 'POST' }],
+    ]);
+    fetchMock.mockResolvedValueOnce(new Response(new Uint8Array([73, 73, 42, 0]), { headers: { 'content-type': 'image/tiff' } }));
+    expect((await api.hdrMaster('result')).size).toBe(4);
+    expect(fetchMock.mock.calls.at(-1)).toEqual(['/api/images/result/hdr-master', { method: 'GET' }]);
+  });
+  it('preserves HTTP status for an expired process-local HDR job', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ detail: 'Job not found' }), { status: 404 })));
+    await expect(api.hdrJob('old-job')).rejects.toMatchObject({ status: 404, message: 'Job not found' });
+  });
   it('restores image records from the API without a startup write', async () => {
     const records = [{ id: 'image-a', filename: 'first.cr2' }];
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(records)));

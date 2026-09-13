@@ -8,12 +8,13 @@
 - Before/after, reset, undo/redo, durable edits, original-preserving export.
 - Deliberate limits: no calibrated Kelvin control, per-channel curves, crop, color-managed HDR display, 16-bit export, GPU engine, or Lightroom-equivalent highlight reconstruction yet.
 
-## 0.2 — HDR stacking
-- Group bracketed exposures; ingest exposure metadata, validate overlap.
-- Alignment, reference frame choice, exposure-aware merge, deghost preview/control.
-- Save a high-bit-depth derived master and support nondestructive tone mapping.
-- Progress, cancellation, bounded concurrency/memory; failure leaves originals untouched.
-- Test: static tripod scene, moving leaves/person, handheld misalignment, clipped/incorrect sequences.
+## 0.2 — HDR stacking (implemented; real-bracket quality validation pending)
+- Select 2–7 originals with complete exposure metadata or explicit EVs.
+- Integer translation alignment, common-overlap cropping, reference-frame selection and optional heuristic deghosting. No rotation/perspective alignment or deghost mask preview.
+- Exposure-weighted linear merge; persistent float32 linear-sRGB TIFF master and nondestructive global Reinhard tone mapping.
+- Progress, cooperative cancellation, bounded job history/concurrency, disk-backed intermediates and tiled merge.
+- Synthetic numerical, API and production-browser verification. Real tripod, moving-subject and handheld CR2 brackets are still needed.
+- See [HDR guide](HDR.md) and [verification](VERIFICATION.md).
 
 ## 0.3 — Focus stacking
 - Alignment and focus-breathing compensation, sharpness selection and edge-aware blending.
@@ -37,4 +38,4 @@
 - Lens corrections, crop/straighten, channel curves, rating/batch-edit workflows.
 - Browser-only WASM edition is a separate portability project, not the current architecture.
 
-Every stacking mode is in scope but not implemented in v0.1. No fake stacking buttons or claims of working RAW support based only on a JPEG demo. Benchmark with the user's Mac chip/RAM before claiming the app is lightweight.
+Every stacking mode remains in scope; HDR is the first implemented stacking mode. No fake stacking buttons or claims of working RAW support based only on a JPEG demo. Benchmark with the user's Mac chip/RAM before claiming the app is lightweight.

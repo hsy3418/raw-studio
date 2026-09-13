@@ -1,0 +1,32 @@
+@layer components {
+  .dialog:has(.hdr-frames) { width: min(580px, calc(100vw - 32px)); max-height: calc(100dvh - 40px); overflow-y: auto; overscroll-behavior: contain; }
+  .dialog:has(.hdr-frames) .panel-note { font-size: 11px; }
+  .hdr-frames, .hdr-options { margin-top: 20px; }
+  .hdr-frames { max-height: 260px; overflow-y: auto; border: 1px solid var(--line-strong); border-radius: 5px; padding: 8px 12px; }
+  .hdr-frames legend, .hdr-options legend { color: var(--secondary); font-size: 12px; padding: 0 4px; }
+  .hdr-frame { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+  .hdr-frame:last-child { border-bottom: 0; }
+  .hdr-frame-name { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; cursor: pointer; }
+  .hdr-frame-name span { overflow-wrap: anywhere; }
+  .hdr-frame input[type="checkbox"], .hdr-align input { flex-shrink: 0; width: 18px; height: 18px; accent-color: var(--accent); }
+  .hdr-ev { display: flex; align-items: center; gap: 8px; font-size: 10px; color: var(--secondary); flex-shrink: 0; }
+  .hdr-ev input { width: 78px; min-height: 34px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--canvas); color: var(--text); padding: 5px; font: 12px ui-monospace, monospace; }
+  .hdr-options select { min-width: 0; max-width: 65%; text-overflow: ellipsis; }
+  .hdr-align { display: flex; gap: 9px; align-items: center; cursor: pointer; }
+  .hdr-status { margin-top: 20px; padding: 12px; background: #0002; border: 1px solid var(--line); border-radius: 5px; overflow-wrap: anywhere; }
+  .hdr-status progress { display: block; margin-top: 10px; width: 100%; height: 10px; accent-color: var(--accent); }
+  .hdr-tone-map .number-input { width: 84px; }
+  .hdr-master > button { width: 100%; }
+  .hdr-frames:disabled, .hdr-options:disabled { opacity: .6; }
+}
+@layer responsive {
+  @media (max-width: 480px) {
+    .app-header { gap: 8px; }
+    .brand h1 span { display: none; }
+    .header-actions button { min-width: 0; padding-inline: 8px; font-size: 11px; }
+    .hdr-frame { flex-wrap: wrap; gap: 7px; }
+    .hdr-frame-name { flex-basis: 100%; }
+    .hdr-ev { margin-left: 28px; }
+    .dialog:has(.hdr-frames) { padding: 18px; }
+  }
+}
