@@ -6,6 +6,18 @@
   .library-toolbar h2 { font-size: 20px; font-weight: 450; }
   .library-toolbar h2 span { display: block; color: var(--muted); font-size: 11px; margin-top: 3px; }
   .library-toolbar label { display: flex; align-items: center; gap: 10px; font-size: 11px; color: var(--secondary); }
+  .library-query-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 16px; padding: 12px 24px; border-bottom: 1px solid var(--line); flex-shrink: 0; }
+  .library-query-controls label { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--secondary); }
+  .library-query-controls > label:not(.library-edited) { flex-direction: column; align-items: stretch; gap: 5px; }
+  .library-search { flex: 1 1 210px; min-width: 0; }
+  .library-search input { min-width: 0; width: 100%; min-height: 33px; padding: 6px 10px; color: var(--text); background: #161917; border: 1px solid var(--line-strong); border-radius: 4px; }
+  .library-query-controls select, .library-query-controls > button { min-height: 33px; }
+  .library-filters { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+  .library-filters legend { font-size: 11px; color: var(--muted); margin-bottom: 5px; }
+  .library-filters label, .library-edited { min-height: 33px; cursor: pointer; }
+  .library-query-controls input[type="checkbox"] { accent-color: var(--accent); margin: 0; }
+  .library-query-hint { flex-basis: 100%; order: 1; color: var(--muted); font-size: 11px; line-height: 1.5; }
+  .library-empty { padding: 32px 24px 8px; color: var(--secondary); font-size: 13px; line-height: 1.6; }
   .library-grid { --card-size: 180px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--card-size)), 1fr)); gap: 16px; padding: 24px; overflow-y: auto; min-height: 0; align-content: start; flex: 1; }
   .library-grid[data-size="small"] { --card-size: 125px; }
   .library-grid[data-size="large"] { --card-size: 260px; }
@@ -30,8 +42,10 @@
     .app-header { height: auto; position: relative; }
     .header-actions { width: 100%; gap: 6px; }
     .header-actions button { flex: 1 1 auto; padding: 6px 10px; }
-    .photo-library { height: calc(100dvh - 170px); min-height: 400px; }
-    .library-toolbar, .library-pagination { padding: 12px; gap: 8px; }
+    .photo-library { height: calc(100dvh - 170px); min-height: 600px; }
+    .library-toolbar, .library-pagination, .library-query-controls { padding: 12px; gap: 8px; }
+    .library-search { flex-basis: 100%; }
+    .library-query-controls select, .library-query-controls > button, .library-search input { min-height: 40px; }
     .library-grid { padding: 12px; gap: 10px; }
     .library-pagination span { order: -1; width: 100%; text-align: center; }
     .stage { top: 0; }

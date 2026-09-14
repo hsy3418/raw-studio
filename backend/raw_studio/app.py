@@ -88,6 +88,7 @@ def create_app(data_dir=None):
                 is_raw = extension in RAW_EXTENSIONS
                 linear = decode(original, is_raw)
                 height, width = linear.shape[:2]
+                capture = capture_metadata(original)
                 record = {
                     "id": image_id,
                     "filename": file.filename,
@@ -95,7 +96,8 @@ def create_app(data_dir=None):
                     "height": height,
                     "is_raw": is_raw,
                     "kind": "original",
-                    "exposure_ev": capture_metadata(original)["exposure_ev"],
+                    "exposure_ev": capture["exposure_ev"],
+                    "captured_at": capture["captured_at"],
                     "created_at": datetime.now(UTC).isoformat(),
                     "adjustments": Adjustments().model_dump(),
                 }

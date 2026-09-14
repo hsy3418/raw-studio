@@ -57,7 +57,7 @@ Click inside the graph to add a point, then drag a handle to move it. The graph 
 
 ## Library workspace
 
-Use **Library** for an adjustable thumbnail grid with 48 photographs per page. Saved-edit thumbnails load automatically for originals and stack results. Double-click or select **Open in Develop** to edit; workspace, browsing selection, thumbnail size, page and scroll survive navigation and reload. During stacking, **Hide progress** allows browsing and **Stack progress** restores the controls. See [Library guide](docs/LIBRARY.md). Search, ratings, albums and multi-selection remain separate [planned issues](https://github.com/hsy3418/raw-studio/issues/25).
+Use **Library** for an adjustable thumbnail grid with 48 photographs per page. Saved-edit thumbnails load automatically for originals and stack results. Double-click or select **Open in Develop** to edit; workspace, browsing selection, thumbnail size, page and scroll survive navigation and reload. During stacking, **Hide progress** allows browsing and **Stack progress** restores the controls. See [Library guide](docs/LIBRARY.md). Search filenames across the entire catalog, sort by filename/capture/import date, and combine original/HDR/focus/noise and saved-edit filters. Query settings survive navigation and reload. Ratings, albums and multi-selection remain separate [planned issues](https://github.com/hsy3418/raw-studio/issues/25).
 
 ## Preview navigation
 

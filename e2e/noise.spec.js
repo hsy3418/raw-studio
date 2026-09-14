@@ -128,11 +128,13 @@ print(json.dumps({'shape':list(a.shape),'dtype':str(a.dtype),'finite':bool(np.is
 
 test('real noise cancellation survives reload before library requests and excludes other modes', async ({ page, request }) => {
   test.setTimeout(180_000);
+  page.setDefaultTimeout(8_000);
   const owned = new Set(); let jobId;
   await page.goto('/');
   try {
     const buffers = Array.from({ length: 8 }, (_, i) => noisePng(i, 1536, 1024));
     const originals = await importBurst(page, request, buffers, owned);
+    const catalogCount = (await (await request.get('/api/images')).json()).length;
     const dialog = await choose(page, originals);
     const job = await start(page, dialog); jobId = job.id;
     await expect(page.getByRole('button', { name: 'HDR merge', exact: true })).toBeDisabled();
@@ -141,6 +143,18 @@ test('real noise cancellation survives reload before library requests and exclud
     await page.getByRole('button', { name: 'Library', exact: true }).click();
     await expect(page.getByRole('region', { name: 'Photo library', exact: true })).toBeVisible();
     await expect(page.getByLabel('Thumbnail size', { exact: true })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Open in Develop', exact: true })).toBeDisabled();
+    const photoLibrary = page.getByRole('region', { name: 'Photo library', exact: true });
+    await page.getByRole('searchbox', { name: 'Search filenames', exact: true }).fill(originals[0].filename);
+    await expect(photoLibrary.locator('.library-card')).toHaveCount(1);
+    await page.getByRole('checkbox', { name: 'Originals', exact: true }).check();
+    await page.getByRole('combobox', { name: 'Sort by', exact: true }).selectOption('filename');
+    await page.getByRole('checkbox', { name: 'Edited only', exact: true }).check();
+    await expect(photoLibrary.locator('.library-card')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Clear search and filters', exact: true }).click();
+    // Clearing filters restores the whole catalog, not only this test's burst.
+    await expect(photoLibrary.locator('.library-card')).toHaveCount(Math.min(48, catalogCount));
+    await expect(photoLibrary.getByRole('status')).toContainText(`${catalogCount} of ${catalogCount} photographs`);
     await expect(page.getByRole('button', { name: 'Open in Develop', exact: true })).toBeDisabled();
     await page.getByRole('button', { name: 'Stack progress', exact: true }).click();
     await expect(dialog.getByRole('progressbar', { name: 'Noise stack progress' })).toBeVisible();
