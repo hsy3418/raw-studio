@@ -1,0 +1,86 @@
+{
+  "baseURL": "http://127.0.0.1:8000",
+  "sourceCommit": "85e2a21",
+  "fixtures": "Two synthetic PNGs; no RAW quality or target-Mac assessment",
+  "steps": [
+    {
+      "name": "01-empty-develop",
+      "text": "\u25c9\nRAW\nSTUDIO\nLOCAL / 01\nLibrary\nDevelop\nImport\nHDR merge\nFocus stack\nNoise stack\nExport\nDEVELOP /\nUntitled workspace\nNo image selected\n\u21b6 Undo\n\u21b7 Redo\nReset edits\nBefore B\n\nA LITTLE SPACE TO CREATE\n\nYour photographs, your workspace.\n\nStart with a RAW file or a favorite photograph.\nEvery adjustment stays on this computer.\n\nChoose photographs \u2197\nor drop them anywhere on the canvas\nCanon CR2 \u00b7 DNG \u00b7 other RAW formats \u00b7 JPEG \u00b7 PNG\nUp to 64 MiB per file\nREADY WHEN YOU ARE\nNon-destructive editing\nLibrary 0\nHide filmstrip\n\u21bb\nLOCAL COPIES\nDelete selected\nDevelop\nNON-DESTRUCTIVE\nHistogram\nR\nG\nB\nShadows \u2014\nHighlights \u2014\n\nClipped preview pixels \u00b7 display sRGB\n\nLight\nExposure\nEV\nContrast\nColor\nTemperature\nTint\nSaturation\n\nRelative warmth & tint \u00b7 not Kelvin white balance\n\nLevels\nBlack point\nWhite point\nGamma\nMaster tone curve\nRGB\nShadows\nHighlights\n#\nInput\nOutput\n01\n\u00b7\n02\n\u00b7\nAdd point\n\nInput \u2192 output, 0\u20131. Linear segments between points.\nMaster curve only; no individual color channels.\n\nLocal processing. Original files untouched.\n8-bit sRGB export \u00b7 No cloud",
+      "layout": {
+        "width": 1440,
+        "scrollWidth": 1440,
+        "headerHeight": 56
+      }
+    },
+    {
+      "name": "02-empty-library",
+      "text": "\u25c9\nRAW\nSTUDIO\nLOCAL / 01\nLibrary\nDevelop\nImport\nHDR merge\nFocus stack\nNoise stack\nExport\nLibrary\n0 photographs\nThumbnail size\nSmall\nMedium\nLarge\nOpen in Develop\nSearch filenames\nSort by\nImport date\nCapture date\nFilename\nSort direction\nDescending\nAscending\nType filters\nOriginals\nHDR\nFocus\nNoise\nEdited only\n\nSelected types match any; none selected shows all. Search and Edited only narrow these results. Only saved edits count.\n\nClear search and filters\n\nNo photographs yet. Import photographs to start your library.\n\nPrevious page\nPage 1 of 1 \u00b7 0 of 0 photographs\nNext page\nLocal processing. Original files untouched.\n8-bit sRGB export \u00b7 No cloud",
+      "layout": {
+        "width": 1440,
+        "scrollWidth": 1440,
+        "headerHeight": 56
+      }
+    },
+    {
+      "name": "03-develop",
+      "text": "\u25c9\nRAW\nSTUDIO\nLOCAL / 01\nLibrary\nDevelop\nImport\nHDR merge\nFocus stack\nNoise stack\nExport\nDEVELOP /\nsynthetic-outing-A.png\nSaved locally\n\u21b6 Undo\n\u21b7 Redo\nReset edits\nBefore B\n\u2212\nFit\n+\nFit\nPreview zoom\nEDITED\nIMAGE \u00b7 1,200 \u00d7 800 px\n1200 \u00d7 800 preview\nLibrary 2\nHide filmstrip\n\u21bb\nLOCAL COPIES\nDelete selected\nIMG\nSelect to preview\nsynthetic-outing-B.png\nsynthetic-outing-A.png\nDevelop\nNON-DESTRUCTIVE\nHistogram\nR\nG\nB\nShadows 0.0%\nHighlights 0.0%\n\nClipped preview pixels \u00b7 display sRGB\n\nLight\nExposure\nEV\nContrast\nColor\nTemperature\nTint\nSaturation\n\nRelative warmth & tint \u00b7 not Kelvin white balance\n\nLevels\nBlack point\nWhite point\nGamma\nMaster tone curve\nRGB\nShadows\nHighlights\n#\nInput\nOutput\n01\n\u00b7\n02\n\u00b7\nAdd point\n\nInput \u2192 output, 0\u20131. Linear segments between points.\nMaster curve only; no individual color channels.\n\nLocal processing. Original files untouched.\n8-bit sRGB export \u00b7 No cloud",
+      "layout": {
+        "width": 1440,
+        "scrollWidth": 1440,
+        "headerHeight": 56,
+        "preview": {
+          "x": 172.75,
+          "y": 139.75,
+          "width": 778.5,
+          "height": 519,
+          "top": 139.75,
+          "right": 951.25,
+          "bottom": 658.75,
+          "left": 172.75
+        }
+      }
+    },
+    {
+      "name": "04-export-mismatch",
+      "text": "\u25c9\nRAW\nSTUDIO\nLOCAL / 01\nLibrary\nDevelop\nImport\nHDR merge\nFocus stack\nNoise stack\nExport\nLibrary\n2 photographs\nThumbnail size\nSmall\nMedium\nLarge\nOpen in Develop\nSearch filenames\nSort by\nImport date\nCapture date\nFilename\nSort direction\nDescending\nAscending\nType filters\nOriginals\nHDR\nFocus\nNoise\nEdited only\n\nSelected types match any; none selected shows all. Search and Edited only narrow these results. Only saved edits count.\n\nClear search and filters\nIMAGE\nsynthetic-outing-B.png\nIMAGE\nsynthetic-outing-A.png\nPrevious page\nPage 1 of 1 \u00b7 2 of 2 photographs\nNext page\nExport photograph\n\u00d7\n\nA full-resolution copy of synthetic-outing-A.png, with your current edits.\n\n1,200 \u00d7 800 px\n8-bit sRGB\nFile format\nJPEG \u2014 smaller file\nPNG \u2014 lossless\nJPEG quality\n\nEmbedded sRGB profile. Original EXIF and GPS are not included. Your source file stays unchanged.\n\nCancel\nDownload image\nLocal processing. Original files untouched.\n8-bit sRGB export \u00b7 No cloud",
+      "layout": {
+        "width": 1440,
+        "scrollWidth": 1440,
+        "headerHeight": 56
+      }
+    },
+    {
+      "name": "05-mobile-library",
+      "text": "\u25c9\nRAW\nLibrary\nDevelop\nImport\nHDR merge\nFocus stack\nNoise stack\nExport\nLibrary\n2 photographs\nThumbnail size\nSmall\nMedium\nLarge\nOpen in Develop\nSearch filenames\nSort by\nImport date\nCapture date\nFilename\nSort direction\nDescending\nAscending\nType filters\nOriginals\nHDR\nFocus\nNoise\nEdited only\n\nSelected types match any; none selected shows all. Search and Edited only narrow these results. Only saved edits count.\n\nClear search and filters\nIMAGE\nsynthetic-outing-B.png\nIMAGE\nsynthetic-outing-A.png\nPrevious page\nPage 1 of 1 \u00b7 2 of 2 photographs\nNext page\nLocal processing. Original files untouched.\n8-bit sRGB export \u00b7 No cloud",
+      "layout": {
+        "width": 390,
+        "scrollWidth": 390,
+        "headerHeight": 99
+      }
+    },
+    {
+      "name": "06-mobile-develop",
+      "text": "\u25c9\nRAW\nLibrary\nDevelop\nImport\nHDR merge\nFocus stack\nNoise stack\nExport\nsynthetic-outing-A.png\nSaved locally\n\u21b6 Undo\n\u21b7 Redo\nReset edits\nBefore B\n\u2212\nFit\n+\nFit\nPreview zoom\nEDITED\nIMAGE \u00b7 1,200 \u00d7 800 px\n1200 \u00d7 800 preview\nLibrary 2\nHide filmstrip\n\u21bb\nDelete selected\nIMG\nSelect to preview\nsynthetic-outing-B.png\nsynthetic-outing-A.png\nDevelop\nNON-DESTRUCTIVE\nHistogram\nR\nG\nB\nShadows 0.0%\nHighlights 0.0%\n\nClipped preview pixels \u00b7 display sRGB\n\nLight\nExposure\nEV\nContrast\nColor\nTemperature\nTint\nSaturation\n\nRelative warmth & tint \u00b7 not Kelvin white balance\n\nLevels\nBlack point\nWhite point\nGamma\nMaster tone curve\nRGB\nShadows\nHighlights\n#\nInput\nOutput\n01\n\u00b7\n02\n\u00b7\nAdd point\n\nInput \u2192 output, 0\u20131. Linear segments between points.\nMaster curve only; no individual color channels.\n\nLocal processing. Original files untouched.\n8-bit sRGB export \u00b7 No cloud",
+      "layout": {
+        "width": 390,
+        "scrollWidth": 390,
+        "headerHeight": 99,
+        "preview": {
+          "x": 8,
+          "y": 207.703125,
+          "width": 374,
+          "height": 249.328125,
+          "top": 207.703125,
+          "right": 382,
+          "bottom": 457.03125,
+          "left": 8
+        }
+      }
+    }
+  ],
+  "exportMismatch": {
+    "selectedCard": "synthetic-outing-B.png",
+    "exportDialog": "Export photograph\n\u00d7\n\nA full-resolution copy of synthetic-outing-A.png, with your current edits.\n\n1,200 \u00d7 800 px\n8-bit sRGB\nFile format\nJPEG \u2014 smaller file\nPNG \u2014 lossless\nJPEG quality\n\nEmbedded sRGB profile. Original EXIF and GPS are not included. Your source file stays unchanged.\n\nCancel\nDownload image"
+  },
+  "errors": []
+}

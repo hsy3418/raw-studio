@@ -1,10 +1,35 @@
 # RAW Studio
 
-A local-first browser photo editor for Canon EOS 5D Mark III CR2 files. Early development, not a Lightroom replacement.
+A local-first RAW workspace for serious landscape and street photographers: **open a shoot → choose keepers → develop → export**. Start with one outing, not an archive migration.
+
+## Product idea
+
+Raw Studio is for photographers who want serious editing control without a studio-sized workflow. Landscape is the first design focus; street photography shares the same workspace rather than becoming a separate mode. The goal is less cognitive and workflow overhead—not reduced image quality, automatic creative decisions, or simply fewer features.
+
+- **Photo-first:** start with an outing, choose keepers, and return to unfinished work without mandatory catalog organization.
+- **Serious essentials:** framing, trustworthy light/color adjustments, genuine detail inspection and dependable output before more specialist engines.
+- **Contextual tools:** show merging when selecting a suitable sequence; keep ordinary single-frame editing uncluttered.
+- **Local and original-preserving:** browser interface plus a local Python/native service, with edits separate from source files. This is not an installation-free browser-only app.
+
+**Early development, not a Lightroom replacement.** Canon EOS 5D Mark III CR2 is the current validation target. The product direction above includes planned work; only the capabilities under “Current implementation” are implemented. Lower workflow burden, target-Mac performance, independent demand and willingness to pay remain hypotheses to validate.
+
+## Roadmap and priorities
+
+The [specific roadmap](docs/ROADMAP.md) defines ordered work, dependencies and acceptance gates. [GitHub tracker #25](https://github.com/hsy3418/raw-studio/issues/25) mirrors that order; milestones and priority labels—not issue numbers—express priority.
+
+1. **Correctness first:** fix Library Export targeting the last-developed image rather than the visible selection ([#27](https://github.com/hsy3418/raw-studio/issues/27)).
+2. **Finish a keeper:** crop/straighten → true 1:1 inspection → essential RAW white balance/light controls, with a calmer workspace and render-correctness contract; follow with lens correction and single-frame detail tools.
+3. **Finish a shoot:** multi-selection → keeper/reject → linked comparison → selective edit reuse → batch export. Outing/album organization is optional, not an import prerequisite.
+4. **Specialist value:** gradients/manual masks, targeted color and B&W, perspective, source/result grouping and real HDR/focus/noise quality validation.
+5. **Reliable delivery:** evidence-led Mac startup/distribution, recovery/support readiness and an independent pilot before a paid-release decision.
+
+Real landscape/street task testing and Mac measurements run **alongside** the keeper work, not at the end. Astrophotography remains in scope but deferred; AI masks, GPU work, WASM portability and tethering are not scheduled next.
+
+See the [current UI review](docs/UI-REVIEW.md) for reproduced behavior, proposed UI changes and their issues. The roadmap update itself does not implement those changes.
 
 **This repository is private.** Imported photos remain on the computer running the app. GitHub stores only source code and the sample photos you deliberately upload to `test-data/cr2/`. No cloud image processing, AI service, account, or telemetry is needed.
 
-## First milestone
+## Current implementation
 
 Implemented and tested: native LibRaw decoding through rawpy, image import/list, RGB + luminance histogram, exposure/contrast/relative warmth/tint/saturation, black/white levels, gamma and a master tone curve, before/after, edit persistence, undo/redo, full-resolution JPEG/PNG export, and a browser interface. Your real `1P5A4470.CR2` passed import/preview/export tests and a Chromium editing workflow. See [verification](docs/VERIFICATION.md) for exact checks and remaining limits.
 
