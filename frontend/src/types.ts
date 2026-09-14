@@ -19,7 +19,7 @@ export interface Adjustments {
 export type Scalar = Exclude<keyof Adjustments, 'curve' | 'tone_mapping'>;
 export interface ImageRecord {
   id: string; filename: string; width: number; height: number; is_raw: boolean;
-  created_at: string; adjustments: Adjustments;
+  created_at: string; captured_at?: string | null; adjustments: Adjustments;
   kind?: 'original' | 'hdr' | 'focus' | 'noise'; exposure_ev?: number | null;
   hdr?: { warnings?: string[]; [key: string]: unknown };
   focus?: { warnings?: string[]; [key: string]: unknown };

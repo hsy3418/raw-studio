@@ -33,7 +33,8 @@
 - Persistent browsing selection/page/size/scroll, keyboard opening/navigation and narrow-viewport support.
 - Browsing remains available during stacking; progress can be hidden/reopened and unsafe mutations stay guarded.
 - Synthetic 2,000-image catalog benchmark verifies bounded grid/thumbnail traffic. The catalog API still loads all metadata; Mac performance is unverified. See [Library guide](LIBRARY.md).
-- Next: [search/sort/filter #2](https://github.com/hsy3418/raw-studio/issues/2), then [multi-selection/stack launch #3](https://github.com/hsy3418/raw-studio/issues/3). Full prioritized backlog: [feature tracker #25](https://github.com/hsy3418/raw-studio/issues/25).
+- Search/sort/filter (#2) implemented: full-catalog literal filename search, capture/import/filename sorting, combined kind and saved-edit filters, accurate counts and durable query state. Capture EXIF is persisted for new imports; legacy/missing dates fall back to import time. No server-side catalog pagination or metadata backfill.
+- Next: [multi-selection/stack launch #3](https://github.com/hsy3418/raw-studio/issues/3). Full prioritized backlog: [feature tracker #25](https://github.com/hsy3418/raw-studio/issues/25).
 
 ## 0.5 — Astrophotography
 - Star detection/alignment and outlier rejection distinct from ordinary scene registration.

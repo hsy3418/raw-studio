@@ -1,4 +1,4 @@
-# Verification — Library workspace, editor and stacking
+# Verification — Library search/filter, editor and stacking
 
 Executed on Linux ARM64 with Python 3.12.3, rawpy 0.27.1 / LibRaw 0.22.1, Node 26.8.2, and Chromium. This is functional verification, not a claim of Lightroom-equivalent rendering or Mac compatibility.
 
@@ -6,24 +6,33 @@ Executed on Linux ARM64 with Python 3.12.3, rawpy 0.27.1 / LibRaw 0.22.1, Node 2
 
 ```text
 uv run pytest -q
-245 passed, 2 warnings in 45.77s
+323 passed, 2 warnings in 45.02s
 
 uv run --frozen ruff check backend
 All checks passed!
 
 npm --prefix frontend test -- --run
-11 test files passed; 183 tests passed
+14 test files passed; 225 tests passed
 
 npm --prefix frontend run build
 TypeScript compilation and Vite production build passed
 
 cd e2e && CI=1 npm test
-21 passed (1.9m)
+25 passed (2.1m)
 ```
 
 The final browser run started a fresh local service automatically and served the production build, not the Vite development server. It tested real HTTP APIs and Chromium; no fetch mocks were used in the browser suite. Frontend unit/component tests use explicit fetch mocks.
 
 GitHub Actions runs backend tests, frontend tests/build, and Chromium integration tests on pushes and pull requests. Consult the repository Actions tab for the current remote run status; the above results are local execution results.
+
+## Library search, sorting and filter checks
+
+- Backend tests verify strict EXIF date parsing, Original/Digitized precedence, valid/malformed timezone offsets, missing/invalid dates, persisted timestamps from generated EXIF-bearing JPEG imports and unchanged original bytes. Legacy listing stays nonblocking and does not re-decode images.
+- Pure query/state and component tests cover literal case-insensitive search; stable bidirectional sorting; date fallback; combined type OR plus edited-only AND; kind-specific defaults; full-catalog filtering before pagination; counts/empty/reset; bounded persisted state; filtered page clamping; hidden selection safety; pending/failed saves; and saved-edit membership updates.
+- Production Chromium finds an older image beyond the first 48, verifies EXIF capture order and import fallback using generated JPEGs, filename/import order, combined type/edited filters, navigation/reload state, keyboard use and 390px layout. Derived-kind catalog metadata is seeded only in isolated test storage: this is query validation, not evidence of stack quality.
+- The live synthetic noise-job test exercises filename search, type/edited filters and sorting while processing, clears filters back to the full catalog (which can include retained test copies), then reopens progress, reloads and cancels. It verifies no stack-source changes.
+- The full browser suite also reruns the owner's real Canon CR2 import, editing, saved-state and full-resolution JPEG download. Mac/Safari and other camera modes remain unverified.
+- Integration debugging corrected test locators: a wrapping label around a native select includes option text for exact `getByLabel`, whereas the combobox accessible name is `Sort by`. Tests use role/name locators and short action timeouts rather than waiting for the full stacking timeout. No production behavior was changed for that test mismatch.
 
 ## Library workspace checks and synthetic catalog measurements
 
@@ -42,9 +51,9 @@ uv run --frozen python backend/tests/benchmark_library.py --all-thumbnails
 
 Parent-observed Linux ARM64/Python 3.12.3 measurement with 2,000 synthetic 640×400 linear-preview records, eight concurrent HTTP requests and two thumbnail workers: catalog first 250.017ms, median 224.348ms; cold 48-thumbnail page with the heavy lock held 855.012ms; warm page 49.211ms. Exactly 48 cache entries existed after the first page. These are in-process ASGI timings, not network/RAW/Mac measurements.
 
-The production-browser fixture adds 2,000 synthetic 96×64 PNG catalog clones to the isolated browser-test directory, then cleans up only those IDs. The final observed run rendered exactly 48 grid image elements and issued exactly 48 thumbnail requests for 48 unique image IDs on the first page; navigation to the first loaded thumbnail took 724ms. This is an observation, not a timing pass threshold or Mac performance promise. Run `cd e2e && CI=1 npm test -- library-workspace.spec.js` after the production build. The filesystem-seeded benchmark is skipped when targeting an external server; ordinary HTTP-import tests still run.
+The production-browser fixture adds 2,000 synthetic 96×64 PNG catalog clones to the isolated browser-test directory, then cleans up only those IDs. The final observed run rendered exactly 48 grid image elements and issued exactly 48 thumbnail requests for 48 unique image IDs on the first page; navigation to the first loaded thumbnail took 824ms. This is an observation, not a timing pass threshold or Mac performance promise. Run `cd e2e && CI=1 npm test -- library-workspace.spec.js` after the production build. The filesystem-seeded benchmark is skipped when targeting an external server; ordinary HTTP-import tests still run.
 
-The metadata API still returns the entire catalog, and the Develop filmstrip retains all metadata cards. Only the dedicated Library grid/thumbnail workload is page-bounded. Thumbnails show saved reduced-resolution previews, not true 100% original detail. Search/filter preservation is not claimed before the separate search/filter feature exists.
+The metadata API still returns the entire catalog, and the Develop filmstrip retains all metadata cards. Only the dedicated Library grid/thumbnail workload is page-bounded. Thumbnails show saved reduced-resolution previews, not true 100% original detail. Search and filters run over the full metadata catalog before the 48-card page slice; query state persists with the workspace.
 
 ## Real camera fixture
 

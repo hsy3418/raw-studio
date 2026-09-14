@@ -15,7 +15,9 @@ Adjustments (all defaults; unknown fields rejected):
 - gamma: float 0.2..3, default 1
 - curve: array of 2..16 {x:float 0..1,y:float 0..1}, default [{x:0,y:0},{x:1,y:1}]; strictly increasing x with endpoints x=0 and x=1. Piecewise-linear master curve in display-referred sRGB. No per-channel curve yet. All numbers finite.
 
-ImageRecord: {id:UUID string,filename:string,width:int,height:int,is_raw:bool,created_at:ISO8601 string,adjustments:Adjustments}. Width/height reflect decoded orientation. Stored filenames are generated IDs; original names are metadata only.
+ImageRecord: {id:UUID string,filename:string,width:int,height:int,is_raw:bool,created_at:ISO8601 string,captured_at?:ISO8601 string|null,adjustments:Adjustments}. Width/height reflect decoded orientation. Stored filenames are generated IDs; original names are metadata only.
+
+`captured_at` is optional capture EXIF persisted on new imports: DateTimeOriginal, or DateTimeDigitized only when Original is absent. Invalid/missing values become null. Valid matching OffsetTime metadata is retained; otherwise the camera wall-clock timestamp has no fabricated timezone. Legacy and derived records may omit it. The frontend uses import/creation time as fallback for capture-date sorting and treats offsetless timestamps as browser-local time. Listing performs no RAW re-decode or metadata backfill. See [Library query contract](LIBRARY-QUERY-CONTRACT.md).
 
 ## API
 - GET /api/health -> {status:'ok',raw_supported:bool,version:'0.1.0'}

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { queryCatalog } from './library-query';
 import { Editor } from './editor';
 import { Library, PAGE_SIZE } from './Library';
 import { readLibraryView, saveLibraryView, type LibraryView } from './library-state';
@@ -32,16 +33,17 @@ export default function App() {
   const fileInput = useRef<HTMLInputElement>(null);
   const busy = state.noiseBusy || state.focusBusy || state.hdrBusy || state.switching || !!state.importing || state.deleting || state.exporting;
   const selected = state.images.find((image) => image.id === state.selectedId);
+  const results = useMemo(() => queryCatalog(state.images, view), [state.images, view.query, view.sort, view.direction, view.kinds, view.editedOnly]);
   useEffect(() => { saveLibraryView({ ...view, developId: state.selectedId ?? view.developId }); }, [view, state.selectedId]);
   useEffect(() => {
     if (state.loading) return;
     setView(current => {
-      const page = Math.min(current.page, Math.max(0, Math.ceil(state.images.length / PAGE_SIZE) - 1));
+      const page = Math.min(current.page, Math.max(0, Math.ceil(results.length / PAGE_SIZE) - 1));
       const browseId = state.images.some(image => image.id === current.browseId) ? current.browseId : null;
       if (page === current.page && browseId === current.browseId) return current;
       return { ...current, page, browseId, scroll: page === current.page ? current.scroll : 0 };
     });
-  }, [state.loading, state.images]);
+  }, [state.loading, state.images, results.length]);
   useEffect(() => {
     void editor.load();
     const leaving = (event: BeforeUnloadEvent) => {
@@ -108,7 +110,7 @@ export default function App() {
         <button className="primary" disabled={!selected || busy} onClick={() => setModal('export')}>Export</button>
       </div>
     </header>
-    {workspace === 'library' ? <Library images={state.images} view={view} onViewChange={updateView} selectedId={browseId} onSelect={setBrowseId} onOpen={id => void openInDevelop(id)} busy={busy || state.loading} /> : <div className="workspace">
+    {workspace === 'library' ? <Library images={results} totalCount={state.images.length} view={view} onViewChange={updateView} selectedId={browseId} onSelect={setBrowseId} onOpen={id => void openInDevelop(id)} busy={busy || state.loading} /> : <div className="workspace">
       <main className="main-pane">
         <div className="image-toolbar"><div className="file-heading"><span className="eyebrow">DEVELOP <span aria-hidden="true">/</span></span><strong title={selected?.filename}>{selected?.filename ?? 'Untitled workspace'}</strong></div><div className="save-indicator"><span data-testid="save-status" role="status" aria-live="polite">{state.saveStatus}</span>{state.saveStatus === 'Save failed' && <button onClick={() => { editor.dismissError(); void editor.flush(); }}>Retry save</button>}</div></div>
         <div className="edit-toolbar"><div className="history-actions">
