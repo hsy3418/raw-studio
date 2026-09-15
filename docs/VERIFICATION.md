@@ -1,14 +1,14 @@
-# Verification — Library search/filter, editor and stacking
+# Verification — Export safety, Library, editor and stacking
 
 Executed on Linux ARM64 with Python 3.12.3, rawpy 0.27.1 / LibRaw 0.22.1, Node 26.8.2, and Chromium. This is functional verification, not a claim of Lightroom-equivalent rendering or Mac compatibility.
 
 ## Actual results
 
 ```text
-uv run pytest -q
-323 passed, 2 warnings in 45.02s
+.venv/bin/python -m pytest backend/tests -q
+323 passed, 2 warnings in 46.68s
 
-uv run --frozen ruff check backend
+.venv/bin/ruff check backend
 All checks passed!
 
 npm --prefix frontend test -- --run
@@ -18,12 +18,21 @@ npm --prefix frontend run build
 TypeScript compilation and Vite production build passed
 
 cd e2e && CI=1 npm test
-25 passed (2.1m)
+28 passed (2.3m)
 ```
 
-The final browser run started a fresh local service automatically and served the production build, not the Vite development server. It tested real HTTP APIs and Chromium; no fetch mocks were used in the browser suite. Frontend unit/component tests use explicit fetch mocks.
+The final browser run started a fresh local service automatically and served the production build, not the Vite development server. It tested real HTTP APIs and Chromium. The export failure test injects a failed save and delays a real export response; the empty-catalog test explicitly mocks an empty metadata response. Successful imports, rendering and downloaded-image checks use the real backend. Frontend unit/component tests use explicit fetch mocks.
 
 GitHub Actions runs backend tests, frontend tests/build, and Chromium integration tests on pushes and pull requests. Consult the repository Actions tab for the current remote run status; the above results are local execution results.
+
+## Export-target safety (#27)
+
+- A new production-browser regression failed with the original enabled Export action in Library, then passed after the workspace guard. Temporarily removing just the guard reproduced the same failure; restoring it returned the suite to green.
+- Two deliberately distinct synthetic PNGs verify Develop A → browse B does not replace A or its current edits. Export stays disabled in Library after reload and when B is filtered out; explicitly opening B exports its filename, 64×96 dimensions and expected RGB pixels.
+- Failure injection verifies export still renders the current in-memory adjustment snapshot after a failed autosave, not stale persisted settings. Save status remains failed until an explicit retry succeeds; download completion does not imply saved edits.
+- A delayed real export response verifies Cancel/close/Escape and native background interaction cannot change the target mid-export. Empty-catalog checks cover both workspaces with a clearly labeled metadata mock. No batch export, schema migration or backend behavior change.
+- Final local results: 323 backend tests, 225 frontend tests and 28 browser tests passed, including the real Canon CR2 flow and isolated large-catalog checks. Existing Python deprecation/Node localStorage warnings remain; no new test failure. Mac/Safari verification remains outstanding.
+- An initial external-server suite used the wrong fixture storage path and failed two original-file checks. Setting `RAW_STUDIO_TEST_DATA_DIR` to the actual server storage fixed that configuration mismatch; final verification used the suite-managed fresh server and isolated storage with no skipped tests.
 
 ## Library search, sorting and filter checks
 

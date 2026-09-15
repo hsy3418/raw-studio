@@ -53,6 +53,7 @@ export function Library({ images, totalCount, selectedId, onSelect, onOpen, busy
       <label>Thumbnail size <select aria-label="Thumbnail size" value={size} onChange={event => setSize(event.target.value as LibraryView['size'])}><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option></select></label>
       <button disabled={!images.some(image => image.id === selectedId) || busy} onClick={() => selectedId && onOpen(selectedId)}>Open in Develop</button>
     </div>
+    <p className="library-query-hint" id="library-export-help">To export, open a photograph in Develop.</p>
     <div className="library-query-controls">
       <label className="library-search">Search filenames <input type="search" maxLength={MAX_QUERY_LENGTH} value={view.query} onChange={event => changeQuery({ query: event.target.value.slice(0, MAX_QUERY_LENGTH) })} /></label>
       <label>Sort by <select value={view.sort} onChange={event => changeQuery({ sort: event.target.value as LibraryView['sort'] })}><option value="import">Import date</option><option value="capture">Capture date</option><option value="filename">Filename</option></select></label>

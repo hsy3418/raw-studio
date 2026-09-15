@@ -107,7 +107,7 @@ export default function App() {
         <button disabled={busy || state.loading} onClick={() => setModal('hdr')}>HDR merge</button>
         <button disabled={busy || state.loading} onClick={() => setModal('focus')}>Focus stack</button>
         <button disabled={busy || state.loading} onClick={() => setModal('noise')}>Noise stack</button>
-        <button className="primary" disabled={!selected || busy} onClick={() => setModal('export')}>Export</button>
+        <button className="primary" disabled={workspace !== 'develop' || !selected || busy} aria-describedby={workspace === 'library' ? 'library-export-help' : undefined} onClick={() => setModal('export')}>Export</button>
       </div>
     </header>
     {workspace === 'library' ? <Library images={results} totalCount={state.images.length} view={view} onViewChange={updateView} selectedId={browseId} onSelect={setBrowseId} onOpen={id => void openInDevelop(id)} busy={busy || state.loading} /> : <div className="workspace">

@@ -17,7 +17,7 @@ Raw Studio is for photographers who want serious editing control without a studi
 
 The [specific roadmap](docs/ROADMAP.md) defines ordered work, dependencies and acceptance gates. [GitHub tracker #25](https://github.com/hsy3418/raw-studio/issues/25) mirrors that order; milestones and priority labels—not issue numbers—express priority.
 
-1. **Correctness first:** fix Library Export targeting the last-developed image rather than the visible selection ([#27](https://github.com/hsy3418/raw-studio/issues/27)).
+1. **Correctness fix delivered:** single-photo Export is restricted to Develop, preventing Library selection from exporting the last-developed image ([#27](https://github.com/hsy3418/raw-studio/issues/27)).
 2. **Finish a keeper:** crop/straighten → true 1:1 inspection → essential RAW white balance/light controls, with a calmer workspace and render-correctness contract; follow with lens correction and single-frame detail tools.
 3. **Finish a shoot:** multi-selection → keeper/reject → linked comparison → selective edit reuse → batch export. Outing/album organization is optional, not an import prerequisite.
 4. **Specialist value:** gradients/manual masks, targeted color and B&W, perspective, source/result grouping and real HDR/focus/noise quality validation.
