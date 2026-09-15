@@ -1,0 +1,113 @@
+"""Non-destructive framing in upright decoded-source coordinates."""
+
+import math
+
+import numpy as np
+
+
+def crop_edges(width, height, crop):
+    """Integer safe-canvas edges shared by output sizing and sampling."""
+    left = min(width - 1, max(0, math.floor(crop.x * width + 1e-9)))
+    top = min(height - 1, max(0, math.floor(crop.y * height + 1e-9)))
+    right = min(width, max(left + 1, math.ceil((crop.x + crop.width) * width - 1e-9)))
+    bottom = min(height, max(top + 1, math.ceil((crop.y + crop.height) * height - 1e-9)))
+    return left, top, right, bottom
+
+
+def safe_size(width, height, angle):
+    if angle == 0:
+        return width, height
+    a = math.radians(abs(angle))
+    c, s = math.cos(a), math.sin(a)
+    scale = min(width / (width * c + height * s), height / (width * s + height * c))
+    return max(1, math.floor(width * scale)), max(1, math.floor(height * scale))
+
+
+def _bilinear(source, x, y):
+    """Sample one bounded tile, extending outermost pixel footprints at edges."""
+    height, width = source.shape[:2]
+    x = np.clip(x, 0, width - 1)
+    y = np.clip(y, 0, height - 1)
+    x0, y0 = x.astype(np.intp), y.astype(np.intp)
+    x1, y1 = np.minimum(x0 + 1, width - 1), np.minimum(y0 + 1, height - 1)
+    wx, wy = (x - x0)[..., None], (y - y0)[..., None]
+    upper = source[y0, x0] * (1 - wx) + source[y0, x1] * wx
+    lower = source[y1, x0] * (1 - wx) + source[y1, x1] * wx
+    return (upper * (1 - wy) + lower * wy).astype(np.float32)
+
+
+class FrameRenderer:
+    """Yield bounded linear RGB tiles without copying the rotated source."""
+
+    def __init__(self, linear, frame, *, full_size=None):
+        if linear.ndim != 3 or linear.shape[2] != 3 or min(linear.shape[:2]) < 1:
+            raise ValueError("Frame source must be a nonempty RGB array")
+        if full_size is not None and (
+            len(full_size) != 2 or any(type(value) is not int or value < 1 for value in full_size)
+        ):
+            raise ValueError("Canonical dimensions must be two positive integers")
+        source = np.rot90(linear, -(frame.rotation // 90))
+        if frame.flip_horizontal:
+            source = source[:, ::-1]
+        if frame.flip_vertical:
+            source = source[::-1]
+        self.source = source
+        height, width = source.shape[:2]
+        canonical = full_size if full_size is not None else (linear.shape[1], linear.shape[0])
+        self.full_width, self.full_height = canonical[::-1] if frame.rotation % 180 else canonical
+        self.safe_width, self.safe_height = safe_size(
+            self.full_width, self.full_height, frame.straighten
+        )
+        self.left, self.top, right, bottom = crop_edges(
+            self.safe_width, self.safe_height, frame.crop
+        )
+        self.output_width, self.output_height = right - self.left, bottom - self.top
+        # Sample the canonical field of view at source density, never at full
+        # export resolution. Rounding costs at most half a reduced pixel/axis.
+        scale = min(1, width / self.full_width, height / self.full_height)
+        self.width = max(1, round(self.output_width * scale))
+        self.height = max(1, round(self.output_height * scale))
+        self.angle = frame.straighten
+        self.direct = self.angle == 0 and (width, height) == (self.full_width, self.full_height)
+        if self.angle == 0 and (self.left, self.top, right, bottom) == (
+            0,
+            0,
+            self.full_width,
+            self.full_height,
+        ):
+            # Identity and exact turns/flips retain every reduced source pixel.
+            self.width, self.height = width, height
+            self.direct = True
+
+    def tiles(self, tile_size=256):
+        if type(tile_size) is not int or tile_size < 1:
+            raise ValueError("Tile size must be a positive integer")
+        tile_size = min(tile_size, 256)
+        height, width = self.source.shape[:2]
+        c, s = math.cos(math.radians(self.angle)), math.sin(math.radians(self.angle))
+        for top in range(0, self.height, tile_size):
+            for left in range(0, self.width, tile_size):
+                rows = slice(top, min(self.height, top + tile_size))
+                columns = slice(left, min(self.width, left + tile_size))
+                if self.direct:
+                    tile = self.source[
+                        self.top + rows.start : self.top + rows.stop,
+                        self.left + columns.start : self.left + columns.stop,
+                    ]
+                else:
+                    dx = (
+                        (np.arange(columns.start, columns.stop) + 0.5)
+                        * self.output_width
+                        / self.width
+                        + self.left
+                        - self.safe_width / 2
+                    )[None, :]
+                    dy = (
+                        (np.arange(rows.start, rows.stop) + 0.5) * self.output_height / self.height
+                        + self.top
+                        - self.safe_height / 2
+                    )[:, None]
+                    x = (c * dx + s * dy + self.full_width / 2) * width / self.full_width - 0.5
+                    y = (-s * dx + c * dy + self.full_height / 2) * height / self.full_height - 0.5
+                    tile = _bilinear(self.source, x, y)
+                yield rows, columns, tile

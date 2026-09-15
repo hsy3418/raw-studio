@@ -15,6 +15,11 @@ export function hasSavedEdits(image: ImageRecord): boolean {
   return (Object.keys(base) as (keyof Adjustments)[]).some(key => {
     if (key === 'curve') return saved.curve.length !== base.curve.length
       || saved.curve.some((point, index) => point.x !== base.curve[index].x || point.y !== base.curve[index].y);
+    if (key === 'frame') {
+      const a = saved.frame ?? base.frame!; const b = base.frame!;
+      return a.rotation !== b.rotation || a.straighten !== b.straighten || a.flip_horizontal !== b.flip_horizontal || a.flip_vertical !== b.flip_vertical || a.aspect !== b.aspect
+        || (Object.keys(b.crop) as (keyof typeof b.crop)[]).some(edge => a.crop[edge] !== b.crop[edge]);
+    }
     return saved[key] !== base[key];
   });
 }

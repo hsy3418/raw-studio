@@ -33,4 +33,9 @@ def save_record(folder, record):
 
 
 def load_record(folder):
-    return json.loads((folder / "metadata.json").read_text(encoding="utf-8"))
+    from .models import Adjustments
+
+    record = json.loads((folder / "metadata.json").read_text(encoding="utf-8"))
+    # Hydrate legacy edits in memory; reads must not rewrite published metadata.
+    record["adjustments"] = Adjustments(**record["adjustments"]).model_dump()
+    return record

@@ -16,7 +16,13 @@ from .storage import image_lock, load_record, sync_directory
 
 def render_thumbnail(folder, record):
     linear = np.load(folder / "preview.npy", allow_pickle=False)
-    image = Image.fromarray(render(linear, Adjustments(**record["adjustments"])))
+    image = Image.fromarray(
+        render(
+            linear,
+            Adjustments(**record["adjustments"]),
+            full_size=(record["width"], record["height"]),
+        )
+    )
     image.thumbnail((320, 320), Image.Resampling.LANCZOS)
     stream = BytesIO()
     profile = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
@@ -26,7 +32,8 @@ def render_thumbnail(folder, record):
 
 def cache_key(record):
     # Preview pixels are immutable for an image ID; only saved edits change.
-    version = ["thumbnail-v1", record["id"], record["adjustments"]]
+    edits = Adjustments(**record["adjustments"]).model_dump()
+    version = ["thumbnail-v2-frame", record["id"], edits]
     return hashlib.sha256(json.dumps(version, sort_keys=True).encode()).hexdigest().encode()
 
 

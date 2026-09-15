@@ -42,7 +42,17 @@ def test_noise_master_edit_export_reload_and_preserved_originals(tmp_path):
     client = make_client(tmp_path)
     request = bracket(client)
     source = request["image_ids"][0]
-    assert client.put(f"/api/images/{source}/adjustments", json={"exposure": -3}).status_code == 200
+    # Actual worker must ignore visual source framing as well as tonal edits.
+    edits = {
+        "exposure": -3,
+        "frame": {
+            "rotation": 90,
+            "flip_horizontal": True,
+            "straighten": 15,
+            "crop": {"x": 0.2, "y": 0.1, "width": 0.5, "height": 0.6},
+        },
+    }
+    assert client.put(f"/api/images/{source}/adjustments", json=edits).status_code == 200
     before = {
         p: hashlib.sha256(p.read_bytes()).hexdigest()
         for i in request["image_ids"]

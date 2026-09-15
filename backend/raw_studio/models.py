@@ -14,7 +14,38 @@ class CurvePoint(StrictModel):
     y: float = Field(ge=0, le=1)
 
 
+class Crop(StrictModel):
+    x: float = Field(default=0, ge=0, le=1, strict=True)
+    y: float = Field(default=0, ge=0, le=1, strict=True)
+    width: float = Field(default=1, ge=0.001, le=1, strict=True)
+    height: float = Field(default=1, ge=0.001, le=1, strict=True)
+
+    @model_validator(mode="after")
+    def contained(self):
+        # One binary64 epsilon permits ordinary normalized-edge addition only.
+        if self.x + self.width > 1 + 2**-52 or self.y + self.height > 1 + 2**-52:
+            raise ValueError("Crop must stay inside the safe canvas")
+        return self
+
+
+class Frame(StrictModel):
+    rotation: int = Field(default=0, strict=True)
+    flip_horizontal: StrictBool = False
+    flip_vertical: StrictBool = False
+    straighten: float = Field(default=0, ge=-45, le=45, strict=True)
+    crop: Crop = Field(default_factory=Crop)
+    aspect: Literal["free", "original", "1:1", "3:2", "2:3", "4:3", "3:4", "16:9", "9:16"] = "free"
+
+    @field_validator("rotation")
+    @classmethod
+    def quarter_turn(cls, value):
+        if value not in (0, 90, 180, 270):
+            raise ValueError("Rotation must be 0, 90, 180 or 270 clockwise degrees")
+        return value
+
+
 class Adjustments(StrictModel):
+    frame: Frame = Field(default_factory=Frame)
     tone_mapping: Literal["none", "reinhard"] = "none"
     hdr_white_point: float = Field(default=4, ge=1, le=64)
     exposure: float = Field(default=0, ge=-4, le=4)

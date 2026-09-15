@@ -113,9 +113,11 @@ def create_app(data_dir=None):
     @app.post("/api/images/{image_id}/preview")
     def preview(image_id: UUID, adjustments: Adjustments, response: Response):
         with HEAVY_LOCK:
-            linear = np.load(storage / str(image_id) / "preview.npy", allow_pickle=False)
+            folder = storage / str(image_id)
+            record = load_record(folder)
+            linear = np.load(folder / "preview.npy", allow_pickle=False)
             response.headers["Cache-Control"] = "no-store"
-            return preview_payload(linear, adjustments)
+            return preview_payload(linear, adjustments, full_size=(record["width"], record["height"]))
 
     @app.get("/api/images/{image_id}/thumbnail")
     async def thumbnail(image_id: UUID, request: Request):

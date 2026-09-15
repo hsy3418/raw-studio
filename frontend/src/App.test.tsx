@@ -25,6 +25,58 @@ function mockServer(images: ImageRecord[] = []) {
 }
 afterEach(() => vi.useRealTimers());
 
+it('frames numerically in a modal with independent reset, history and canonical export dimensions', async () => {
+  const image = { ...photo(), width: 720, height: 480, adjustments: { ...defaults(), exposure: 1 } };
+  const fetchMock = mockServer([image]); render(<App />);
+  await screen.findByTestId('photo-preview');
+  fireEvent.click(screen.getByRole('button', { name: 'Frame' }));
+  const dialog = within(screen.getByRole('dialog', { name: 'Frame photograph' }));
+  for (const [name, value] of [['left', 25], ['top', 25], ['width', 50], ['height', 50]] as const) {
+    const input = dialog.getByRole('spinbutton', { name: `Crop ${name} (%)` });
+    fireEvent.change(input, { target: { value: String(value) } }); fireEvent.blur(input);
+  }
+  expect(dialog.getByLabelText('Framed dimensions')).toHaveTextContent('360 × 240');
+  fireEvent.click(dialog.getByRole('button', { name: 'Undo' }));
+  expect(dialog.getByRole('spinbutton', { name: 'Crop height (%)' })).toHaveValue(75);
+  fireEvent.click(dialog.getByRole('button', { name: 'Redo' }));
+  expect(dialog.getByRole('spinbutton', { name: 'Crop height (%)' })).toHaveValue(50);
+  fireEvent.click(dialog.getByRole('button', { name: 'Done' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Export' }));
+  expect(within(screen.getByRole('dialog', { name: 'Export photograph' })).getByText('360 × 240 px')).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Frame' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Reset frame' }));
+  expect(screen.getByLabelText('Framed dimensions')).toHaveTextContent('720 × 480');
+  fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+  expect(screen.getByRole('slider', { name: 'Exposure' })).toHaveValue('1');
+  fireEvent.click(screen.getByRole('button', { name: 'Before' }));
+  expect(screen.getByRole('button', { name: 'Frame' })).toBeDisabled();
+  expect(fetchMock.mock.calls.filter(([url]) => url.endsWith('/preview')).length).toBeGreaterThan(1);
+});
+
+it('records an entire pointer gesture as one undo entry in the real editor', async () => {
+  class Pointer extends MouseEvent { pointerId: number; constructor(type: string, init: PointerEventInit = {}) { super(type, init); this.pointerId = init.pointerId ?? 1; } }
+  vi.stubGlobal('PointerEvent', Pointer);
+  mockServer([{ ...photo(), width: 720, height: 480 }]); render(<App />);
+  await screen.findByTestId('photo-preview'); fireEvent.click(screen.getByRole('button', { name: 'Frame' }));
+  const dialog = within(screen.getByRole('dialog', { name: 'Frame photograph' }));
+  await dialog.findByRole('img', { name: 'Uncropped frame preview of a.CR2' });
+  const canvas = dialog.getByRole('group', { name: 'Crop canvas' });
+  canvas.setPointerCapture = vi.fn(); canvas.releasePointerCapture = vi.fn(); canvas.hasPointerCapture = () => true;
+  vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue({ x: 0, y: 0, left: 0, top: 0, right: 720, bottom: 480, width: 720, height: 480, toJSON: () => ({}) });
+  fireEvent.pointerDown(dialog.getByTestId('crop-handle-se'), { pointerId: 1, clientX: 720, clientY: 480, button: 0 });
+  fireEvent.pointerMove(canvas, { pointerId: 1, clientX: 540, clientY: 360 });
+  fireEvent.pointerMove(canvas, { pointerId: 1, clientX: 360, clientY: 240 });
+  expect(dialog.getByRole('button', { name: 'Undo' })).toBeDisabled();
+  fireEvent.pointerUp(canvas, { pointerId: 1, clientX: 360, clientY: 240 });
+  expect(dialog.getByLabelText('Framed dimensions')).toHaveTextContent('360 × 240');
+  fireEvent.click(dialog.getByRole('button', { name: 'Undo' }));
+  expect(dialog.getByLabelText('Framed dimensions')).toHaveTextContent('720 × 480');
+  expect(dialog.getByRole('button', { name: 'Undo' })).toBeDisabled();
+  fireEvent.click(dialog.getByRole('button', { name: 'Redo' }));
+  expect(dialog.getByLabelText('Framed dimensions')).toHaveTextContent('360 × 240');
+});
+
 it('shows an honest empty local workspace and imports a selected file', async () => {
   const fetchMock = mockServer(); const user = userEvent.setup();
   render(<App />);
