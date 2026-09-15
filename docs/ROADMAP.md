@@ -18,9 +18,9 @@ The old engine-first sequence is superseded by this outcome-based order. Impleme
 
 ## Immediate correctness fix
 
-**[#27](https://github.com/hsy3418/raw-studio/issues/27) — Export target safety (P0).** Reproduced on the production build: open A in Develop, select B in Library, click Export; the dialog names A. Restrict the immediate single-photo export path to Develop, where the target is explicit. Do not change the active edit merely on browsing selection. Later Library batch export is [#12](https://github.com/hsy3418/raw-studio/issues/12).
+**[#27](https://github.com/hsy3418/raw-studio/issues/27) — Export target safety (P0, implemented).** Reproduced on the production build: open A in Develop, select B in Library, click Export; the dialog names A. The single-photo Export button is now disabled in Library, with a visible Open in Develop instruction; the target remains explicit in the Develop confirmation. Passive browsing does not change the active edit. Regression tests verify downloaded filename, dimensions and pixels, reload/filter/empty states, failed-save current edits, and in-progress modal locking. Later Library batch export is [#12](https://github.com/hsy3418/raw-studio/issues/12).
 
-Next editing feature remains **[#8](https://github.com/hsy3418/raw-studio/issues/8) crop/straighten**, after this fix and the relevant [#31](https://github.com/hsy3418/raw-studio/issues/31) geometry contract. UI observations and reproduction: [UI review](UI-REVIEW.md).
+Next editing feature remains **[#8](https://github.com/hsy3418/raw-studio/issues/8) crop/straighten**, after the relevant [#31](https://github.com/hsy3418/raw-studio/issues/31) geometry contract. UI observations and reproduction: [UI review](UI-REVIEW.md).
 
 ## M0 — Validate the outing workflow (alongside M1)
 

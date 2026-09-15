@@ -7,6 +7,7 @@ Implemented for [issue #1](https://github.com/hsy3418/raw-studio/issues/1) and [
 - Use **Library** to browse a paginated thumbnail grid. Use **Thumbnail size** to choose Small, Medium or Large.
 - Each page contains at most 48 photographs. Previous/next controls move through the catalog without loading every thumbnail at once.
 - Select a photograph, then **Open in Develop**, or open it with a double-click/Enter. Develop retains the existing filmstrip and nondestructive editing controls.
+- **Export** is available only in Develop and names the active photograph before download. In Library, first use **Open in Develop**; simply selecting a card never changes the active edit or its export target. Library batch export is not implemented.
 - Return to Library to continue browsing. Workspace, browsing selection, page, thumbnail size and scroll position are retained locally, including across reloads when browser storage is available.
 - Thumbnails represent saved edits. An edit still being saved may not yet appear in the grid. Originals and HDR/focus/noise results have distinct badges.
 - A failed thumbnail is shown honestly with a retry action, rather than an unrelated or invented image.

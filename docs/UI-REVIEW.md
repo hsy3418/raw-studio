@@ -16,7 +16,9 @@ One reproduced functional/workflow defect and five product/UI improvement findin
 
 ## F1 — Export can target a different photo from the Library selection
 
-**Severity: High · Functional/UX · [#27](https://github.com/hsy3418/raw-studio/issues/27), immediate fix.**
+**Severity at review: High · Functional/UX · [#27](https://github.com/hsy3418/raw-studio/issues/27), now fixed.**
+
+Resolution: single-photo Export is disabled in Library with a visible Open in Develop instruction. The baseline reproduction/screenshot below is historical, not current behavior. See [verification](VERIFICATION.md#export-target-safety-27) for the regression and downloaded-pixel checks.
 
 Reproduce:
 1. Import `synthetic-outing-A.png` and `synthetic-outing-B.png`.
