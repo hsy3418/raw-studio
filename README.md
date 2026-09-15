@@ -18,7 +18,7 @@ Raw Studio is for photographers who want serious editing control without a studi
 The [specific roadmap](docs/ROADMAP.md) defines ordered work, dependencies and acceptance gates. [GitHub tracker #25](https://github.com/hsy3418/raw-studio/issues/25) mirrors that order; milestones and priority labels—not issue numbers—express priority.
 
 1. **Correctness fix delivered:** single-photo Export is restricted to Develop, preventing Library selection from exporting the last-developed image ([#27](https://github.com/hsy3418/raw-studio/issues/27)).
-2. **Finish a keeper:** crop/straighten → true 1:1 inspection → essential RAW white balance/light controls, with a calmer workspace and render-correctness contract; follow with lens correction and single-frame detail tools.
+2. **Finish a keeper:** [crop/straighten](docs/FRAME.md) is implemented; next is true 1:1 inspection → essential RAW white balance/light controls, with a calmer workspace and render-correctness contract; follow with lens correction and single-frame detail tools.
 3. **Finish a shoot:** multi-selection → keeper/reject → linked comparison → selective edit reuse → batch export. Outing/album organization is optional, not an import prerequisite.
 4. **Specialist value:** gradients/manual masks, targeted color and B&W, perspective, source/result grouping and real HDR/focus/noise quality validation.
 5. **Reliable delivery:** evidence-led Mac startup/distribution, recovery/support readiness and an independent pilot before a paid-release decision.
@@ -30,6 +30,8 @@ See the [current UI review](docs/UI-REVIEW.md) for reproduced behavior, proposed
 **This repository is private.** Imported photos remain on the computer running the app. GitHub stores only source code and the sample photos you deliberately upload to `test-data/cr2/`. No cloud image processing, AI service, account, or telemetry is needed.
 
 ## Current implementation
+
+[Frame tools](docs/FRAME.md) provide nondestructive pointer/numeric crop, aspect guides, straightening, quarter-turn rotation and flips, with undo/reset, persistence and matching preview/thumbnail/export geometry.
 
 Implemented and tested: native LibRaw decoding through rawpy, image import/list, RGB + luminance histogram, exposure/contrast/relative warmth/tint/saturation, black/white levels, gamma and a master tone curve, before/after, edit persistence, undo/redo, full-resolution JPEG/PNG export, and a browser interface. Your real `1P5A4470.CR2` passed import/preview/export tests and a Chromium editing workflow. See [verification](docs/VERIFICATION.md) for exact checks and remaining limits.
 

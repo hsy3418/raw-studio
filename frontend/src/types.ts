@@ -11,12 +11,17 @@ export interface HDRJob {
   progress: number; stage: string; result_id: string | null; error: string | null;
 }
 export interface Point { x: number; y: number }
+export interface Crop { x: number; y: number; width: number; height: number }
+export type Aspect = 'free' | 'original' | '1:1' | '3:2' | '2:3' | '4:3' | '3:4' | '16:9' | '9:16';
+export interface Frame { rotation: 0 | 90 | 180 | 270; flip_horizontal: boolean; flip_vertical: boolean; straighten: number; crop: Crop; aspect: Aspect }
+export const identityFrame = (): Frame => ({ rotation: 0, flip_horizontal: false, flip_vertical: false, straighten: 0, crop: { x: 0, y: 0, width: 1, height: 1 }, aspect: 'free' });
 export interface Adjustments {
+  frame?: Frame;
   exposure: number; contrast: number; temperature: number; tint: number;
   saturation: number; black_point: number; white_point: number; gamma: number;
   curve: Point[]; tone_mapping: 'none' | 'reinhard'; hdr_white_point: number;
 }
-export type Scalar = Exclude<keyof Adjustments, 'curve' | 'tone_mapping'>;
+export type Scalar = Exclude<keyof Adjustments, 'curve' | 'tone_mapping' | 'frame'>;
 export interface ImageRecord {
   id: string; filename: string; width: number; height: number; is_raw: boolean;
   created_at: string; captured_at?: string | null; adjustments: Adjustments;
@@ -27,11 +32,13 @@ export interface ImageRecord {
 }
 export interface Preview {
   image: string; width: number; height: number;
+  output_width?: number; output_height?: number;
   histogram: { red: number[]; green: number[]; blue: number[]; luminance: number[] };
   clipping: { shadows: number; highlights: number };
 }
 export interface Health { status: string; raw_supported: boolean; version: string }
 export const defaults = (kind?: ImageRecord['kind']): Adjustments => ({
+  frame: identityFrame(),
   tone_mapping: kind === 'hdr' ? 'reinhard' : 'none', hdr_white_point: 4,
   exposure: 0, contrast: 0, temperature: 0, tint: 0, saturation: 0,
   black_point: 0, white_point: 1, gamma: 1, curve: [{ x: 0, y: 0 }, { x: 1, y: 1 }],

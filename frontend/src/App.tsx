@@ -14,6 +14,8 @@ import { NoiseProvenance } from './NoiseProvenance';
 import { NumberInput } from './NumberInput';
 import { PhotoViewer } from './PhotoViewer';
 import { defaults } from './types';
+import { FrameDialog } from './FrameDialog';
+import { frameDimensions } from './frame';
 
 export default function App() {
   const [view, setView] = useState(readLibraryView);
@@ -23,7 +25,7 @@ export default function App() {
   const setWorkspace = (workspace: LibraryView['workspace']) => updateView({ workspace });
   const setBrowseId = (browseId: string) => updateView({ browseId });
   const state = useSyncExternalStore(editor.subscribe, editor.getSnapshot);
-  const [modal, setModal] = useState<'export' | 'delete' | 'hdr' | 'focus' | 'noise' | null>(null);
+  const [modal, setModal] = useState<'frame' | 'export' | 'delete' | 'hdr' | 'focus' | 'noise' | null>(null);
   const [trackedStack, setTrackedStack] = useState<'hdr' | 'focus' | 'noise' | null>(null);
   const [format, setFormat] = useState<'jpeg' | 'png'>('jpeg');
   const [quality, setQuality] = useState(95);
@@ -33,6 +35,7 @@ export default function App() {
   const fileInput = useRef<HTMLInputElement>(null);
   const busy = state.noiseBusy || state.focusBusy || state.hdrBusy || state.switching || !!state.importing || state.deleting || state.exporting;
   const selected = state.images.find((image) => image.id === state.selectedId);
+  const output = selected ? frameDimensions(selected.width, selected.height, state.adjustments?.frame) : null;
   const results = useMemo(() => queryCatalog(state.images, view), [state.images, view.query, view.sort, view.direction, view.kinds, view.editedOnly]);
   useEffect(() => { saveLibraryView({ ...view, developId: state.selectedId ?? view.developId }); }, [view, state.selectedId]);
   useEffect(() => {
@@ -117,6 +120,7 @@ export default function App() {
           <button aria-label="Undo" title="Undo (Ctrl / ⌘ Z)" aria-keyshortcuts="Control+Z Meta+Z" disabled={!state.canUndo || busy || state.before} onClick={() => editor.undo()}>↶ <span>Undo</span></button>
           <button aria-label="Redo" title="Redo (Ctrl / ⌘ Shift Z)" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z" disabled={!state.canRedo || busy || state.before} onClick={() => editor.redo()}>↷ <span>Redo</span></button>
           <button disabled={!selected || busy || state.before} onClick={() => editor.reset()}>Reset edits</button>
+          <button disabled={!selected || busy || state.loading || state.before} onClick={() => setModal('frame')}>Frame</button>
         </div><button className="compare-button" aria-pressed={state.before} disabled={!selected || busy} onClick={() => void editor.setBefore(!state.before)}>Before <kbd aria-hidden="true">B</kbd></button></div>
         <section className={`stage ${dragging ? 'dragging' : ''}`} aria-label="Photograph workspace"
           onDragOver={(event) => { event.preventDefault(); if (!busy) setDragging(true); }}
@@ -168,12 +172,13 @@ export default function App() {
     {state.importing && <div role="status" className="toast">{state.importing}</div>}
     {state.error && !modal && <div role="alert" className="error-banner">{state.error}<div className="error-actions"><button disabled={busy || state.loading} onClick={() => void editor.load()}>Reconnect</button><button onClick={() => editor.dismissError()}>Dismiss</button></div></div>}
     {notice && <div className="toast" role="status">{notice}<button aria-label="Dismiss notification" onClick={() => setNotice('')}>×</button></div>}
+    {modal === 'frame' && selected && state.adjustments && <FrameDialog key={selected.id} image={selected} adjustments={state.adjustments} disabled={busy || state.loading || state.before} canUndo={state.canUndo} canRedo={state.canRedo} onChange={frame => editor.change({ frame })} onUndo={() => editor.undo()} onRedo={() => editor.redo()} onClose={() => setModal(null)} />}
     {modal === 'noise' && <NoiseDialog state={state} onStack={request => void editor.startNoise(request)} onCancel={() => void editor.cancelNoise()} onClose={() => setModal(null)} />}
     {modal === 'focus' && <FocusDialog state={state} onStack={request => void editor.startFocus(request)} onCancel={() => void editor.cancelFocus()} onClose={() => setModal(null)} />}
     {modal === 'hdr' && <HDRDialog state={state} onMerge={(request) => void editor.startHDR(request)} onCancel={() => void editor.cancelHDR()} onClose={() => setModal(null)} />}
     {modal === 'export' && selected && <Dialog title="Export photograph" locked={state.exporting} onClose={() => setModal(null)}>
       <p className="dialog-description">A full-resolution copy of <strong>{selected.filename}</strong>, with your current edits.</p>
-      <div className="export-summary"><span>{selected.width.toLocaleString()} × {selected.height.toLocaleString()} px</span><span>8-bit sRGB</span></div>
+      <div className="export-summary"><span>{output!.width.toLocaleString()} × {output!.height.toLocaleString()} px</span><span>8-bit sRGB</span></div>
       <div className="dialog-field"><label htmlFor="export-format">File format</label><select id="export-format" value={format} disabled={state.exporting} onChange={(event) => setFormat(event.target.value as 'jpeg' | 'png')}><option value="jpeg">JPEG — smaller file</option><option value="png">PNG — lossless</option></select></div>
       {format === 'jpeg' && <div className="dialog-field"><span>JPEG quality</span><NumberInput label="JPEG quality" value={quality} min={1} max={100} step={1} disabled={state.exporting} onChange={(value) => setQuality(Math.round(value))} /></div>}
       <p className="panel-note">Embedded sRGB profile. Original EXIF and GPS are not included. Your source file stays unchanged.</p>

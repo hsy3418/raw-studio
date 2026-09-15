@@ -1,4 +1,4 @@
-# Verification — Export safety, Library, editor and stacking
+# Verification — Frame, export safety, Library and stacking
 
 Executed on Linux ARM64 with Python 3.12.3, rawpy 0.27.1 / LibRaw 0.22.1, Node 26.8.2, and Chromium. This is functional verification, not a claim of Lightroom-equivalent rendering or Mac compatibility.
 
@@ -6,24 +6,36 @@ Executed on Linux ARM64 with Python 3.12.3, rawpy 0.27.1 / LibRaw 0.22.1, Node 2
 
 ```text
 .venv/bin/python -m pytest backend/tests -q
-323 passed, 2 warnings in 46.68s
+471 passed, 2 warnings in 52.46s
 
 .venv/bin/ruff check backend
 All checks passed!
 
 npm --prefix frontend test -- --run
-14 test files passed; 225 tests passed
+16 test files passed; 268 tests passed
 
 npm --prefix frontend run build
 TypeScript compilation and Vite production build passed
 
 cd e2e && CI=1 npm test
-28 passed (2.3m)
+33 passed (2.9m)
 ```
 
 The final browser run started a fresh local service automatically and served the production build, not the Vite development server. It tested real HTTP APIs and Chromium. The export failure test injects a failed save and delays a real export response; the empty-catalog test explicitly mocks an empty metadata response. Successful imports, rendering and downloaded-image checks use the real backend. Frontend unit/component tests use explicit fetch mocks.
 
 GitHub Actions runs backend tests, frontend tests/build, and Chromium integration tests on pushes and pull requests. Consult the repository Actions tab for the current remote run status; the above results are local execution results.
+
+## Frame geometry (#8; geometry portion of #31)
+
+- Baseline was captured before implementation: 323 backend, 225 frontend and 28 browser tests passed. The new production-browser test then failed on the missing Frame button before any feature code was built. Backend/frontend implementations also used targeted RED→GREEN tests.
+- Backend tests cover identity/legacy hydration, strict invalid/nonfinite fields, all quarter-turn/flip combinations, all eight EXIF orientations, landscape/portrait crops, clockwise straightening, conservative safe borders, integer edge dimensions, numerical landmarks and original/master hash preservation after save/restart/export.
+- One shared renderer maps the full-resolution canonical geometry onto both full and reduced linear sources. Sampling intermediates are bounded to at most 256×256 pixels; no full-resolution linear resampling canvas is allocated for preview. Identity and exact full-source quarter-turn/flip paths avoid interpolation. Thumbnail cache version changes invalidate pre-Frame renderings.
+- Frontend tests cover nested defaults and saved-edit filters, ratio/numeric bounds, local pointer drafts, one-step history, canceled/lost capture, keyboard focus and stale/failed uncropped preview requests. Real production Chromium checks mouse resize/move at 1440px and 390px, numeric equivalents, reset/undo/reload, actual downloaded rectangular pixels, rotation/flip, square aspect and straightening dimensions. The narrow run is not a Safari/touch-device claim.
+- The supplied Canon `1P5A4470.CR2` was opened in Frame, cropped, saved and reloaded, then exported to PNG at the declared full-resolution crop dimensions. Preview authoritative dimensions and saved thumbnail aspect agreed; the source bytes were unchanged. This proves this camera-file workflow, not all Canon modes or RAW color/highlight quality.
+- Numerical source coordinates are shared, but JPEG/downsample sampling is not bit-identical to full-resolution PNG. Reduced dimensions round by at most half a reduced pixel per axis (with a one-pixel minimum); geometry fixture comparisons declare sampling/codec tolerances. Straightening uses a conservative same-aspect inscribed canvas rather than maximum-area cropping. Pixels are treated as square.
+- Independent review found two aspect/minimum edge cases: extreme source ratios and valid API-supplied rectangles that do not match their aspect hints. Regression tests now cover all corners, numeric edits, unavailable presets and strict-minimum floating-point rounding. Infeasible locks are disabled/fall back explicitly; infeasible anchored edits preserve valid geometry.
+- An actual noise-stacking job with a rotated/flipped/straightened/cropped source record still produced the original-sized expected master; source files and saved source edits stayed byte-identical. This supplements separate unframed-master download tests.
+- Wider #31 color calibration, edited high-bit-depth/profile feasibility, recovery and target-Mac gates remain open. No lens/perspective/local-mask implementation is implied. Old binaries cannot read newly serialized Frame settings; back up local state before downgrading.
 
 ## Export-target safety (#27)
 
@@ -31,7 +43,7 @@ GitHub Actions runs backend tests, frontend tests/build, and Chromium integratio
 - Two deliberately distinct synthetic PNGs verify Develop A → browse B does not replace A or its current edits. Export stays disabled in Library after reload and when B is filtered out; explicitly opening B exports its filename, 64×96 dimensions and expected RGB pixels.
 - Failure injection verifies export still renders the current in-memory adjustment snapshot after a failed autosave, not stale persisted settings. Save status remains failed until an explicit retry succeeds; download completion does not imply saved edits.
 - A delayed real export response verifies Cancel/close/Escape and native background interaction cannot change the target mid-export. Empty-catalog checks cover both workspaces with a clearly labeled metadata mock. No batch export, schema migration or backend behavior change.
-- Final local results: 323 backend tests, 225 frontend tests and 28 browser tests passed, including the real Canon CR2 flow and isolated large-catalog checks. Existing Python deprecation/Node localStorage warnings remain; no new test failure. Mac/Safari verification remains outstanding.
+- At the export-target fix, local results were 323 backend tests, 225 frontend tests and 28 browser tests passed, including the real Canon CR2 flow and isolated large-catalog checks. Existing Python deprecation/Node localStorage warnings remain; no new test failure. Mac/Safari verification remains outstanding.
 - An initial external-server suite used the wrong fixture storage path and failed two original-file checks. Setting `RAW_STUDIO_TEST_DATA_DIR` to the actual server storage fixed that configuration mismatch; final verification used the suite-managed fresh server and isolated storage with no skipped tests.
 
 ## Library search, sorting and filter checks
@@ -143,6 +155,6 @@ The real-browser CR2 test expects the named sample and skips when it is absent. 
 - CPU processing, a process-local memory lock, and a single server worker. Large images still need substantial RAM.
 - Preview histogram is display-referred, not a raw sensor histogram.
 - Temperature/tint are relative RGB adjustments, not calibrated Kelvin white balance.
-- Display-ready JPEG/PNG exports are 8-bit sRGB; HDR, focus and noise also provide unedited float32 linear-sRGB TIFF masters. No crop or individual RGB curves.
+- Display-ready JPEG/PNG exports are 8-bit sRGB; HDR, focus and noise also provide unedited float32 linear-sRGB TIFF masters. Frame geometry is supported; individual RGB curves remain planned.
 - HDR, focus and noise-reduction stacking are implemented with the limits above. Astrophotography stacking remains a roadmap item.
 - Two pytest warnings are upstream Starlette/HTTPX/AnyIO test-client deprecations.

@@ -6,6 +6,8 @@ import rawpy
 from fastapi import HTTPException
 from PIL import Image, ImageCms, ImageOps
 
+from .frame import FrameRenderer
+
 MAX_PIXELS = 50_000_000
 
 
@@ -69,11 +71,11 @@ def decode(path, is_raw=False, camera_wb=None, *, hdr=False):
         raise HTTPException(400, f"Cannot decode {kind}; file is damaged or unsupported") from exc
 
 
-def render(linear, adjustments):
-    # Tile arithmetic to avoid multiple full-resolution float64 intermediates.
-    output = np.empty(linear.shape, dtype=np.uint8)
-    for start in range(0, linear.shape[0], 128):
-        output[start : start + 128] = _render_tile(linear[start : start + 128], adjustments)
+def render(linear, adjustments, *, full_size=None):
+    framed = FrameRenderer(linear, adjustments.frame, full_size=full_size)
+    output = np.empty((framed.height, framed.width, 3), dtype=np.uint8)
+    for rows, columns, tile in framed.tiles():
+        output[rows, columns] = _render_tile(tile, adjustments)
     return output
 
 
@@ -110,9 +112,11 @@ def export_image(linear, request):
     return stream.getvalue()
 
 
-def preview_payload(linear, adjustments):
+def preview_payload(linear, adjustments, *, full_size=None):
     stream = BytesIO()
-    Image.fromarray(render(linear, adjustments)).save(stream, "JPEG", quality=95, subsampling=0)
+    Image.fromarray(render(linear, adjustments, full_size=full_size)).save(
+        stream, "JPEG", quality=95, subsampling=0
+    )
     encoded = stream.getvalue()
     # JPEG is lossy: measure the actual displayed, decoded JPEG, not its input.
     pixels = np.asarray(Image.open(BytesIO(encoded)))
@@ -122,7 +126,13 @@ def preview_payload(linear, adjustments):
     }
     luminance = np.rint(pixels @ np.array([0.2126, 0.7152, 0.0722])).astype(np.uint8)
     histogram["luminance"] = np.bincount(luminance.ravel(), minlength=256).tolist()
+    geometry = FrameRenderer(linear, adjustments.frame, full_size=full_size)
     return {
+        **(
+            {"output_width": geometry.output_width, "output_height": geometry.output_height}
+            if full_size is not None
+            else {}
+        ),
         "image": "data:image/jpeg;base64," + base64.b64encode(encoded).decode(),
         "width": pixels.shape[1],
         "height": pixels.shape[0],

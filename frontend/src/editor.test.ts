@@ -23,6 +23,23 @@ describe('editor lifecycle', () => {
   let editor: Editor;
   beforeEach(() => { vi.useFakeTimers(); });
   afterEach(() => { editor?.dispose(); vi.useRealTimers(); });
+  it('hydrates legacy frames, persists geometry before switching and leaves Before unframed', async () => {
+    const legacy = record('a'); delete legacy.adjustments.frame;
+    const fetchMock = server([legacy, record('b')]); editor = new Editor(); await editor.load();
+    expect(editor.getSnapshot().adjustments?.frame).toEqual(defaults().frame);
+    const frame = { ...defaults().frame!, rotation: 90 as const, crop: { x: .25, y: .25, width: .5, height: .5 } };
+    editor.change({ frame });
+    await editor.setBefore(true);
+    const before = fetchMock.mock.calls.filter(([url]) => url.endsWith('/preview')).at(-1)!;
+    expect(JSON.parse(before[1]!.body as string).frame).toEqual(defaults().frame);
+    expect(editor.getSnapshot().adjustments?.frame).toEqual(frame);
+    await editor.setBefore(false); await editor.select('b');
+    const saves = fetchMock.mock.calls.filter(([, init]) => init?.method === 'PUT');
+    expect(JSON.parse(saves[0][1]!.body as string).frame).toEqual(frame);
+    await editor.select('a'); expect(editor.getSnapshot().adjustments?.frame).toEqual(frame);
+    editor.reset(); expect(editor.getSnapshot().adjustments?.frame).toEqual(defaults().frame);
+    editor.undo(); expect(editor.getSnapshot().adjustments?.frame).toEqual(frame);
+  });
   it('hydrates legacy fields and uses kind-specific defaults for HDR Before and reset', async () => {
     const legacy = record('legacy');
     delete (legacy.adjustments as Partial<typeof legacy.adjustments>).tone_mapping;
