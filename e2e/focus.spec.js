@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openMerge } from './ui.js';
 import fs from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -34,12 +35,12 @@ async function importBracket(page, request, buffers, owned) {
     const rows = (await (await request.get('/api/images')).json()).filter(r => names.includes(r.filename));
     rows.forEach(r => owned.add(r.id)); return rows.length;
   }, { timeout: 60_000 }).toBe(buffers.length);
-  await expect(page.getByRole('button', { name: 'Focus stack', exact: true })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Merge', exact: true })).toBeEnabled();
   const rows = await (await request.get('/api/images')).json();
   return names.map(name => rows.find(r => r.filename === name));
 }
 async function choose(page, originals, align = false) {
-  await page.getByRole('button', { name: 'Focus stack', exact: true }).click();
+  await openMerge(page, 'Focus stack');
   const dialog = page.getByRole('dialog', { name: 'Focus stack', exact: true });
   for (const row of originals) await dialog.getByRole('checkbox', { name: row.filename, exact: true }).check();
   await dialog.getByLabel('Reference frame', { exact: true }).selectOption(originals[0].id);
@@ -135,7 +136,7 @@ test('real focus cancellation remains available after reload before any library 
     const originals = await importBracket(page, request, buffers, owned);
     const dialog = await choose(page, originals);
     const job = await start(page, dialog); jobId = job.id;
-    await expect(page.getByRole('button', { name: 'HDR merge', exact: true })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Merge', exact: true })).toBeDisabled();
     // Assert the actual startup request order; no routes or API responses are mocked.
     const requests = [];
     page.on('request', req => { if (/\/api\/(focus\/jobs|images)/.test(req.url())) requests.push(req.url()); });
@@ -169,6 +170,6 @@ test('real focus alignment failure is honest and restores the visible library', 
     await dialog.getByRole('button', { name: 'Close', exact: true }).click();
     await expect(page.getByTestId('image-list')).toBeVisible();
     await expect(page.getByTestId('photo-preview')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'HDR merge', exact: true })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Merge', exact: true })).toBeEnabled();
   } finally { await clean(request, owned, jobId); }
 });

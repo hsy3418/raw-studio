@@ -25,11 +25,14 @@ function LibraryCard({ image, selected, onSelect, onOpen, onKeyDown }: {
     {failed && <button className="thumbnail-retry" aria-label={`Retry thumbnail for ${image.filename}`} onClick={() => { setAttempt(value => value + 1); setFailed(false); }}>Retry thumbnail</button>}
   </div>;
 }
-export function Library({ images, totalCount, selectedId, onSelect, onOpen, busy, view, onViewChange }: {
+export function Library({ images, totalCount, selectedId, onSelect, onOpen, busy, view, onViewChange, onImport, onDropFiles }: {
+  onImport?: () => void; onDropFiles?: (files: FileList) => void;
   view: LibraryView; onViewChange: (patch: Partial<LibraryView>) => void;
   totalCount: number; images: ImageRecord[]; selectedId: string | null; onSelect: (id: string) => void; onOpen: (id: string) => void; busy: boolean;
 }) {
   const { page, size } = view;
+  const [dragging, setDragging] = useState(false);
+  useEffect(() => { if (busy) setDragging(false); }, [busy]);
   const grid = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => { if (grid.current) grid.current.scrollTop = view.scroll; }, [page, size, images.length, view.scroll, view.query]);
   const changeQuery = (patch: Partial<LibraryView>) => onViewChange({ ...patch, page: 0, scroll: 0 });
@@ -48,7 +51,11 @@ export function Library({ images, totalCount, selectedId, onSelect, onOpen, busy
     const target = Math.max(0, Math.min(next, visible.length - 1));
     onSelect(visible[target].id); cards[target]?.focus();
   }
-  return <section className="photo-library" aria-label="Photo library">
+  return <section className={`photo-library ${dragging ? 'dragging' : ''}`} aria-label="Photo library"
+    onDragOver={event => { event.preventDefault(); if (!busy) setDragging(true); }}
+    onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false); }}
+    onDrop={event => { event.preventDefault(); setDragging(false); if (!busy && event.dataTransfer.files.length) onDropFiles?.(event.dataTransfer.files); }}>
+    {dragging && <div className="drop-overlay">Drop photographs to import</div>}
     <div className="library-toolbar"><h2>Library <span>{totalCount} photographs</span></h2>
       <label>Thumbnail size <select aria-label="Thumbnail size" value={size} onChange={event => setSize(event.target.value as LibraryView['size'])}><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option></select></label>
       <button disabled={!images.some(image => image.id === selectedId) || busy} onClick={() => selectedId && onOpen(selectedId)}>Open in Develop</button>
@@ -66,7 +73,7 @@ export function Library({ images, totalCount, selectedId, onSelect, onOpen, busy
       {view.sort === 'capture' && <p className="library-query-hint">Missing capture dates use import date. Unknown camera timezone uses local time and cannot establish cross-timezone chronology.</p>}
       <button onClick={() => changeQuery({ query: '', kinds: [], editedOnly: false })}>Clear search and filters</button>
     </div>
-    {totalCount === 0 && !busy && <p className="library-empty">No photographs yet. Import photographs to start your library.</p>}
+    {totalCount === 0 && !busy && <div className="library-empty"><p>No photographs yet. The local service keeps working copies; your original files stay untouched.</p><button className="primary" disabled={!onImport} onClick={onImport}>Open photos</button><p>Or drop photographs into this library.</p></div>}
     {totalCount > 0 && images.length === 0 && <p className="library-empty">No photographs match your search and filters.</p>}
     <div ref={grid} className="library-grid" data-size={size} onScroll={event => onViewChange({ scroll: event.currentTarget.scrollTop })}>{visible.map((image, index) => <LibraryCard key={image.id} image={image} selected={image.id === selectedId} onSelect={() => onSelect(image.id)} onOpen={() => onOpen(image.id)} onKeyDown={event => keyboard(event, index)} />)}</div>
     <div className="library-pagination"><button disabled={page === 0} onClick={() => setPage(page - 1)}>Previous page</button><span role="status" aria-live="polite">Page {page + 1} of {pages} · {images.length} of {totalCount} photographs</span><button disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}>Next page</button></div>

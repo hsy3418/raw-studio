@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openGroup } from './ui.js';
 import { deflateSync } from 'node:zlib';
 
 // Synthetic RGB gradient: exercises real import/render/save, not RAW decoding.
@@ -30,6 +31,7 @@ async function importImage(page) {
   const uploaded = await response;
   expect(uploaded.status()).toBe(201);
   await expect(page.getByTestId('photo-preview')).toBeVisible();
+  await openGroup(page, 'Curves');
   await expect(page.getByRole('button', { name: 'Add point', exact: true })).toBeEnabled();
   return uploaded.json();
 }
@@ -113,6 +115,7 @@ test('mouse adds and drags tone points, saves changed preview and restores after
     await page.getByRole('button', { name: 'Redo', exact: true }).click();
     await expect.poll(async () => (await savedCurve(request, record.id))[1].y).toBeCloseTo(0.85, 2);
     await page.reload();
+    await openGroup(page, 'Curves');
     await expect(graph(page).locator('circle')).toHaveCount(3);
     await expect.poll(async () => Number(await page.getByLabel('Point 2 output', { exact: true }).inputValue())).toBeCloseTo(0.85, 2);
     expect(errors).toEqual([]);

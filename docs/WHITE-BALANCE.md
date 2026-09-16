@@ -2,7 +2,7 @@
 
 ## Neutral-patch picker
 
-In Develop, choose **Pick white balance**. The dialog displays a fresh framed base preview, without your creative color/light adjustments. Click a patch you know should be neutral gray, or set **Sample X (%)** / **Sample Y (%)** and choose **Sample neutral patch**. A successful sample updates red and blue correction gains together as one undo step. Green remains the reference channel.
+In Develop, open **Color**, then choose **Pick white balance**. The dialog displays a fresh framed base preview, without your creative color/light adjustments. Click a patch you know should be neutral gray, or set **Sample X (%)** / **Sample Y (%)** and choose **Sample neutral patch**. A successful sample updates red and blue correction gains together as one undo step. Green remains the reference channel.
 
 The service samples a small neighborhood from the actual linear decoded original or stack master—not the displayed JPEG. Crop, rotation, flips and straightening use the same output-coordinate mapping as export. Repeating the same pick replaces the correction rather than accumulating it.
 
@@ -16,7 +16,7 @@ Cancel closes the dialog without applying pending results. Original/master image
 
 This is a correction to **camera-decoded linear sRGB**, not calibrated Kelvin, raw camera-channel multiplication or a new camera profile. Reset does not undo creative Temperature/Tint, exposure, framing or other controls. Use Undo to reverse the last change, or Reset edits to reset all adjustments. Before shows the existing kind-specific default rendering.
 
-Temperature and Tint remain separate relative creative controls. They are not a Kelvin readout. The histogram describes the rendered display-sRGB preview, not untouched sensor values.
+Warmth (stored as `temperature`) and Tint remain separate relative creative controls. They are not a Kelvin readout. The histogram describes the rendered display-sRGB preview, not untouched sensor values.
 
 ## Highlights and shadows
 

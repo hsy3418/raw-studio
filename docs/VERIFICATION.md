@@ -1,4 +1,4 @@
-# Verification — White balance, tones, inspection, Frame and Library
+# Verification — Photo-first workspace, white balance, inspection and Library
 
 Executed on Linux ARM64 with Python 3.12.3, rawpy 0.27.1 / LibRaw 0.22.1, Node 26.8.2, and Chromium. This is functional verification, not a claim of Lightroom-equivalent rendering or Mac compatibility.
 
@@ -6,24 +6,35 @@ Executed on Linux ARM64 with Python 3.12.3, rawpy 0.27.1 / LibRaw 0.22.1, Node 2
 
 ```text
 .venv/bin/python -m pytest backend/tests -q
-636 passed, 2 warnings in 98.27s
+636 passed, 2 warnings in 97.84s
 
 .venv/bin/ruff check backend
 All checks passed!
 
 npm --prefix frontend test -- --run
-22 test files passed; 329 tests passed
+25 test files passed; 347 tests passed
 
 npm --prefix frontend run build
 TypeScript compilation and Vite production build passed
 
 cd e2e && CI=1 npm test
-49 passed (3.5m)
+56 passed (3.6m)
 ```
 
 The final browser run started a fresh local service automatically and served the production build, not the Vite development server. It tested real HTTP APIs and Chromium. The export failure test injects a failed save and delays a real export response; the empty-catalog test explicitly mocks an empty metadata response. Successful imports, rendering and downloaded-image checks use the real backend. Frontend unit/component tests use explicit fetch mocks.
 
 GitHub Actions runs backend tests, frontend tests/build, and Chromium integration tests on pushes and pull requests. Consult the repository Actions tab for the current remote run status; the above results are local execution results.
+
+## Photo-first workspace (#28)
+
+- The merged main tree was verified identical to the previously tested WB/inspection tree before implementation. Initial browser checks failed on missing Open photos and native disclosures; new component tests covered Merge and 24-card filmstrip behavior.
+- Complete suites pass: 636 backend, 347 frontend and 56 production-browser cases; build/Ruff/diff checks pass. Seven new browser scenarios cover onboarding/import/drop, disclosure/edit retention, keyboard Merge navigation/activation/focus return, cached filmstrip bounds and delayed-autosave focus identity. A follow-up focused run also verified Space/Enter and Tab/Shift+Tab menu behavior.
+- The original laptop fitted-photo test caught unnecessary single-page pagination reducing photo height to about 373px. Hiding unused paging controls restored its >400px default-visible-filmstrip criterion without weakening the test. Selected-page refresh and no-document-scroll regressions supplement stable ID keys.
+- Synthetic 1200×800 photo observations: 757.5×505 CSS pixels at 1440×900 and 374×249.328125 at 390×844, unchanged after expanding controls, center unobscured and no horizontal document overflow. CSS-visible enabled controls were 23 with default disclosure and 41 expanded (includes controls below the viewport in scrollable panels). No target-Mac speed claim.
+- Large Library benchmark starts directly in persisted Library; otherwise the intentionally loaded Develop filmstrip would contaminate its thumbnail-traffic measurement. The final 2,000-clone Library run retained 48 DOM images and 48 raw/unique thumbnail requests. The new 30-import Develop test bounds initial cards and raw/unique requests at 24.
+- Two backend runner attempts stalled while the filesystem was nearly full of abandoned pytest scratch. The focused affected noise test passed; only inactive owned scratch directories were removed, and the unchanged full backend then passed. Imported user photos and app-managed libraries were not deleted.
+
+See [workspace guide](WORKSPACE.md) and [contract](WORKSPACE-CONTRACT.md). Backend/rendering behavior and persisted edits are unchanged; #3 filtered outing sequence, lens/detail tools and target-Mac validation remain separate work.
 
 ## White balance and tonal essentials (#10)
 
@@ -101,7 +112,7 @@ Parent-observed Linux ARM64/Python 3.12.3 measurement with 2,000 synthetic 640×
 
 The production-browser fixture adds 2,000 synthetic 96×64 PNG catalog clones to the isolated browser-test directory, then cleans up only those IDs. The final observed run rendered exactly 48 grid image elements and issued exactly 48 thumbnail requests for 48 unique image IDs on the first page; navigation to the first loaded thumbnail took 824ms. This is an observation, not a timing pass threshold or Mac performance promise. Run `cd e2e && CI=1 npm test -- library-workspace.spec.js` after the production build. The filesystem-seeded benchmark is skipped when targeting an external server; ordinary HTTP-import tests still run.
 
-The metadata API still returns the entire catalog, and the Develop filmstrip retains all metadata cards. Only the dedicated Library grid/thumbnail workload is page-bounded. Thumbnails show saved reduced-resolution previews, not true 100% original detail. Search and filters run over the full metadata catalog before the 48-card page slice; query state persists with the workspace.
+The metadata API still returns the entire catalog. The dedicated Library grid is bounded to 48 cards and, after #28, the Develop filmstrip to 24 cached-thumbnail cards per page; this does not establish constant-memory metadata loading. Thumbnails show saved reduced-resolution previews, not true 100% original detail. Search and filters run over the full metadata catalog before the 48-card page slice; query state persists with the workspace.
 
 ## Real camera fixture
 

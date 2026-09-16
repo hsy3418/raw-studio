@@ -18,7 +18,7 @@ Raw Studio is for photographers who want serious editing control without a studi
 The [specific roadmap](docs/ROADMAP.md) defines ordered work, dependencies and acceptance gates. [GitHub tracker #25](https://github.com/hsy3418/raw-studio/issues/25) mirrors that order; milestones and priority labels—not issue numbers—express priority.
 
 1. **Correctness fix delivered:** single-photo Export is restricted to Develop, preventing Library selection from exporting the last-developed image ([#27](https://github.com/hsy3418/raw-studio/issues/27)).
-2. **Finish a keeper:** [crop/straighten](docs/FRAME.md) and [full-resolution inspection](docs/INSPECTION.md) are implemented; [neutral-patch white balance and highlights/shadows](docs/WHITE-BALANCE.md) are implemented; next is a calmer workspace with the render-correctness contract; follow with lens correction and single-frame detail tools.
+2. **Finish a keeper:** [crop/straighten](docs/FRAME.md) and [full-resolution inspection](docs/INSPECTION.md) are implemented; [neutral-patch white balance and highlights/shadows](docs/WHITE-BALANCE.md) are implemented; the [photo-first workspace](docs/WORKSPACE.md) is implemented. Next are lens correction and single-frame detail tools, with the wider render-correctness contract still open.
 3. **Finish a shoot:** multi-selection → keeper/reject → linked comparison → selective edit reuse → batch export. Outing/album organization is optional, not an import prerequisite.
 4. **Specialist value:** gradients/manual masks, targeted color and B&W, perspective, source/result grouping and real HDR/focus/noise quality validation.
 5. **Reliable delivery:** evidence-led Mac startup/distribution, recovery/support readiness and an independent pilot before a paid-release decision.
@@ -86,13 +86,17 @@ Use **Pick white balance** in Develop to choose a known neutral patch, or enter 
 
 Click inside the graph to add a point, then drag a handle to move it. The graph follows the gesture; the photograph updates and the edit saves when you release the pointer. Each drag is one undo step. Numeric inputs remain available for precise or keyboard editing. Endpoints stay anchored at input 0 and 1; interior points cannot cross their neighbors.
 
+## Photo-first controls
+
+Empty workspaces foreground **Open photos** with a local-copy explanation; Library also accepts file drops. In Develop, **Light** is open initially, while **Color**, **Levels** and **Curves** open only when needed. Color contains WB controls and the relative **Warmth** slider (the stored `temperature` setting is unchanged). **Merge** contains the existing HDR/focus/noise workflows and supports keyboard navigation. No unimplemented local-mask or lens controls are shown. See [workspace guide](docs/WORKSPACE.md).
+
 ## Library workspace
 
 Use **Library** for an adjustable thumbnail grid with 48 photographs per page. Saved-edit thumbnails load automatically for originals and stack results. Double-click or select **Open in Develop** to edit; workspace, browsing selection, thumbnail size, page and scroll survive navigation and reload. During stacking, **Hide progress** allows browsing and **Stack progress** restores the controls. See [Library guide](docs/LIBRARY.md). Search filenames across the entire catalog, sort by filename/capture/import date, and combine original/HDR/focus/noise and saved-edit filters. Query settings survive navigation and reload. Ratings, albums and multi-selection remain separate [planned issues](https://github.com/hsy3418/raw-studio/issues/25).
 
 ## Preview navigation
 
-The filmstrip opens by default and lists all imported images. Imports reopen it if hidden. Select a card to return to that photo, or use **Delete selected** to remove only its app-managed copy after confirmation. Use **Hide filmstrip** for more preview space.
+The filmstrip opens by default, with automatically loaded saved-edit thumbnails and up to 24 imported images per page. Larger libraries have Previous/Next photos; keyboard arrows and Home/End select across pages. Imports reopen it if hidden. Select a card to return to that photo, or use **Delete selected** to remove only its app-managed copy after confirmation. Use **Hide filmstrip** for more preview space.
 
 Use **+ / −** to magnify the preview and drag the magnified photograph to pan. **Fit** recenters it and fits the entire image. Magnification is relative to Fit and uses the existing reduced-resolution preview—not full-resolution 1:1 inspection. Zooming does not change saved edits or export dimensions. Selecting another photo resets the view to Fit.
 

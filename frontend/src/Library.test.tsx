@@ -166,7 +166,8 @@ it.each([
     return original(url, init);
   });
   const user = userEvent.setup(); render(<App />); await screen.findByTestId('photo-preview');
-  await user.click(screen.getByRole('button', { name: label }));
+  await user.click(screen.getByRole('button', { name: 'Merge' }));
+  await user.click(screen.getByRole('menuitem', { name: label }));
   const dialog = within(screen.getByRole('dialog'));
   await user.click(dialog.getByLabelText('photo-0.CR2')); await user.click(dialog.getByLabelText('photo-1.CR2'));
   await user.click(dialog.getByRole('button', { name: start }));

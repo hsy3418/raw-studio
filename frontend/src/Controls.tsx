@@ -1,4 +1,5 @@
 import { NumberInput } from './NumberInput';
+import './Controls.css';
 import { defaults, type Adjustments, type Scalar, type ImageRecord } from './types';
 
 const groups: { title: string; note?: string; controls: { key: Scalar; label: string; min: number; max: number; step: number; unit?: string }[] }[] = [
@@ -9,7 +10,7 @@ const groups: { title: string; note?: string; controls: { key: Scalar; label: st
     { key: 'shadows', label: 'Shadows', min: -100, max: 100, step: 1 },
   ] },
   { title: 'Color', note: 'Relative warmth & tint · not Kelvin white balance', controls: [
-    { key: 'temperature', label: 'Temperature', min: -100, max: 100, step: 1 },
+    { key: 'temperature', label: 'Warmth', min: -100, max: 100, step: 1 },
     { key: 'tint', label: 'Tint', min: -100, max: 100, step: 1 },
     { key: 'saturation', label: 'Saturation', min: -100, max: 100, step: 1 },
   ] },
@@ -28,19 +29,19 @@ export function Controls({ adjustments, disabled, onChange, kind, onPickWhiteBal
       <div className="control-label"><span>HDR white point</span><NumberInput label="HDR white point" value={values.hdr_white_point} min={1} max={64} step={0.1} disabled={values.tone_mapping === 'none'} onChange={(value) => onChange({ hdr_white_point: value })} /></div>
       <p className="panel-note">Exposure is applied before tone mapping. White point controls highlight compression; the radiance master stays unchanged.</p>
     </section>}
-    <section className="control-section">
-      <h3>White balance</h3>
-      <div className="white-balance-actions"><button disabled={!onPickWhiteBalance} onClick={onPickWhiteBalance}>Pick white balance</button><button onClick={() => onChange({ white_balance_red: 1, white_balance_blue: 1 })}>Reset white balance</button></div>
-      <output className="white-balance-correction" aria-label="White balance correction">Red {values.white_balance_red.toFixed(3)} · Green 1.000 · Blue {values.white_balance_blue.toFixed(3)}</output>
-      <p className="panel-note">Decoded-linear-sRGB correction, not calibrated Kelvin. Reset restores the as-decoded base (camera/as-shot white balance for RAW where available; decoder fallback otherwise), without changing creative Temperature/Tint or other edits.</p>
-    </section>
-    {groups.map((group) => <section className="control-section" key={group.title}>
-      <h3>{group.title}</h3>
+    {groups.map((group) => <details className="control-section control-disclosure" key={group.title} open={group.title === 'Light'}>
+      <summary>{group.title}</summary>
+      {group.title === 'Color' && <div className="color-white-balance">
+        <h3>White balance</h3>
+        <div className="white-balance-actions"><button disabled={!onPickWhiteBalance} onClick={onPickWhiteBalance}>Pick white balance</button><button onClick={() => onChange({ white_balance_red: 1, white_balance_blue: 1 })}>Reset white balance</button></div>
+        <output className="white-balance-correction" aria-label="White balance correction">Red {values.white_balance_red.toFixed(3)} · Green 1.000 · Blue {values.white_balance_blue.toFixed(3)}</output>
+        <p className="panel-note">Decoded-linear-sRGB correction, not calibrated Kelvin. Reset restores the as-decoded base (camera/as-shot white balance for RAW where available; decoder fallback otherwise), without changing creative Warmth/Tint or other edits.</p>
+      </div>}
       {group.controls.map(({ key, label, min, max, step, unit }) => <div className={`slider-control control-${key}`} key={key}>
         <div className="control-label"><label htmlFor={`slider-${key}`}>{label}</label><div className="numeric-value"><NumberInput label={`${label} value`} value={values[key]} min={min} max={max} step={step} onChange={(value) => onChange({ [key]: value })} />{unit && <span>{unit}</span>}</div></div>
         <input id={`slider-${key}`} type="range" min={min} max={max} step={step} value={values[key]} onChange={(event) => onChange({ [key]: Number(event.target.value) })} />
       </div>)}
       {group.note && <p className="panel-note">{group.note}</p>}
-    </section>)}
+    </details>)}
   </fieldset>;
 }

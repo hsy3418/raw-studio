@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openGroup } from './ui.js';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -21,6 +22,7 @@ async function saved(request, id) {
   return (await (await request.get('/api/images')).json()).find(image => image.id === id).adjustments;
 }
 async function openPicker(page) {
+  await openGroup(page, 'Color');
   const button = page.getByRole('button', { name: 'Pick white balance', exact: true });
   await expect(button).toBeVisible({ timeout: 2000 });
   await button.click();
@@ -62,12 +64,13 @@ for (const width of [1440, 390]) {
       await expect.poll(async () => (await saved(request, image.id)).white_balance_red).toBe(balanced.white_balance_red);
       await page.getByRole('slider', { name: 'Highlights', exact: true }).fill('-40');
       await page.getByRole('slider', { name: 'Shadows', exact: true }).fill('30');
-      await page.getByRole('slider', { name: 'Temperature', exact: true }).fill('15');
+      await page.getByRole('slider', { name: 'Warmth', exact: true }).fill('15');
       await expect.poll(async () => (await saved(request, image.id)).temperature).toBe(15);
       await page.reload();
       await expect(page.getByRole('slider', { name: 'Highlights', exact: true })).toHaveValue('-40');
       await expect(page.getByRole('slider', { name: 'Shadows', exact: true })).toHaveValue('30');
       expect((await saved(request, image.id)).white_balance_red).toBe(balanced.white_balance_red);
+      await openGroup(page, 'Color');
       await page.getByRole('button', { name: 'Reset white balance', exact: true }).click();
       await expect.poll(async () => (await saved(request, image.id)).white_balance_red).toBe(1);
       const reset = await saved(request, image.id);

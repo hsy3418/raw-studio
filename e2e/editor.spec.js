@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openGroup } from './ui.js';
 import { deflateSync } from 'node:zlib';
 import fs from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -79,6 +80,7 @@ test('real browser imports, edits, saves across reload, and downloads', async ({
     const preview = page.getByTestId('photo-preview');
     await expect(preview).toBeVisible();
     await expect(page.getByTestId('histogram')).toBeVisible();
+    await openGroup(page, 'Curves');
     await expect(page.getByTestId('curve-editor')).toBeVisible();
     await expect.poll(() => preview.evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
     const oldSource = await preview.getAttribute('src');
@@ -123,6 +125,7 @@ test('real Canon CR2 in Chromium: import, curve edit, save, full-size JPEG downl
     await expect(preview).toBeVisible();
     await expect.poll(() => preview.evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
     const before = await preview.getAttribute('src');
+    await openGroup(page, 'Curves');
     await page.getByRole('button', { name: 'Add point', exact: true }).click();
     await page.getByRole('spinbutton', { name: 'Point 2 output', exact: true }).fill('0.65');
     await page.getByRole('spinbutton', { name: 'Point 2 output', exact: true }).press('Enter');

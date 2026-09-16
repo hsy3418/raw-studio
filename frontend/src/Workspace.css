@@ -1,0 +1,16 @@
+@layer components {
+  .photo-library { position: relative; }
+  .library-empty > button { margin-block: 16px 8px; }
+  .adjustment-disclosure { border-bottom: 1px solid var(--line); }
+  .adjustment-disclosure > summary { padding: 15px 22px; cursor: pointer; color: var(--text); font-weight: 550; }
+  .adjustment-disclosure > summary::marker { color: var(--accent); }
+  .adjustment-disclosure > .control-section { border-bottom: 0; }
+}
+@layer responsive {
+  .workspace.empty { grid-template-columns: minmax(0, 1fr); }
+  @media (max-width: 760px) {
+    .header-actions .merge-launcher { flex: 1 1 auto; }
+    .header-actions .merge-launcher > button { width: 100%; }
+    .adjustment-disclosure > summary { padding: 16px 20px; min-height: 44px; }
+  }
+}

@@ -60,7 +60,7 @@ it.each(['hdr', 'focus', 'noise'])('keeps query controls usable during a resumed
 
 it('distinguishes an empty catalog from filtered results and offers the existing import action', async () => {
   server([]); render(<App />);
-  expect(await screen.findByText('No photographs yet. Import photographs to start your library.')).toBeVisible();
+  expect(await screen.findByText(/No photographs yet.*working copies/)).toBeVisible();
   expect(screen.queryByText('No photographs match your search and filters.')).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Import' })).toBeEnabled();
   expect(within(library()).getByRole('status')).toHaveTextContent('Page 1 of 1 · 0 of 0 photographs');
