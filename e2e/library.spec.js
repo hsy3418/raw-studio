@@ -101,8 +101,9 @@ test('many synthetic imports stay in a bounded scrollable filmstrip with honest 
     await expect(list.getByRole('button')).toHaveCount(baseline.length + files.length);
     await expect(page.getByRole('button', { name: 'Import', exact: true })).toBeEnabled();
     await expect(page.getByTestId('photo-preview')).toHaveAttribute('alt', `Edited preview of ${files[0].name}`);
-    // Existing saved records may already have a cached preview from startup.
-    await expect(list.getByRole('button', { name: /synthetic-library-batch-/ }).getByText('Select to preview')).toHaveCount(files.length - 1);
+    // Every mounted card uses saved-edit thumbnails, including unvisited photographs.
+    await expect.poll(() => list.locator('img').evaluateAll(images => images.filter(img => img.complete && img.naturalWidth > 0).length)).toBe(baseline.length + files.length);
+    await expect(list.getByText('Select to preview')).toHaveCount(0);
     for (const viewport of [{ width: 1440, height: 800 }, { width: 390, height: 844 }]) {
       await page.setViewportSize(viewport);
       const size = await list.evaluate(element => ({ height: element.clientHeight, width: element.clientWidth, scrollWidth: element.scrollWidth }));

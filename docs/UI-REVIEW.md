@@ -1,5 +1,7 @@
 # UI review: photo-first landscape/street workflow
 
+**Historical review:** the observations below describe the named review commit, not the current UI. Frame, full-resolution inspection, neutral WB/tones and the photo-first workspace have since shipped; see [current workspace behavior](WORKSPACE.md) and [verification](VERIFICATION.md). Filtered outing navigation remains #3.
+
 ## Scope and evidence
 
 Reviewed source and the freshly built production UI at commit `85e2a21ee765d20a7d3a2fde7cfb3781e366c46b` (merged Library search/filter work), served by the real local backend. Chromium interactions used isolated app-managed storage and two deliberately synthetic PNGs: a 1200×800 landscape rectangle and an 800×1200 portrait rectangle. No private camera photographs were needed.

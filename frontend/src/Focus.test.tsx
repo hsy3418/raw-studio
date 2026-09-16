@@ -21,7 +21,8 @@ beforeEach(() => {
 afterEach(() => { sessionStorage.clear(); vi.useRealTimers(); });
 async function open() {
   const user = userEvent.setup(); render(<App />); await screen.findByTestId('photo-preview');
-  await user.click(screen.getByRole('button', { name: 'Focus stack' }));
+  await user.click(screen.getByRole('button', { name: 'Merge' }));
+  await user.click(screen.getByRole('menuitem', { name: 'Focus stack' }));
   return { user, dialog: screen.getByRole('dialog', { name: 'Focus stack' }) };
 }
 async function selectPair(user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement) {
@@ -80,7 +81,8 @@ it('surfaces submission errors without hiding originals and permits retry', asyn
 
 it('also hides focus results from the HDR source picker', async () => {
   const user = userEvent.setup(); render(<App />); await screen.findByTestId('photo-preview');
-  await user.click(screen.getByRole('button', { name: 'HDR merge' }));
+  await user.click(screen.getByRole('button', { name: 'Merge' }));
+  await user.click(screen.getByRole('menuitem', { name: 'HDR merge' }));
   const dialog = screen.getByRole('dialog', { name: 'HDR merge' });
   expect(within(dialog).queryByRole('checkbox', { name: result.filename })).not.toBeInTheDocument();
 });
@@ -99,7 +101,7 @@ it('selects only originals, stacks with explicit options, and edits/downloads th
   await user.click(within(dialog).getByLabelText('Align frames'));
   await user.click(within(dialog).getByRole('button', { name: 'Stack focus' }));
   expect(api.startFocus).toHaveBeenCalledExactlyOnceWith({ image_ids: ['a', 'b'], reference_id: 'b', align: false });
-  expect(screen.getByRole('button', { name: 'HDR merge' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Merge' })).toBeDisabled();
   expect(screen.getByRole('button', { name: 'Import' })).toBeDisabled();
   expect(within(dialog).getByRole('button', { name: 'Close dialog' })).toBeDisabled();
   await waitFor(() => expect(within(dialog).getByRole('progressbar', { name: 'Focus stack progress' })).toHaveAttribute('value', '0.5'), { timeout: 2000 });

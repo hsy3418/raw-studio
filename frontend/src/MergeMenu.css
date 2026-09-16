@@ -1,0 +1,5 @@
+@layer components {
+  .merge-launcher { position: relative; }
+  .merge-menu { position: absolute; z-index: 40; right: 0; top: calc(100% + 6px); width: 170px; padding: 6px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--panel); box-shadow: 0 8px 24px #0006; display: grid; gap: 4px; }
+  .merge-menu button { width: 100%; text-align: left; }
+}

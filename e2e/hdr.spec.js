@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openMerge } from './ui.js';
 import { deflateSync } from 'node:zlib';
 import fs from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
@@ -49,8 +50,8 @@ test('synthetic brackets merge through the UI into a persistent editable float32
     }).toBe(3);
     await expect(page.getByTestId('photo-preview')).toBeVisible();
     const originals = (await (await request.get('/api/images')).json()).filter(r => owned.has(r.id));
-    await expect(page.getByRole('button', { name: 'HDR merge', exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'HDR merge', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Merge', exact: true })).toBeVisible();
+    await openMerge(page, 'HDR merge');
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
     for (const name of names) await dialog.getByRole('checkbox', { name, exact: true }).check();

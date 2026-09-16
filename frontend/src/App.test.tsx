@@ -39,6 +39,7 @@ it('applies a neutral sample as one undo entry and resets only correction gains'
   fetchMock.mockImplementation((url, init) => url.endsWith('/white-balance')
     ? Promise.resolve(new Response(JSON.stringify({ white_balance_red: 1.5, white_balance_blue: 1.2, sample_rgb: [.2, .3, .25], sample_count: 81, basis: 'decoded-linear-srgb' }))) : original(url, init));
   render(<App />); await screen.findByTestId('photo-preview');
+  fireEvent.click(screen.getByText('Color', { selector: 'summary' }));
   fireEvent.click(screen.getByRole('button', { name: 'Pick white balance' }));
   const dialog = within(screen.getByRole('dialog', { name: 'Pick white balance' }));
   const preview = await dialog.findByTestId('white-balance-preview');
@@ -57,7 +58,7 @@ it('applies a neutral sample as one undo entry and resets only correction gains'
   fireEvent.click(screen.getByRole('button', { name: 'Redo' }));
   fireEvent.click(screen.getByRole('button', { name: 'Reset white balance' }));
   expect(screen.getByLabelText('White balance correction')).toHaveTextContent('Red 1.000 · Green 1.000 · Blue 1.000');
-  for (const [name, value] of [['Exposure', '1'], ['Temperature', '12'], ['Tint', '-7'], ['Highlights', '-20'], ['Shadows', '30']]) expect(screen.getByRole('slider', { name })).toHaveValue(value);
+  for (const [name, value] of [['Exposure', '1'], ['Warmth', '12'], ['Tint', '-7'], ['Highlights', '-20'], ['Shadows', '30']]) expect(screen.getByRole('slider', { name })).toHaveValue(value);
   fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
   expect(screen.getByLabelText('White balance correction')).toHaveTextContent('1.500');
 });
@@ -162,7 +163,7 @@ it('shows an honest empty local workspace and imports a selected file', async ()
   expect(await screen.findByText('Your photographs, your workspace.')).toBeVisible();
   expect(screen.queryByTestId('photo-preview')).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Export' })).toBeDisabled();
-  expect(screen.getByTestId('image-list')).toBeEmptyDOMElement();
+  expect(screen.queryByTestId('image-list')).not.toBeInTheDocument();
   const input = screen.getByLabelText('Import photographs') as HTMLInputElement;
   expect(input.type).toBe('file');
   expect(input.accept).toContain('.cr2');
@@ -181,7 +182,7 @@ it('shows every saved import on opening and reopening the library', async () => 
   expect(library.getByRole('heading', { name: 'Library 2' })).toBeVisible();
   expect(library.getByRole('button', { name: /a.CR2/ })).toHaveAttribute('aria-pressed', 'true');
   expect(library.getByRole('button', { name: /b.CR2/ })).toBeVisible();
-  expect(library.getByText('Select to preview')).toBeVisible();
+  expect(library.getByRole('button', { name: /b.CR2/ }).querySelector('img')).toHaveAttribute('src', expect.stringContaining('/api/images/b/thumbnail'));
   mounted.unmount();
   render(<App />);
   await screen.findByTestId('photo-preview');
@@ -193,7 +194,7 @@ it.each(['picker', 'drop'])('reveals a collapsed library after %s import without
   const user = userEvent.setup(); render(<App />);
   await screen.findByTestId('photo-preview');
   await user.click(screen.getByRole('button', { name: 'Hide filmstrip' }));
-  expect(screen.getByTestId('image-list')).not.toBeVisible();
+  expect(screen.queryByTestId('image-list')).not.toBeInTheDocument();
   const file = new File(['synthetic mocked RAW bytes'], 'a.CR2');
   if (method === 'picker') await user.upload(screen.getByLabelText('Import photographs'), file);
   else fireEvent.drop(screen.getByRole('region', { name: 'Photograph workspace' }), { dataTransfer: { files: [file] } });
@@ -227,6 +228,7 @@ it('edits exposure with undo, redo, reset and a real before comparison', async (
   expect(screen.getByTestId('histogram')).toBeVisible();
   expect(screen.getByText('1.2%')).toBeVisible();
   expect(screen.getByText('3.5%')).toBeVisible();
+  fireEvent.click(screen.getByText('Levels', { selector: 'summary' }));
   expect(screen.getByRole('slider', { name: 'Gamma' })).toHaveAttribute('min', '0.2');
   expect(screen.getByRole('slider', { name: 'White point' })).toHaveAttribute('min', '0.51');
 });
@@ -237,6 +239,7 @@ it('saves the numeric master curve and exports a real binary download', async ()
   vi.stubGlobal('URL', { createObjectURL: create, revokeObjectURL: revoke });
   const download = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
   render(<App />); await screen.findByTestId('photo-preview');
+  await user.click(screen.getByText('Curves', { selector: 'summary' }));
   await user.click(within(screen.getByTestId('curve-editor')).getByRole('button', { name: 'Add point' }));
   const output = screen.getByLabelText('Point 2 output');
   fireEvent.change(output, { target: { value: '0.8' } }); fireEvent.blur(output);

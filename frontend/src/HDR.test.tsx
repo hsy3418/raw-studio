@@ -21,7 +21,8 @@ beforeEach(() => {
 afterEach(() => { sessionStorage.clear(); vi.useRealTimers(); });
 async function open() {
   const user = userEvent.setup(); render(<App />); await screen.findByTestId('photo-preview');
-  await user.click(screen.getByRole('button', { name: 'HDR merge' }));
+  await user.click(screen.getByRole('button', { name: 'Merge' }));
+  await user.click(screen.getByRole('menuitem', { name: 'HDR merge' }));
   return { user, dialog: screen.getByRole('dialog', { name: 'HDR merge' }) };
 }
 async function selectPair(user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement) {
@@ -76,7 +77,8 @@ it('shows cancellation and failure states and allows closing without starting a 
   await user.click(within(dialog).getByRole('button', { name: 'Merge HDR' }));
   expect(within(dialog).getByRole('alert')).toHaveTextContent('Dimensions do not match');
   await user.click(within(dialog).getByRole('button', { name: 'Close' }));
-  await user.click(screen.getByRole('button', { name: 'HDR merge' }));
+  await user.click(screen.getByRole('button', { name: 'Merge' }));
+  await user.click(screen.getByRole('menuitem', { name: 'HDR merge' }));
   await user.click(screen.getByRole('button', { name: 'Close dialog' }));
   expect(api.startHDR).toHaveBeenCalledTimes(2);
   expect(screen.queryByLabelText('Tone mapping')).not.toBeInTheDocument();

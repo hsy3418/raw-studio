@@ -1,0 +1,30 @@
+@layer components {
+  .adjustment-controls .control-disclosure > summary {
+    cursor: pointer;
+    padding-block: 6px;
+    font-size: 12px;
+    font-weight: 550;
+  }
+
+  .adjustment-controls .control-disclosure > summary::marker {
+    color: var(--muted);
+  }
+
+  .adjustment-controls .control-disclosure > summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  .adjustment-controls .control-disclosure[open] > summary {
+    margin-bottom: 12px;
+  }
+
+  .adjustment-controls .color-white-balance {
+    margin-bottom: 18px;
+  }
+
+  .adjustment-controls .color-white-balance > h3 {
+    margin-bottom: 12px;
+  }
+}

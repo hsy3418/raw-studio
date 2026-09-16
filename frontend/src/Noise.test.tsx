@@ -25,7 +25,8 @@ beforeEach(() => {
 afterEach(() => { sessionStorage.clear(); vi.useRealTimers(); });
 async function open() {
   const user = userEvent.setup(); render(<App />); await screen.findByTestId('photo-preview');
-  await user.click(screen.getByRole('button', { name: 'Noise stack' }));
+  await user.click(screen.getByRole('button', { name: 'Merge' }));
+  await user.click(screen.getByRole('menuitem', { name: 'Noise stack' }));
   return { user, dialog: screen.getByRole('dialog', { name: 'Noise stack' }) };
 }
 async function selectPair(user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement) {
@@ -72,7 +73,7 @@ it('selects only originals, stacks with explicit options, and edits/downloads th
   await user.click(within(dialog).getByLabelText('Align frames'));
   await user.click(within(dialog).getByRole('button', { name: 'Stack noise' }));
   expect(api.startNoise).toHaveBeenCalledExactlyOnceWith({ image_ids: ['a', 'b'], reference_id: 'b', align: false });
-  expect(screen.getByRole('button', { name: 'HDR merge' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Merge' })).toBeDisabled();
   expect(screen.getByRole('button', { name: 'Import' })).toBeDisabled();
   expect(within(dialog).getByRole('button', { name: 'Close dialog' })).toBeDisabled();
   await waitFor(() => expect(within(dialog).getByRole('progressbar', { name: 'Noise stack progress' })).toHaveAttribute('value', '0.5'), { timeout: 2000 });
@@ -140,7 +141,8 @@ it('surfaces submission errors without hiding originals and permits retry', asyn
 
 it.each(['HDR merge', 'Focus stack'])('also hides noise results from the %s source picker', async label => {
   const user = userEvent.setup(); render(<App />); await screen.findByTestId('photo-preview');
-  await user.click(screen.getByRole('button', { name: label }));
+  await user.click(screen.getByRole('button', { name: 'Merge' }));
+  await user.click(screen.getByRole('menuitem', { name: label }));
   const dialog = screen.getByRole('dialog', { name: label });
   expect(within(dialog).queryByRole('checkbox', { name: result.filename })).not.toBeInTheDocument();
 });
@@ -177,8 +179,8 @@ it('selects repeated originals with explicit reference/alignment options and cap
   await user.click(within(dialog).getByLabelText('Align frames'));
   await user.click(within(dialog).getByRole('button', { name: 'Stack noise' }));
   expect(api.startNoise).toHaveBeenCalledExactlyOnceWith({ image_ids: ['a', 'b'], reference_id: 'b', align: false });
-  expect(screen.getByRole('button', { name: 'HDR merge' })).toBeDisabled();
-  expect(screen.getByRole('button', { name: 'Focus stack' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Merge' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Merge' })).toBeDisabled();
   expect(screen.getByRole('button', { name: 'Import' })).toBeDisabled();
   expect(within(dialog).getByRole('button', { name: 'Close dialog' })).toBeDisabled();
   await waitFor(() => expect(within(dialog).getByRole('progressbar', { name: 'Noise stack progress' })).toHaveAttribute('value', '0.5'), { timeout: 2000 });

@@ -106,6 +106,7 @@ print(json.dumps(ids))
     expect(ids).toHaveLength(2000);
     const thumbnailRequests = new Set(); let rawThumbnailRequests = 0;
     page.on('request', req => { const match = new URL(req.url()).pathname.match(/\/images\/([^/]+)\/thumbnail$/); if (match) { thumbnailRequests.add(match[1]); rawThumbnailRequests++; } });
+    await page.addInitScript(() => localStorage.setItem('raw-studio.library-view', JSON.stringify({ workspace: 'library' })));
     const started = performance.now();
     await page.goto('/');
     await page.getByRole('button', { name: 'Library', exact: true }).click();
