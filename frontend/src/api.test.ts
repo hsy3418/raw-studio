@@ -1,5 +1,18 @@
 import { describe, it, expect, vi } from 'vitest';
 import { api } from './api';
+import { identityFrame } from './types';
+
+it('samples base white balance with explicit framed coordinates and cancellation, without saving', async () => {
+  const result = { white_balance_red: 1.5, white_balance_blue: 1.2, sample_rgb: [.2, .3, .25], sample_count: 81, basis: 'decoded-linear-srgb' };
+  const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(result)));
+  vi.stubGlobal('fetch', fetchMock);
+  const body = { frame: { ...identityFrame(), rotation: 90 as const }, x: .25, y: .75 };
+  const signal = new AbortController().signal;
+  expect(await api.whiteBalance('image/a', body, signal)).toEqual(result);
+  expect(fetchMock).toHaveBeenCalledExactlyOnceWith('/api/images/image%2Fa/white-balance', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal,
+  });
+});
 
 describe('local API', () => {
   it('uses explicit noise options, abortable status, cancellation and the linear TIFF endpoint', async () => {

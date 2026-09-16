@@ -1,4 +1,4 @@
-# Verification — Full-resolution inspection, Frame, Library and stacking
+# Verification — White balance, tones, inspection, Frame and Library
 
 Executed on Linux ARM64 with Python 3.12.3, rawpy 0.27.1 / LibRaw 0.22.1, Node 26.8.2, and Chromium. This is functional verification, not a claim of Lightroom-equivalent rendering or Mac compatibility.
 
@@ -6,24 +6,35 @@ Executed on Linux ARM64 with Python 3.12.3, rawpy 0.27.1 / LibRaw 0.22.1, Node 2
 
 ```text
 .venv/bin/python -m pytest backend/tests -q
-595 passed, 2 warnings in 80.07s
+636 passed, 2 warnings in 98.27s
 
 .venv/bin/ruff check backend
 All checks passed!
 
 npm --prefix frontend test -- --run
-20 test files passed; 321 tests passed
+22 test files passed; 329 tests passed
 
 npm --prefix frontend run build
 TypeScript compilation and Vite production build passed
 
 cd e2e && CI=1 npm test
-44 passed (3.2m)
+49 passed (3.5m)
 ```
 
 The final browser run started a fresh local service automatically and served the production build, not the Vite development server. It tested real HTTP APIs and Chromium. The export failure test injects a failed save and delays a real export response; the empty-catalog test explicitly mocks an empty metadata response. Successful imports, rendering and downloaded-image checks use the real backend. Frontend unit/component tests use explicit fetch mocks.
 
 GitHub Actions runs backend tests, frontend tests/build, and Chromium integration tests on pushes and pull requests. Consult the repository Actions tab for the current remote run status; the above results are local execution results.
+
+## White balance and tonal essentials (#10)
+
+- Based on the verified inspection commit, with legacy adjustment defaults, pointwise linear correction gains and monotone highlights/shadows; unity/zero defaults preserve existing rendering. The schema adds no original-file mutation or catalog rewrite on read. Reset restores WB gains independently of creative Temperature/Tint.
+- Three initial production-browser cases failed on the missing picker before implementation. Five completed browser scenarios now pass: pointer sampling and neutral exported RGB on desktop/mobile, undo/redo, saved gains and tonal settings after reload, WB-only reset, rotated-crop clipped-patch rejection, numeric sampling/idempotence, and Cancel ignoring a delayed real successful response. Existing Library and inspection regressions also pass.
+- Backend numerical/API checks cover strict sample coordinates, dark/clipped/nonfinite/textured/extreme-gain rejection, full-resolution Frame mapping for original/HDR/focus/noise, repeated base sampling without accumulation, PNG detail/export equality with new controls, JPEG preview tolerance, monotone gray ramps/endpoints, legacy hydration and unchanged source/master bytes. Sampler requests share native cancellation/admission with inspection; competing sampler/detail requests cannot overlap and metadata browsing stays responsive.
+- The actual supplied Canon CR2 was imported and decoded, a deterministic bounded search located a mathematically suitable patch, and the sampler correction equalized its linear channel means. WB plus highlights/shadows were rendered into a full export and an exactly matching detail region; original hashes were unchanged. The chosen scene patch was **not** established as a physical neutral target, so this proves pipeline execution and mathematics, not calibrated real-scene white balance or camera-profile accuracy.
+- Takeover verification caught an unfinished preview-cancellation test and added RED→GREEN regressions for disabled/photo transitions, including recovery for the next sample. The thumbnail-version test initially passed for the wrong reason (integer-vs-float JSON normalization); after normalizing the baseline it failed correctly, and an explicit renderer-version bump made it pass.
+- Final parent-run result: 636 backend, 329 frontend and 49 production-browser tests pass; production build, backend Ruff and diff checks pass. Existing dependency/Node warnings remain. New settings require a current binary; back up state before downgrading.
+
+See [WB guide](WHITE-BALANCE.md) and [exact contract](WHITE-BALANCE-CONTRACT.md). This is decoded-linear-sRGB correction, not calibrated Kelvin or sensor highlight reconstruction. #31 and target-Mac #30 remain open.
 
 ## Full-resolution inspection (#7; detail subset of #31)
 
