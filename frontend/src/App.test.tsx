@@ -30,6 +30,38 @@ function mockServer(images: ImageRecord[] = []) {
 }
 afterEach(() => vi.useRealTimers());
 
+it('applies a neutral sample as one undo entry and resets only correction gains', async () => {
+  const image = photo();
+  image.adjustments = { ...defaults(), exposure: 1, temperature: 12, tint: -7, highlights: -20, shadows: 30,
+    frame: { ...defaults().frame!, rotation: 90 } };
+  const fetchMock = mockServer([image]);
+  const original = fetchMock.getMockImplementation()!;
+  fetchMock.mockImplementation((url, init) => url.endsWith('/white-balance')
+    ? Promise.resolve(new Response(JSON.stringify({ white_balance_red: 1.5, white_balance_blue: 1.2, sample_rgb: [.2, .3, .25], sample_count: 81, basis: 'decoded-linear-srgb' }))) : original(url, init));
+  render(<App />); await screen.findByTestId('photo-preview');
+  fireEvent.click(screen.getByRole('button', { name: 'Pick white balance' }));
+  const dialog = within(screen.getByRole('dialog', { name: 'Pick white balance' }));
+  const preview = await dialog.findByTestId('white-balance-preview');
+  expect(dialog.getByRole('button', { name: 'Sample neutral patch' })).toBeDisabled();
+  fireEvent.load(preview);
+  const x = dialog.getByRole('spinbutton', { name: 'Sample X (%)' });
+  fireEvent.change(x, { target: { value: '25' } }); fireEvent.blur(x);
+  fireEvent.click(dialog.getByRole('button', { name: 'Sample neutral patch' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  expect(screen.getByLabelText('White balance correction')).toHaveTextContent('1.500');
+  const sample = fetchMock.mock.calls.find(([url]) => url.endsWith('/white-balance'))!;
+  expect(JSON.parse(sample[1]!.body as string)).toEqual({ frame: image.adjustments.frame, x: .25, y: .5 });
+  fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+  expect(screen.getByLabelText('White balance correction')).toHaveTextContent('Red 1.000 · Green 1.000 · Blue 1.000');
+  expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled();
+  fireEvent.click(screen.getByRole('button', { name: 'Redo' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Reset white balance' }));
+  expect(screen.getByLabelText('White balance correction')).toHaveTextContent('Red 1.000 · Green 1.000 · Blue 1.000');
+  for (const [name, value] of [['Exposure', '1'], ['Temperature', '12'], ['Tint', '-7'], ['Highlights', '-20'], ['Shadows', '30']]) expect(screen.getByRole('slider', { name })).toHaveValue(value);
+  fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+  expect(screen.getByLabelText('White balance correction')).toHaveTextContent('1.500');
+});
+
 it('inspects the active photograph with current unsaved edits and Before defaults through the real API client', async () => {
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(512);
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(384);

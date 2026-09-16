@@ -17,6 +17,8 @@ export interface Frame { rotation: 0 | 90 | 180 | 270; flip_horizontal: boolean;
 export const identityFrame = (): Frame => ({ rotation: 0, flip_horizontal: false, flip_vertical: false, straighten: 0, crop: { x: 0, y: 0, width: 1, height: 1 }, aspect: 'free' });
 export interface Adjustments {
   frame?: Frame;
+  white_balance_red: number; white_balance_blue: number;
+  highlights: number; shadows: number;
   exposure: number; contrast: number; temperature: number; tint: number;
   saturation: number; black_point: number; white_point: number; gamma: number;
   curve: Point[]; tone_mapping: 'none' | 'reinhard'; hdr_white_point: number;
@@ -36,6 +38,11 @@ export interface Preview {
   histogram: { red: number[]; green: number[]; blue: number[]; luminance: number[] };
   clipping: { shadows: number; highlights: number };
 }
+export interface WhiteBalanceRequest { frame: Frame; x: number; y: number }
+export interface WhiteBalanceSample {
+  white_balance_red: number; white_balance_blue: number;
+  sample_rgb: [number, number, number]; sample_count: number; basis: 'decoded-linear-srgb';
+}
 export interface Health { status: string; raw_supported: boolean; version: string }
 /** Strict full-resolution OUTPUT-pixel region request body from the inspection contract. */
 export interface DetailRequest { adjustments: Adjustments; before: boolean; x: number; y: number; width: number; height: number }
@@ -46,6 +53,7 @@ export interface DetailRegion {
 }
 export const defaults = (kind?: ImageRecord['kind']): Adjustments => ({
   frame: identityFrame(),
+  white_balance_red: 1, white_balance_blue: 1, highlights: 0, shadows: 0,
   tone_mapping: kind === 'hdr' ? 'reinhard' : 'none', hdr_white_point: 4,
   exposure: 0, contrast: 0, temperature: 0, tint: 0, saturation: 0,
   black_point: 0, white_point: 1, gamma: 1, curve: [{ x: 0, y: 0 }, { x: 1, y: 1 }],

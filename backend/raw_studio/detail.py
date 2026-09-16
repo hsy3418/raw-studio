@@ -26,7 +26,7 @@ class DetailNoStoreMiddleware:
 
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http" or not re.fullmatch(
-            r"/api/images/[^/]+/detail/?", scope["path"]
+            r"/api/images/[^/]+/(?:detail|white-balance)/?", scope["path"]
         ):
             return await self.app(scope, receive, send)
 

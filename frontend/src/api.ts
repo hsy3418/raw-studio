@@ -1,4 +1,4 @@
-import type { Adjustments, DetailRegion, DetailRequest, NoiseJob, NoiseRequest, FocusJob, FocusRequest, HDRJob, HDRRequest, ImageRecord, Preview } from './types';
+import type { WhiteBalanceRequest, WhiteBalanceSample, Adjustments, DetailRegion, DetailRequest, NoiseJob, NoiseRequest, FocusJob, FocusRequest, HDRJob, HDRRequest, ImageRecord, Preview } from './types';
 
 export class APIError extends Error {
   constructor(message: string, public status: number) { super(message); }
@@ -24,6 +24,7 @@ async function json<T>(path: string, method: string, body?: unknown, signal?: Ab
 }
 const imagePath = (id: string) => `/images/${encodeURIComponent(id)}`;
 export const api = {
+  whiteBalance: (id: string, body: WhiteBalanceRequest, signal?: AbortSignal) => json<WhiteBalanceSample>(`${imagePath(id)}/white-balance`, 'POST', body, signal),
   startNoise: (body: NoiseRequest) => json<NoiseJob>('/noise/jobs', 'POST', body),
   noiseJob: (id: string, signal?: AbortSignal) => json<NoiseJob>(`/noise/jobs/${encodeURIComponent(id)}`, 'GET', undefined, signal),
   cancelNoise: (id: string) => json<NoiseJob>(`/noise/jobs/${encodeURIComponent(id)}/cancel`, 'POST'),

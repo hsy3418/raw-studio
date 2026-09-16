@@ -27,12 +27,14 @@ from .models import (
     FocusRequest,
     HDRRequest,
     NoiseRequest,
+    WhiteBalanceRequest,
 )
 from .noise_jobs import NoiseJobs
 from .security import LocalOnlyMiddleware
 from .source_cache import SourceCache
 from .storage import image_lock, load_record, save_record, sync_directory
 from .thumbnails import get_thumbnail
+from .white_balance import white_balance_payload
 
 ROOT = Path(__file__).resolve().parents[2]
 HEAVY_LOCK = threading.Lock()
@@ -216,7 +218,15 @@ def create_app(data_dir=None):
         else:
             linear = source_cache.load(str(image_id), folder / "original", record["is_raw"])
         response.headers["Cache-Control"] = "no-store"
+        if isinstance(request, WhiteBalanceRequest):
+            return white_balance_payload(linear, request, record)
         return detail_payload(linear, request, record)
+
+    @app.post("/api/images/{image_id}/white-balance")
+    async def white_balance(image_id: UUID, request: WhiteBalanceRequest, response: Response):
+        # One inspection admission/cache/lifetime for both consumers. In
+        # particular, cancellation must not release a still-running decode.
+        return await detail(image_id, request, response)
 
     @app.post("/api/images/{image_id}/detail")
     async def detail(image_id: UUID, request: DetailRequest, response: Response):

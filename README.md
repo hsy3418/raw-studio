@@ -18,7 +18,7 @@ Raw Studio is for photographers who want serious editing control without a studi
 The [specific roadmap](docs/ROADMAP.md) defines ordered work, dependencies and acceptance gates. [GitHub tracker #25](https://github.com/hsy3418/raw-studio/issues/25) mirrors that order; milestones and priority labels—not issue numbers—express priority.
 
 1. **Correctness fix delivered:** single-photo Export is restricted to Develop, preventing Library selection from exporting the last-developed image ([#27](https://github.com/hsy3418/raw-studio/issues/27)).
-2. **Finish a keeper:** [crop/straighten](docs/FRAME.md) and [full-resolution inspection](docs/INSPECTION.md) are implemented; next is essential RAW white balance/light controls, with a calmer workspace and render-correctness contract; follow with lens correction and single-frame detail tools.
+2. **Finish a keeper:** [crop/straighten](docs/FRAME.md) and [full-resolution inspection](docs/INSPECTION.md) are implemented; [neutral-patch white balance and highlights/shadows](docs/WHITE-BALANCE.md) are implemented; next is a calmer workspace with the render-correctness contract; follow with lens correction and single-frame detail tools.
 3. **Finish a shoot:** multi-selection → keeper/reject → linked comparison → selective edit reuse → batch export. Outing/album organization is optional, not an import prerequisite.
 4. **Specialist value:** gradients/manual masks, targeted color and B&W, perspective, source/result grouping and real HDR/focus/noise quality validation.
 5. **Reliable delivery:** evidence-led Mac startup/distribution, recovery/support readiness and an independent pilot before a paid-release decision.
@@ -77,6 +77,10 @@ Open [test-data/cr2](https://github.com/hsy3418/raw-studio/tree/main/test-data/c
 - Relative warmth/tint are not a calibrated Kelvin RAW white-balance control.
 - Preview processing is CPU-based in this initial version, not GPU-accelerated. Large CR2 decoding/exports can take time and consume significant memory.
 - Save original CR2 files independently. This prototype is not an archival catalog.
+
+## White balance and tonal essentials
+
+Use **Pick white balance** in Develop to choose a known neutral patch, or enter sample coordinates in its dialog. Correction uses a small neighborhood from the original camera-decoded linear sRGB image, not the display JPEG; dark, clipped, textured or unsuitable patches are rejected. **Reset white balance** restores only the correction gains, leaving creative Temperature/Tint and other edits unchanged. **Highlights** and **Shadows** provide selective tonal adjustment, not sensor highlight reconstruction. See [the guide](docs/WHITE-BALANCE.md) for the as-shot/decoder fallback, pipeline order and limits.
 
 ## Tone-curve editing
 

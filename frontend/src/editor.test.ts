@@ -61,6 +61,14 @@ describe('editor lifecycle', () => {
     finish(response(preview('b'))); await switching;
     expect(editor.getSnapshot().previewFrame).toEqual(defaults().frame);
   });
+  it('hydrates legacy white balance and tonal defaults without writing saved records', async () => {
+    const legacy = record('a');
+    for (const key of ['white_balance_red', 'white_balance_blue', 'highlights', 'shadows']) delete (legacy.adjustments as unknown as Record<string, unknown>)[key];
+    const fetchMock = server([legacy]); editor = new Editor(); await editor.load();
+    expect(editor.getSnapshot().adjustments).toMatchObject({ white_balance_red: 1, white_balance_blue: 1, highlights: 0, shadows: 0 });
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false);
+    expect(legacy.adjustments).not.toHaveProperty('white_balance_red');
+  });
   it('hydrates legacy frames, persists geometry before switching and leaves Before unframed', async () => {
     const legacy = record('a'); delete legacy.adjustments.frame;
     const fetchMock = server([legacy, record('b')]); editor = new Editor(); await editor.load();

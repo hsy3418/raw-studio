@@ -48,7 +48,11 @@ class Adjustments(StrictModel):
     frame: Frame = Field(default_factory=Frame)
     tone_mapping: Literal["none", "reinhard"] = "none"
     hdr_white_point: float = Field(default=4, ge=1, le=64)
+    white_balance_red: float = Field(default=1, ge=0.25, le=4, strict=True)
+    white_balance_blue: float = Field(default=1, ge=0.25, le=4, strict=True)
     exposure: float = Field(default=0, ge=-4, le=4)
+    highlights: float = Field(default=0, ge=-100, le=100)
+    shadows: float = Field(default=0, ge=-100, le=100)
     contrast: float = Field(default=0, ge=-100, le=100)
     temperature: float = Field(default=0, ge=-100, le=100)
     tint: float = Field(default=0, ge=-100, le=100)
@@ -122,6 +126,14 @@ class ExportRequest(StrictModel):
     adjustments: Adjustments
     format: Literal["jpeg", "png"]
     quality: int = Field(default=95, ge=1, le=100)
+
+
+class WhiteBalanceRequest(StrictModel):
+    """A location in the current framed output, not the displayed JPEG."""
+
+    frame: Frame
+    x: float = Field(ge=0, lt=1, strict=True)
+    y: float = Field(ge=0, lt=1, strict=True)
 
 
 class DetailRequest(StrictModel):
