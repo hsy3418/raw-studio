@@ -16,7 +16,10 @@
   .library-filters legend { font-size: 11px; color: var(--muted); margin-bottom: 5px; }
   .library-filters label, .library-edited { min-height: 33px; cursor: pointer; }
   .library-query-controls input[type="checkbox"] { accent-color: var(--accent); margin: 0; }
-  .library-query-hint { flex-basis: 100%; order: 1; color: var(--muted); font-size: 11px; line-height: 1.5; }
+  .library-query-hint { color: var(--muted); font-size: 11px; line-height: 1.5; }
+  /* Row wrapping belongs to query controls, not the column workspace. */
+  .library-query-controls > .library-query-hint { flex-basis: 100%; order: 1; }
+  .photo-library > .library-query-hint { flex: none; padding: 8px 24px; }
   .library-empty { padding: 32px 24px 8px; color: var(--secondary); font-size: 13px; line-height: 1.6; }
   .library-grid { --card-size: 180px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--card-size)), 1fr)); gap: 16px; padding: 24px; overflow-y: auto; min-height: 0; align-content: start; flex: 1; }
   .library-grid[data-size="small"] { --card-size: 125px; }
@@ -42,7 +45,10 @@
     .app-header { height: auto; position: relative; }
     .header-actions { width: 100%; gap: 6px; }
     .header-actions button { flex: 1 1 auto; padding: 6px 10px; }
-    .photo-library { height: calc(100dvh - 170px); min-height: 600px; }
+    /* Let wrapped tools use document flow; reserve a usable, bounded photo scroller. */
+    .photo-library { height: auto; min-height: 0; }
+    .photo-library > .library-query-hint { padding: 8px 12px; }
+    .photo-library .library-grid { flex: none; height: 65svh; min-height: 380px; }
     .library-toolbar, .library-pagination, .library-query-controls { padding: 12px; gap: 8px; }
     .library-search { flex-basis: 100%; }
     .library-query-controls select, .library-query-controls > button, .library-search input { min-height: 40px; }
