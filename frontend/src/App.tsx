@@ -14,7 +14,9 @@ import { NoiseProvenance } from './NoiseProvenance';
 import { NumberInput } from './NumberInput';
 import { PhotoViewer } from './PhotoViewer';
 import { defaults } from './types';
+import { api } from './api';
 import { FrameDialog } from './FrameDialog';
+import { WhiteBalanceDialog } from './WhiteBalanceDialog';
 import { frameDimensions } from './frame';
 
 export default function App() {
@@ -25,7 +27,7 @@ export default function App() {
   const setWorkspace = (workspace: LibraryView['workspace']) => updateView({ workspace });
   const setBrowseId = (browseId: string) => updateView({ browseId });
   const state = useSyncExternalStore(editor.subscribe, editor.getSnapshot);
-  const [modal, setModal] = useState<'frame' | 'export' | 'delete' | 'hdr' | 'focus' | 'noise' | null>(null);
+  const [modal, setModal] = useState<'white-balance' | 'frame' | 'export' | 'delete' | 'hdr' | 'focus' | 'noise' | null>(null);
   const [trackedStack, setTrackedStack] = useState<'hdr' | 'focus' | 'noise' | null>(null);
   const [format, setFormat] = useState<'jpeg' | 'png'>('jpeg');
   const [quality, setQuality] = useState(95);
@@ -128,7 +130,7 @@ export default function App() {
           onDrop={(event) => { event.preventDefault(); setDragging(false); importFiles(event.dataTransfer.files); }}>
           {dragging && <div className="drop-overlay">Drop photographs to import</div>}
           {selected ? <>
-            {state.preview ? <PhotoViewer key={selected.id} preview={state.preview} alt={`${state.previewBefore ? 'Before' : 'Edited'} preview of ${selected.filename}`} /> : <p role="status" className="render-placeholder">{state.previewBusy ? 'Rendering preview…' : 'Preview unavailable. Reconnect to try again.'}</p>}
+            {state.preview ? <PhotoViewer key={selected.id} preview={state.preview} previewFrame={state.previewFrame} alt={`${state.previewBefore ? 'Before' : 'Edited'} preview of ${selected.filename}`} inspection={{ image: selected, adjustments: state.adjustments ?? defaults(selected.kind), before: state.before, disabled: busy || state.loading || modal !== null, fetchDetail: api.detail }} /> : <p role="status" className="render-placeholder">{state.previewBusy ? 'Rendering preview…' : 'Preview unavailable. Reconnect to try again.'}</p>}
             {state.previewBusy && <div className="render-status" role="status"><i className="spinner" />{state.before ? 'Rendering before…' : 'Updating preview…'}</div>}
             {state.previewError && <div className="preview-error" role="alert"><strong>{state.preview ? 'Preview out of date' : 'Preview unavailable'}</strong><span>{state.previewError}</span><button disabled={busy} onClick={() => void editor.retryPreview()}>Retry preview</button></div>}
             {state.preview && <div className="view-label">{state.previewBefore ? (selected.kind === 'hdr' ? 'BEFORE · DEFAULT HDR TONE MAP' : selected.kind === 'noise' ? 'BEFORE · NOISE MASTER' : selected.kind === 'focus' ? 'BEFORE · FOCUS MASTER' : 'BEFORE · CAMERA DECODE') : 'EDITED'}</div>}
@@ -149,7 +151,7 @@ export default function App() {
       </main>
       <aside className="develop-panel" aria-label="Develop adjustments"><div className="panel-heading"><h2>Develop</h2><span>NON-DESTRUCTIVE</span></div>
         <Histogram preview={state.preview} before={state.previewBefore} busy={state.previewBusy} />
-        <Controls kind={selected?.kind} adjustments={state.adjustments} disabled={!selected || busy || state.before} onChange={(patch) => editor.change(patch)} />
+        <Controls kind={selected?.kind} adjustments={state.adjustments} disabled={!selected || busy || state.loading || state.before || modal !== null} onChange={(patch) => editor.change(patch)} onPickWhiteBalance={() => setModal('white-balance')} />
         {selected?.kind === 'hdr' && <section className="control-section hdr-master">
           <button disabled={busy} onClick={() => void download(true)}>Download HDR master</button>
           <p className="panel-note">Float32 linear-sRGB TIFF radiance, not display-ready. Current edits are not baked in. Use Export for an edited JPEG or PNG.</p>
@@ -172,6 +174,7 @@ export default function App() {
     {state.importing && <div role="status" className="toast">{state.importing}</div>}
     {state.error && !modal && <div role="alert" className="error-banner">{state.error}<div className="error-actions"><button disabled={busy || state.loading} onClick={() => void editor.load()}>Reconnect</button><button onClick={() => editor.dismissError()}>Dismiss</button></div></div>}
     {notice && <div className="toast" role="status">{notice}<button aria-label="Dismiss notification" onClick={() => setNotice('')}>×</button></div>}
+    {modal === 'white-balance' && selected && state.adjustments && <WhiteBalanceDialog key={selected.id} image={selected} adjustments={state.adjustments} disabled={busy || state.loading || state.before} onChange={patch => editor.change(patch)} onClose={() => setModal(null)} />}
     {modal === 'frame' && selected && state.adjustments && <FrameDialog key={selected.id} image={selected} adjustments={state.adjustments} disabled={busy || state.loading || state.before} canUndo={state.canUndo} canRedo={state.canRedo} onChange={frame => editor.change({ frame })} onUndo={() => editor.undo()} onRedo={() => editor.redo()} onClose={() => setModal(null)} />}
     {modal === 'noise' && <NoiseDialog state={state} onStack={request => void editor.startNoise(request)} onCancel={() => void editor.cancelNoise()} onClose={() => setModal(null)} />}
     {modal === 'focus' && <FocusDialog state={state} onStack={request => void editor.startFocus(request)} onCancel={() => void editor.cancelFocus()} onClose={() => setModal(null)} />}

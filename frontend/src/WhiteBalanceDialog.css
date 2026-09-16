@@ -1,0 +1,9 @@
+@layer components {
+  .dialog:has(.white-balance-preview-stage) { width: min(900px, calc(100vw - 32px)); }
+  .white-balance-preview-stage { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100px; background: #101215; margin-block: 16px; }
+  .white-balance-preview-stage img { display: block; width: auto; height: auto; max-width: 100%; max-height: 48vh; cursor: crosshair; }
+  .white-balance-coordinates { display: flex; flex-wrap: wrap; gap: 16px; border: 0; padding: 0; }
+  .white-balance-coordinates label { display: flex; align-items: center; gap: 8px; }
+  .white-balance-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 12px; }
+  .white-balance-correction { font-size: 11px; font-variant-numeric: tabular-nums; }
+}

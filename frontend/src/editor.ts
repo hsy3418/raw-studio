@@ -2,13 +2,14 @@ import { api } from './api';
 import { validateHDR } from './hdr';
 import { validateFocus } from './focus';
 import { validateNoise } from './noise';
-import { defaults, type Adjustments, type Health, type NoiseJob, type NoiseRequest, type FocusJob, type FocusRequest, type HDRJob, type HDRRequest, type ImageRecord, type Preview } from './types';
+import { defaults, identityFrame, type Frame, type Adjustments, type Health, type NoiseJob, type NoiseRequest, type FocusJob, type FocusRequest, type HDRJob, type HDRRequest, type ImageRecord, type Preview } from './types';
 
 export interface EditorState {
   noiseJob: NoiseJob | null; noiseBusy: boolean; noiseError: string | null; noiseCancelling: boolean;
   focusJob: FocusJob | null; focusBusy: boolean; focusError: string | null; focusCancelling: boolean;
   hdrJob: HDRJob | null; hdrBusy: boolean; hdrError: string | null; hdrCancelling: boolean;
   images: ImageRecord[]; selectedId: string | null; adjustments: Adjustments | null;
+  previewFrame: Frame | null;
   preview: Preview | null; previewBusy: boolean; previewError: string | null; previewBefore: boolean; thumbnails: Record<string, string>; loading: boolean; health: Health | null;
   error: string | null; saveStatus: string; canUndo: boolean; canRedo: boolean; switching: boolean; before: boolean; importing: string | null; exporting: boolean; deleting: boolean;
 }
@@ -31,7 +32,7 @@ function rememberedHDR() {
 }
 const message = (error: unknown) => error instanceof Error ? error.message : 'Something went wrong. Please try again.';
 export class Editor {
-  private state: EditorState = { noiseJob: null, noiseBusy: false, noiseError: null, noiseCancelling: false, focusJob: null, focusBusy: false, focusError: null, focusCancelling: false, hdrJob: null, hdrBusy: false, hdrError: null, hdrCancelling: false, images: [], selectedId: null, adjustments: null, preview: null, previewBusy: false, previewError: null, previewBefore: false, thumbnails: {}, loading: true, health: null, error: null, saveStatus: 'No image selected', canUndo: false, canRedo: false, switching: false, before: false, importing: null, exporting: false, deleting: false };
+  private state: EditorState = { noiseJob: null, noiseBusy: false, noiseError: null, noiseCancelling: false, focusJob: null, focusBusy: false, focusError: null, focusCancelling: false, hdrJob: null, hdrBusy: false, hdrError: null, hdrCancelling: false, images: [], selectedId: null, adjustments: null, preview: null, previewFrame: null, previewBusy: false, previewError: null, previewBefore: false, thumbnails: {}, loading: true, health: null, error: null, saveStatus: 'No image selected', canUndo: false, canRedo: false, switching: false, before: false, importing: null, exporting: false, deleting: false };
   private noiseEpoch = 0;
   private noiseTimer?: ReturnType<typeof setTimeout>;
   private noiseAbort?: AbortController;
@@ -184,7 +185,7 @@ export class Editor {
     if (!(await this.flush())) { this.emit({ switching: false }); return; }
     this.invalidatePreview();
     const session = this.sessions.get(id)!;
-    this.emit({ selectedId: id, adjustments: session.present, preview: null, switching: false, before: false,
+    this.emit({ selectedId: id, adjustments: session.present, preview: null, previewFrame: null, switching: false, before: false,
       canUndo: !!session.past.length, canRedo: !!session.future.length, saveStatus: 'Saved locally', error: null });
     await this.renderPreview();
   }
@@ -264,7 +265,7 @@ export class Editor {
       await api.remove(id);
       this.sessions.delete(id);
       const images = this.state.images.filter((item) => item.id !== id);
-      this.emit({ images, selectedId: null, adjustments: null, preview: null, previewBusy: false,
+      this.emit({ images, selectedId: null, adjustments: null, preview: null, previewFrame: null, previewBusy: false,
         canUndo: false, canRedo: false, before: false, saveStatus: 'No image selected' });
       if (images[0]) await this.select(images[0].id);
     } catch (error) { this.emit({ error: message(error), previewBusy: false }); }
@@ -354,7 +355,7 @@ export class Editor {
       this.sessions.set(image.id, { present: adjustments, past: [], future: [], version: 0, savedVersion: 0 });
       this.invalidatePreview();
       this.emit({ images: [image, ...(restoringLibrary ? images : this.state.images).filter((item) => item.id !== image.id)], selectedId: image.id,
-        adjustments, health, loading: false, hdrBusy: false, hdrCancelling: false, before: false, preview: null, canUndo: false, canRedo: false, saveStatus: 'Saved locally' });
+        adjustments, health, loading: false, hdrBusy: false, hdrCancelling: false, before: false, preview: null, previewFrame: null, canUndo: false, canRedo: false, saveStatus: 'Saved locally' });
       await this.renderPreview();
     } else if (job.status === 'failed' || job.status === 'cancelled') {
       rememberHDR(null);
@@ -447,7 +448,7 @@ export class Editor {
       this.sessions.set(image.id, { present: adjustments, past: [], future: [], version: 0, savedVersion: 0 });
       this.invalidatePreview();
       this.emit({ images: [image, ...(restoringLibrary ? images : this.state.images).filter((item) => item.id !== image.id)], selectedId: image.id,
-        adjustments, health, loading: false, focusBusy: false, focusCancelling: false, before: false, preview: null, canUndo: false, canRedo: false, saveStatus: 'Saved locally' });
+        adjustments, health, loading: false, focusBusy: false, focusCancelling: false, before: false, preview: null, previewFrame: null, canUndo: false, canRedo: false, saveStatus: 'Saved locally' });
       await this.renderPreview();
     } else if (job.status === 'failed' || job.status === 'cancelled') {
       rememberFocus(null);
@@ -539,7 +540,7 @@ export class Editor {
       this.sessions.set(image.id, { present: adjustments, past: [], future: [], version: 0, savedVersion: 0 });
       this.invalidatePreview();
       this.emit({ images: [image, ...(restoringLibrary ? images : this.state.images).filter(item => item.id !== image.id)], selectedId: image.id,
-        adjustments, health, loading: false, noiseBusy: false, noiseCancelling: false, before: false, preview: null, canUndo: false, canRedo: false, saveStatus: 'Saved locally' });
+        adjustments, health, loading: false, noiseBusy: false, noiseCancelling: false, before: false, preview: null, previewFrame: null, canUndo: false, canRedo: false, saveStatus: 'Saved locally' });
       await this.renderPreview();
     } else if (job.status === 'failed' || job.status === 'cancelled') {
       rememberNoise(null);
@@ -571,11 +572,14 @@ export class Editor {
     this.emit({ previewBusy: true, previewError: null });
     try {
       const before = this.state.before;
-      const preview = await api.preview(selectedId, before ? defaults(this.state.images.find((image) => image.id === selectedId)?.kind) : adjustments, this.previewAbort.signal);
+      const effective = before ? defaults(this.state.images.find((image) => image.id === selectedId)?.kind) : adjustments;
+      // Capture provenance before awaiting; pending/failed renders retain the old snapshot.
+      const previewFrame = structuredClone(effective.frame ?? identityFrame());
+      const preview = await api.preview(selectedId, effective, this.previewAbort.signal);
       if (epoch === this.previewEpoch) {
         // Reuse visited previews in the filmstrip, without extra server processing.
         const thumbnails = before ? this.state.thumbnails : Object.fromEntries([...Object.entries(this.state.thumbnails).filter(([id]) => id !== selectedId).slice(-23), [selectedId, preview.image]]);
-        this.emit({ preview, previewBefore: before, thumbnails, previewBusy: false });
+        this.emit({ preview, previewFrame, previewBefore: before, thumbnails, previewBusy: false });
       }
     } catch (error) {
       if (epoch === this.previewEpoch) this.emit({ previewBusy: false, previewError: message(error) });

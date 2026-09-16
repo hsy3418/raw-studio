@@ -14,6 +14,11 @@ function mockServer(images: ImageRecord[] = []) {
     else if (url === '/api/images' && init?.method === 'POST') value = photo();
     else if (url === '/api/images') value = images;
     else if (url.endsWith('/preview')) value = rendered;
+    else if (url.endsWith('/detail')) {
+      const body = JSON.parse(init!.body as string);
+      value = { image: 'data:image/png;base64,QQ==', ...body, output_width: 5760, output_height: 3840,
+        source_width: 5760, source_height: 3840, representation: body.before ? 'before' : 'edited' };
+    }
     else if (url.endsWith('/adjustments')) value = { ...photo(url.split('/')[3]), adjustments: JSON.parse(init!.body as string) };
     else if (url.endsWith('/export')) return new Response('export bytes', { headers: { 'content-type': 'image/jpeg' } });
     else if (init?.method === 'DELETE') return new Response(null, { status: 204 });
@@ -24,6 +29,80 @@ function mockServer(images: ImageRecord[] = []) {
   return fetchMock;
 }
 afterEach(() => vi.useRealTimers());
+
+it('applies a neutral sample as one undo entry and resets only correction gains', async () => {
+  const image = photo();
+  image.adjustments = { ...defaults(), exposure: 1, temperature: 12, tint: -7, highlights: -20, shadows: 30,
+    frame: { ...defaults().frame!, rotation: 90 } };
+  const fetchMock = mockServer([image]);
+  const original = fetchMock.getMockImplementation()!;
+  fetchMock.mockImplementation((url, init) => url.endsWith('/white-balance')
+    ? Promise.resolve(new Response(JSON.stringify({ white_balance_red: 1.5, white_balance_blue: 1.2, sample_rgb: [.2, .3, .25], sample_count: 81, basis: 'decoded-linear-srgb' }))) : original(url, init));
+  render(<App />); await screen.findByTestId('photo-preview');
+  fireEvent.click(screen.getByRole('button', { name: 'Pick white balance' }));
+  const dialog = within(screen.getByRole('dialog', { name: 'Pick white balance' }));
+  const preview = await dialog.findByTestId('white-balance-preview');
+  expect(dialog.getByRole('button', { name: 'Sample neutral patch' })).toBeDisabled();
+  fireEvent.load(preview);
+  const x = dialog.getByRole('spinbutton', { name: 'Sample X (%)' });
+  fireEvent.change(x, { target: { value: '25' } }); fireEvent.blur(x);
+  fireEvent.click(dialog.getByRole('button', { name: 'Sample neutral patch' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  expect(screen.getByLabelText('White balance correction')).toHaveTextContent('1.500');
+  const sample = fetchMock.mock.calls.find(([url]) => url.endsWith('/white-balance'))!;
+  expect(JSON.parse(sample[1]!.body as string)).toEqual({ frame: image.adjustments.frame, x: .25, y: .5 });
+  fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+  expect(screen.getByLabelText('White balance correction')).toHaveTextContent('Red 1.000 · Green 1.000 · Blue 1.000');
+  expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled();
+  fireEvent.click(screen.getByRole('button', { name: 'Redo' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Reset white balance' }));
+  expect(screen.getByLabelText('White balance correction')).toHaveTextContent('Red 1.000 · Green 1.000 · Blue 1.000');
+  for (const [name, value] of [['Exposure', '1'], ['Temperature', '12'], ['Tint', '-7'], ['Highlights', '-20'], ['Shadows', '30']]) expect(screen.getByRole('slider', { name })).toHaveValue(value);
+  fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+  expect(screen.getByLabelText('White balance correction')).toHaveTextContent('1.500');
+});
+
+it('inspects the active photograph with current unsaved edits and Before defaults through the real API client', async () => {
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(512);
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(384);
+  const fetchMock = mockServer([photo(), photo('b')]);
+  render(<App />);
+  await screen.findByTestId('photo-preview');
+  fireEvent.change(screen.getByRole('slider', { name: 'Exposure' }), { target: { value: '1.5' } });
+  fireEvent.click(screen.getByRole('button', { name: '100%' }));
+  expect(await screen.findByTestId('detail-region')).toHaveAttribute('alt', 'Edited full-resolution detail of a.CR2');
+  const requests = () => fetchMock.mock.calls.filter(([url]) => url.endsWith('/detail'));
+  expect(requests().at(-1)![0]).toBe('/api/images/a/detail');
+  expect(JSON.parse(requests().at(-1)![1]!.body as string)).toMatchObject({ adjustments: { exposure: 1.5 }, before: false, width: 512, height: 384 });
+  fireEvent.click(screen.getByRole('button', { name: 'Before' }));
+  await waitFor(() => expect(screen.getByTestId('detail-region')).toHaveAttribute('alt', 'Before full-resolution detail of a.CR2'));
+  expect(JSON.parse(requests().at(-1)![1]!.body as string)).toMatchObject({ adjustments: defaults(), before: true });
+});
+
+it.each(['pending', 'failed', 'debouncing'] as const)('anchors detail to the displayed cropped preview while its replacement is %s', async replacement => {
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(512);
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(384);
+  const image = photo();
+  image.adjustments.frame!.crop = { x: .25, y: .25, width: .5, height: .5 };
+  const fetchMock = mockServer([image]);
+  render(<App />);
+  const previewImage = await screen.findByTestId('photo-preview');
+  const original = fetchMock.getMockImplementation()!;
+  fetchMock.mockImplementation((url, init) => url.endsWith('/preview')
+    ? replacement === 'failed' ? Promise.reject(new Error('Preview failed')) : new Promise<Response>(() => {})
+    : original(url, init));
+  fireEvent.click(screen.getByRole('button', { name: replacement === 'debouncing' ? 'Reset edits' : 'Before' }));
+  if (replacement === 'debouncing') expect(fetchMock.mock.calls.filter(([url]) => url.endsWith('/preview'))).toHaveLength(1);
+  if (replacement === 'failed') await screen.findByText('Preview out of date');
+  expect(previewImage).toHaveAttribute('alt', 'Edited preview of a.CR2');
+  vi.spyOn(previewImage, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 512, height: 384 } as DOMRect);
+  fireEvent.doubleClick(previewImage, { clientX: 128, clientY: 192 });
+  await screen.findByTestId('detail-region');
+  const request = JSON.parse(fetchMock.mock.calls.filter(([url]) => url.endsWith('/detail')).at(-1)![1]!.body as string);
+  expect(request.before).toBe(replacement !== 'debouncing');
+  expect(request.x + request.width / 2).toBe(2160);
+  expect(request.y + request.height / 2).toBe(1920);
+});
 
 it('frames numerically in a modal with independent reset, history and canonical export dimensions', async () => {
   const image = { ...photo(), width: 720, height: 480, adjustments: { ...defaults(), exposure: 1 } };

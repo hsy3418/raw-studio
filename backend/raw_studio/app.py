@@ -1,3 +1,4 @@
+import asyncio
 import hashlib
 import os
 import shutil
@@ -14,15 +15,26 @@ from fastapi import FastAPI, HTTPException, Request, Response, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, StreamingResponse
 
+from .detail import DetailNoStoreMiddleware, detail_payload
 from .exposure import capture_metadata
 from .focus_jobs import FocusJobs
 from .hdr_jobs import HDRJobs
 from .imaging import decode, downsample, export_image, preview_payload
-from .models import Adjustments, ExportRequest, FocusRequest, HDRRequest, NoiseRequest
+from .models import (
+    Adjustments,
+    DetailRequest,
+    ExportRequest,
+    FocusRequest,
+    HDRRequest,
+    NoiseRequest,
+    WhiteBalanceRequest,
+)
 from .noise_jobs import NoiseJobs
 from .security import LocalOnlyMiddleware
+from .source_cache import SourceCache
 from .storage import image_lock, load_record, save_record, sync_directory
 from .thumbnails import get_thumbnail
+from .white_balance import white_balance_payload
 
 ROOT = Path(__file__).resolve().parents[2]
 HEAVY_LOCK = threading.Lock()
@@ -34,9 +46,17 @@ IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff"}
 def create_app(data_dir=None):
     app = FastAPI(title="RAW Studio", version="0.1.0")
     app.add_middleware(LocalOnlyMiddleware)
+    # Outermost user middleware: security rejections are no-store too.
+    app.add_middleware(DetailNoStoreMiddleware)
     storage = Path(data_dir or os.environ.get("RAW_STUDIO_DATA_DIR", ROOT / ".local-data"))
     app.state.data_dir = storage
     thumbnail_limiter = anyio.CapacityLimiter(2)
+    # Detail inspection has its own single slot; it never queues behind stacking.
+    detail_admission = threading.Lock()
+    detail_limiter = anyio.CapacityLimiter(1)
+    metadata_limiter = anyio.CapacityLimiter(2)
+    source_cache = SourceCache(storage)
+    app.state.source_cache = source_cache
     admission = threading.Lock()
     jobs = HDRJobs(storage, HEAVY_LOCK, admission)
     app.state.hdr_jobs = jobs
@@ -139,7 +159,10 @@ def create_app(data_dir=None):
         return Response(content, media_type="image/jpeg", headers=headers)
 
     @app.get("/api/images")
-    def list_images():
+    async def list_images():
+        return await anyio.to_thread.run_sync(read_images, limiter=metadata_limiter)
+
+    def read_images():
         # metadata.json is atomically published; private job results are deeper
         # than this glob. A concurrent deletion may remove a discovered record.
         records = []
@@ -181,6 +204,70 @@ def create_app(data_dir=None):
                 },
             )
 
+    def busy(message):
+        return HTTPException(
+            409, message, headers={"Cache-Control": "no-store", "Retry-After": "1"}
+        )
+
+    def render_detail(image_id, request, response):
+        folder = storage / str(image_id)
+        record = load_record(folder)
+        if record.get("kind") in {"hdr", "focus", "noise"}:
+            # Derived masters already have a read-only float32 mapping.
+            linear = tifffile.memmap(folder / "master.tif", mode="r")
+        else:
+            linear = source_cache.load(str(image_id), folder / "original", record["is_raw"])
+        response.headers["Cache-Control"] = "no-store"
+        if isinstance(request, WhiteBalanceRequest):
+            return white_balance_payload(linear, request, record)
+        return detail_payload(linear, request, record)
+
+    @app.post("/api/images/{image_id}/white-balance")
+    async def white_balance(image_id: UUID, request: WhiteBalanceRequest, response: Response):
+        # One inspection admission/cache/lifetime for both consumers. In
+        # particular, cancellation must not release a still-running decode.
+        return await detail(image_id, request, response)
+
+    @app.post("/api/images/{image_id}/detail")
+    async def detail(image_id: UUID, request: DetailRequest, response: Response):
+        # Admission happens on the event loop, before entering any worker queue.
+        # Only an admitted request uses the dedicated single-worker budget.
+        if not detail_admission.acquire(blocking=False):
+            raise busy("Another full-resolution detail request is running; retry shortly")
+        try:
+            if not HEAVY_LOCK.acquire(blocking=False):
+                raise busy(
+                    "Heavy image processing is in progress; retry the detail region shortly"
+                )
+            try:
+                # Native decode is not preemptible. Keep admission and the heavy
+                # lock until the worker finishes, including on cancellation.
+                with anyio.CancelScope(shield=True):
+                    # AnyIO shielding alone does not stop direct Task.cancel().
+                    # Keep a strong reference to an independent worker task,
+                    # including during worker admission. asyncio.wait does not
+                    # propagate request cancellation to that task. Drain it even
+                    # across repeated cancellation before releasing either lock.
+                    worker = asyncio.create_task(anyio.to_thread.run_sync(
+                        render_detail, image_id, request, response,
+                        limiter=detail_limiter, abandon_on_cancel=False,
+                    ))
+                    cancelled = None
+                    while not worker.done():
+                        try:
+                            await asyncio.wait({worker})
+                        except asyncio.CancelledError as exc:
+                            cancelled = exc
+                    try:
+                        return worker.result()
+                    finally:
+                        if cancelled is not None:
+                            raise cancelled
+            finally:
+                HEAVY_LOCK.release()
+        finally:
+            detail_admission.release()
+
     @app.delete("/api/images/{image_id}", status_code=204)
     def delete_image(image_id: UUID):
         if any(manager.uses_source(str(image_id)) for manager in (jobs, focus_jobs, noise_jobs)):
@@ -197,6 +284,8 @@ def create_app(data_dir=None):
             folder = storage / str(image_id)
             with image_lock(folder):
                 load_record(folder)
+                # Close mappings and drop the entry before the source disappears.
+                source_cache.discard(remove=True)
                 shutil.rmtree(folder)
                 sync_directory(storage)
             return Response(status_code=204)

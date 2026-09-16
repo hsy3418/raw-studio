@@ -79,13 +79,33 @@ def render(linear, adjustments, *, full_size=None):
     return output
 
 
+def render_region(framed, adjustments, x, y, width, height):
+    """Render only one output rectangle, tile by tile, never the whole frame."""
+    output = np.empty((height, width, 3), dtype=np.uint8)
+    for rows, columns, tile in framed.region_tiles(x, y, width, height):
+        output[rows.start - y : rows.stop - y, columns.start - x : columns.stop - x] = _render_tile(
+            tile, adjustments
+        )
+    return output
+
+
 def _render_tile(linear, adjustments):
     a = adjustments
-    pixels = np.maximum(linear, 0) * (2**a.exposure)
+    pixels = np.maximum(linear, 0)
+    if a.white_balance_red != 1 or a.white_balance_blue != 1:
+        pixels *= np.array([a.white_balance_red, 1, a.white_balance_blue], dtype=np.float32)
+    pixels *= 2**a.exposure
     if a.tone_mapping == "reinhard":
         luminance = pixels @ np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
         pixels *= ((1 + luminance / a.hdr_white_point**2) / (1 + luminance))[..., None]
     pixels = np.where(pixels <= 0.0031308, pixels * 12.92, 1.055 * pixels ** (1 / 2.4) - 0.055)
+    if a.highlights != 0 or a.shadows != 0:
+        luminance = pixels @ np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
+        t = np.clip(luminance, 0, 1)
+        pixels *= (
+            1 + 0.8 * (a.shadows / 100) * (1 - t)**2
+            + 0.8 * (a.highlights / 100) * t * (1 - t)
+        )[..., None]
     pixels = np.maximum((pixels - a.black_point) / (a.white_point - a.black_point), 0)
     pixels **= 1 / a.gamma
     contrast = 1 + a.contrast / 100 * (1.5 if a.contrast >= 0 else 1)
