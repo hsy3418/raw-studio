@@ -1,4 +1,4 @@
-# Verification — Frame, export safety, Library and stacking
+# Verification — Full-resolution inspection, Frame, Library and stacking
 
 Executed on Linux ARM64 with Python 3.12.3, rawpy 0.27.1 / LibRaw 0.22.1, Node 26.8.2, and Chromium. This is functional verification, not a claim of Lightroom-equivalent rendering or Mac compatibility.
 
@@ -6,24 +6,40 @@ Executed on Linux ARM64 with Python 3.12.3, rawpy 0.27.1 / LibRaw 0.22.1, Node 2
 
 ```text
 .venv/bin/python -m pytest backend/tests -q
-471 passed, 2 warnings in 52.46s
+595 passed, 2 warnings in 80.07s
 
 .venv/bin/ruff check backend
 All checks passed!
 
 npm --prefix frontend test -- --run
-16 test files passed; 268 tests passed
+20 test files passed; 321 tests passed
 
 npm --prefix frontend run build
 TypeScript compilation and Vite production build passed
 
 cd e2e && CI=1 npm test
-33 passed (2.9m)
+44 passed (3.2m)
 ```
 
 The final browser run started a fresh local service automatically and served the production build, not the Vite development server. It tested real HTTP APIs and Chromium. The export failure test injects a failed save and delays a real export response; the empty-catalog test explicitly mocks an empty metadata response. Successful imports, rendering and downloaded-image checks use the real backend. Frontend unit/component tests use explicit fetch mocks.
 
 GitHub Actions runs backend tests, frontend tests/build, and Chromium integration tests on pushes and pull requests. Consult the repository Actions tab for the current remote run status; the above results are local execution results.
+
+## Full-resolution inspection (#7; detail subset of #31)
+
+- The recovered implementation was integrated on top of the merged Library layout fix. Before review fixes, the complete local baseline passed: 572 backend tests, 312 frontend tests and 41 production-browser tests. One initial backend invocation hit the tool's outer timeout without a test assertion failure; the subsequent complete run passed in 79.97s.
+- Lossless PNG region/export comparisons cover identity, crop, quarter-turns, flips, straightening, neighboring regions, and original/HDR/focus/noise Before semantics. Known checker/noise/halo/star-shaped patterns test numerical fidelity, not astrophotography alignment or real-scene stacking quality. Genuine RAW tests include the supplied Canon CR2.
+- Production Chromium tests exercise current edits, Before, Frame, pan, zoom, Fit, navigation, reload, request bounds and failure/retry behavior at DPR 1 and 2. The full-resolution PNG shown in the browser is compared against the matching rectangle of an actual full-resolution export. Preview magnification remains a separate mode.
+- Independent review identified direct asyncio task-cancellation lock lifetime, dimension-changed sources, error cache headers, stale displayed-preview anchoring, and debounce bypass. Additional browser regressions reproduced a 163-pixel anchor error, missing keyboard focus after a real mouse click, and six detail requests instead of two during a burst of five edits. These are explicit failure cases, not claims that passing the initial suite established complete correctness.
+
+- The review regressions now pass: native work is drained before releasing admission/heavy locks even after repeated direct task cancellation; changed source dimensions return an explicit reimport conflict; detail-wide middleware marks validation, decode, storage and security errors no-store without altering thumbnail caching. The visible preview carries its successful-render frame snapshot into double-click mapping; detail scheduling preserves the latest debounce deadline; a real photo click focuses keyboard panning.
+- Final parent-run verification: 595 backend tests, 321 frontend tests, all 44 production-browser tests, production build, backend Ruff and diff checks pass. The focused inspection suite contains eight browser scenarios. All three added browser regressions were observed RED before their fixes and GREEN afterward. The complete run preserves the merged Library layout tests.
+
+### Observed RAW inspection resource cost
+
+A fresh Linux ARM64/Python 3.12.3 in-process TestClient run used the supplied `1P5A4470.CR2`, decoded at 5796×3870, and requested five 512×512 regions. Import took 1297.26ms; first detail took 2342.74ms; subsequent detail calls took 140.72, 140.85, 140.62 and 140.47ms. The single cached `source.npy` was 269,166,368 bytes, with a 316-byte descriptor. Peak process RSS including import was 787,044 KiB. Input and app-managed original hashes remained unchanged; deleting the owned import removed the cache.
+
+These are one observed in-process run, not latency guarantees or target-Mac/browser timings. Native RAW decode remains whole-image work; the bounded 1024×1024 output region and <=256×256 sampling tiles do not imply constant-memory source decoding. The source cache replaces its previous entry rather than growing with the catalog. See [inspection semantics and limits](INSPECTION.md) and [contract](INSPECTION-CONTRACT.md). Wider color/profile/recovery gates remain #31; Mac validation remains #30.
 
 ## Frame geometry (#8; geometry portion of #31)
 

@@ -37,6 +37,13 @@ export interface Preview {
   clipping: { shadows: number; highlights: number };
 }
 export interface Health { status: string; raw_supported: boolean; version: string }
+/** Strict full-resolution OUTPUT-pixel region request body from the inspection contract. */
+export interface DetailRequest { adjustments: Adjustments; before: boolean; x: number; y: number; width: number; height: number }
+export interface DetailRegion {
+  image: string; x: number; y: number; width: number; height: number;
+  output_width: number; output_height: number; source_width: number; source_height: number;
+  representation: 'edited' | 'before';
+}
 export const defaults = (kind?: ImageRecord['kind']): Adjustments => ({
   frame: identityFrame(),
   tone_mapping: kind === 'hdr' ? 'reinhard' : 'none', hdr_white_point: 4,

@@ -1,4 +1,4 @@
-import type { Adjustments, NoiseJob, NoiseRequest, FocusJob, FocusRequest, HDRJob, HDRRequest, ImageRecord, Preview } from './types';
+import type { Adjustments, DetailRegion, DetailRequest, NoiseJob, NoiseRequest, FocusJob, FocusRequest, HDRJob, HDRRequest, ImageRecord, Preview } from './types';
 
 export class APIError extends Error {
   constructor(message: string, public status: number) { super(message); }
@@ -60,5 +60,6 @@ export const api = {
   },
   list: () => json<ImageRecord[]>('/images', 'GET'),
   preview: (id: string, adjustments: Adjustments, signal?: AbortSignal) => json<Preview>(`${imagePath(id)}/preview`, 'POST', adjustments, signal),
+  detail: (id: string, body: DetailRequest, signal?: AbortSignal) => json<DetailRegion>(`${imagePath(id)}/detail`, 'POST', body, signal),
   save: (id: string, adjustments: Adjustments) => json<ImageRecord>(`${imagePath(id)}/adjustments`, 'PUT', adjustments),
 };

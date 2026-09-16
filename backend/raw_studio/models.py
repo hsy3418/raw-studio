@@ -122,3 +122,14 @@ class ExportRequest(StrictModel):
     adjustments: Adjustments
     format: Literal["jpeg", "png"]
     quality: int = Field(default=95, ge=1, le=100)
+
+
+class DetailRequest(StrictModel):
+    """Full-resolution inspection rectangle in effective framed output pixels."""
+
+    adjustments: Adjustments = Field(default_factory=Adjustments)
+    before: StrictBool = False
+    x: int = Field(default=0, ge=0, strict=True)
+    y: int = Field(default=0, ge=0, strict=True)
+    width: int = Field(ge=1, le=1024, strict=True)
+    height: int = Field(ge=1, le=1024, strict=True)

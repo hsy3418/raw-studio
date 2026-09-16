@@ -80,15 +80,33 @@ class FrameRenderer:
             self.direct = True
 
     def tiles(self, tile_size=256):
+        yield from self.region_tiles(0, 0, self.width, self.height, tile_size)
+
+    def region_tiles(self, region_x, region_y, region_width, region_height, tile_size=256):
+        """Yield tiles covering one output rectangle in absolute output coordinates.
+
+        Sampling positions come from the same global expressions the whole-image
+        walk uses, so independently requested adjoining regions cannot seam.
+        """
         if type(tile_size) is not int or tile_size < 1:
             raise ValueError("Tile size must be a positive integer")
+        bounds = (region_x, region_y, region_width, region_height)
+        if any(type(value) is not int or isinstance(value, bool) for value in bounds):
+            raise ValueError("Region bounds must be integers")
+        if (
+            min(region_width, region_height) < 1
+            or min(region_x, region_y) < 0
+            or region_x + region_width > self.width
+            or region_y + region_height > self.height
+        ):
+            raise ValueError("Region must be a nonempty rectangle inside the output")
         tile_size = min(tile_size, 256)
         height, width = self.source.shape[:2]
         c, s = math.cos(math.radians(self.angle)), math.sin(math.radians(self.angle))
-        for top in range(0, self.height, tile_size):
-            for left in range(0, self.width, tile_size):
-                rows = slice(top, min(self.height, top + tile_size))
-                columns = slice(left, min(self.width, left + tile_size))
+        for top in range(region_y, region_y + region_height, tile_size):
+            for left in range(region_x, region_x + region_width, tile_size):
+                rows = slice(top, min(region_y + region_height, top + tile_size))
+                columns = slice(left, min(region_x + region_width, left + tile_size))
                 if self.direct:
                     tile = self.source[
                         self.top + rows.start : self.top + rows.stop,

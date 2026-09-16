@@ -79,6 +79,16 @@ def render(linear, adjustments, *, full_size=None):
     return output
 
 
+def render_region(framed, adjustments, x, y, width, height):
+    """Render only one output rectangle, tile by tile, never the whole frame."""
+    output = np.empty((height, width, 3), dtype=np.uint8)
+    for rows, columns, tile in framed.region_tiles(x, y, width, height):
+        output[rows.start - y : rows.stop - y, columns.start - x : columns.stop - x] = _render_tile(
+            tile, adjustments
+        )
+    return output
+
+
 def _render_tile(linear, adjustments):
     a = adjustments
     pixels = np.maximum(linear, 0) * (2**a.exposure)

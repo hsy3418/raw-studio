@@ -18,7 +18,7 @@ Raw Studio is for photographers who want serious editing control without a studi
 The [specific roadmap](docs/ROADMAP.md) defines ordered work, dependencies and acceptance gates. [GitHub tracker #25](https://github.com/hsy3418/raw-studio/issues/25) mirrors that order; milestones and priority labels—not issue numbers—express priority.
 
 1. **Correctness fix delivered:** single-photo Export is restricted to Develop, preventing Library selection from exporting the last-developed image ([#27](https://github.com/hsy3418/raw-studio/issues/27)).
-2. **Finish a keeper:** [crop/straighten](docs/FRAME.md) is implemented; next is true 1:1 inspection → essential RAW white balance/light controls, with a calmer workspace and render-correctness contract; follow with lens correction and single-frame detail tools.
+2. **Finish a keeper:** [crop/straighten](docs/FRAME.md) and [full-resolution inspection](docs/INSPECTION.md) are implemented; next is essential RAW white balance/light controls, with a calmer workspace and render-correctness contract; follow with lens correction and single-frame detail tools.
 3. **Finish a shoot:** multi-selection → keeper/reject → linked comparison → selective edit reuse → batch export. Outing/album organization is optional, not an import prerequisite.
 4. **Specialist value:** gradients/manual masks, targeted color and B&W, perspective, source/result grouping and real HDR/focus/noise quality validation.
 5. **Reliable delivery:** evidence-led Mac startup/distribution, recovery/support readiness and an independent pilot before a paid-release decision.
@@ -91,6 +91,8 @@ Use **Library** for an adjustable thumbnail grid with 48 photographs per page. S
 The filmstrip opens by default and lists all imported images. Imports reopen it if hidden. Select a card to return to that photo, or use **Delete selected** to remove only its app-managed copy after confirmation. Use **Hide filmstrip** for more preview space.
 
 Use **+ / −** to magnify the preview and drag the magnified photograph to pan. **Fit** recenters it and fits the entire image. Magnification is relative to Fit and uses the existing reduced-resolution preview—not full-resolution 1:1 inspection. Zooming does not change saved edits or export dimensions. Selecting another photo resets the view to Fit.
+
+Use **100%** (or double-click a location in the photograph) for genuine [full-resolution inspection](docs/INSPECTION.md). One rendered output pixel maps to one CSS pixel at 100%, with magnification up to 400%. Drag or focus the detail viewport and use arrow keys to pan. Current edits, Before and framing use the same rendering as full-resolution PNG export. Fit returns to the reduced preview; view changes do not save edits. First entry may decode the whole original; subsequent pans use a single disposable decoded-source cache, not a growing per-photo cache.
 
 ## Tests
 

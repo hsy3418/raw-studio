@@ -14,6 +14,7 @@ import { NoiseProvenance } from './NoiseProvenance';
 import { NumberInput } from './NumberInput';
 import { PhotoViewer } from './PhotoViewer';
 import { defaults } from './types';
+import { api } from './api';
 import { FrameDialog } from './FrameDialog';
 import { frameDimensions } from './frame';
 
@@ -128,7 +129,7 @@ export default function App() {
           onDrop={(event) => { event.preventDefault(); setDragging(false); importFiles(event.dataTransfer.files); }}>
           {dragging && <div className="drop-overlay">Drop photographs to import</div>}
           {selected ? <>
-            {state.preview ? <PhotoViewer key={selected.id} preview={state.preview} alt={`${state.previewBefore ? 'Before' : 'Edited'} preview of ${selected.filename}`} /> : <p role="status" className="render-placeholder">{state.previewBusy ? 'Rendering preview…' : 'Preview unavailable. Reconnect to try again.'}</p>}
+            {state.preview ? <PhotoViewer key={selected.id} preview={state.preview} previewFrame={state.previewFrame} alt={`${state.previewBefore ? 'Before' : 'Edited'} preview of ${selected.filename}`} inspection={{ image: selected, adjustments: state.adjustments ?? defaults(selected.kind), before: state.before, disabled: busy || state.loading || modal !== null, fetchDetail: api.detail }} /> : <p role="status" className="render-placeholder">{state.previewBusy ? 'Rendering preview…' : 'Preview unavailable. Reconnect to try again.'}</p>}
             {state.previewBusy && <div className="render-status" role="status"><i className="spinner" />{state.before ? 'Rendering before…' : 'Updating preview…'}</div>}
             {state.previewError && <div className="preview-error" role="alert"><strong>{state.preview ? 'Preview out of date' : 'Preview unavailable'}</strong><span>{state.previewError}</span><button disabled={busy} onClick={() => void editor.retryPreview()}>Retry preview</button></div>}
             {state.preview && <div className="view-label">{state.previewBefore ? (selected.kind === 'hdr' ? 'BEFORE · DEFAULT HDR TONE MAP' : selected.kind === 'noise' ? 'BEFORE · NOISE MASTER' : selected.kind === 'focus' ? 'BEFORE · FOCUS MASTER' : 'BEFORE · CAMERA DECODE') : 'EDITED'}</div>}

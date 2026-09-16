@@ -23,6 +23,44 @@ describe('editor lifecycle', () => {
   let editor: Editor;
   beforeEach(() => { vi.useFakeTimers(); });
   afterEach(() => { editor?.dispose(); vi.useRealTimers(); });
+  it('publishes frame provenance only with the accepted preview and retains it through debounce, failure and stale responses', async () => {
+    const fetchMock = server(); editor = new Editor();
+    expect(editor.getSnapshot().previewFrame).toBeNull();
+    await editor.load();
+    const original = fetchMock.getMockImplementation()!;
+    const crop = { ...defaults().frame!, crop: { x: .25, y: .25, width: .5, height: .5 } };
+    editor.change({ frame: crop });
+    expect(editor.getSnapshot().previewFrame).toEqual(defaults().frame);
+    await vi.advanceTimersByTimeAsync(250);
+    expect(editor.getSnapshot().previewFrame).toEqual(crop);
+    expect(editor.getSnapshot().previewBefore).toBe(false);
+    let finish!: (response: Response) => void;
+    fetchMock.mockImplementation((url, init) => url.endsWith('/preview')
+      ? new Promise<Response>(resolve => { finish = resolve; }) : original(url, init));
+    const pending = editor.setBefore(true);
+    expect(editor.getSnapshot().previewFrame).toEqual(crop);
+    expect(editor.getSnapshot().previewBefore).toBe(false);
+    fetchMock.mockImplementation((url, init) => url.endsWith('/preview')
+      ? Promise.reject(new Error('Preview unavailable')) : original(url, init));
+    await editor.setBefore(false);
+    expect(editor.getSnapshot().previewError).toBe('Preview unavailable');
+    finish(response(preview('stale-before'))); await pending;
+    expect(editor.getSnapshot().previewFrame).toEqual(crop);
+    expect(editor.getSnapshot().previewBefore).toBe(false);
+    expect(editor.getSnapshot().preview?.image).not.toBe(preview('stale-before').image);
+    fetchMock.mockImplementation(original);
+    await editor.setBefore(true);
+    expect(editor.getSnapshot().previewFrame).toEqual(defaults().frame);
+    expect(editor.getSnapshot().previewBefore).toBe(true);
+    // Switching clears provenance together with the pixels, before the new fetch settles.
+    fetchMock.mockImplementation((url, init) => url.endsWith('/preview')
+      ? new Promise<Response>(resolve => { finish = resolve; }) : original(url, init));
+    const switching = editor.select('b'); await tick();
+    expect(editor.getSnapshot().preview).toBeNull();
+    expect(editor.getSnapshot().previewFrame).toBeNull();
+    finish(response(preview('b'))); await switching;
+    expect(editor.getSnapshot().previewFrame).toEqual(defaults().frame);
+  });
   it('hydrates legacy frames, persists geometry before switching and leaves Before unframed', async () => {
     const legacy = record('a'); delete legacy.adjustments.frame;
     const fetchMock = server([legacy, record('b')]); editor = new Editor(); await editor.load();

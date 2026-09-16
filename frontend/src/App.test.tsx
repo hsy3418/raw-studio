@@ -14,6 +14,11 @@ function mockServer(images: ImageRecord[] = []) {
     else if (url === '/api/images' && init?.method === 'POST') value = photo();
     else if (url === '/api/images') value = images;
     else if (url.endsWith('/preview')) value = rendered;
+    else if (url.endsWith('/detail')) {
+      const body = JSON.parse(init!.body as string);
+      value = { image: 'data:image/png;base64,QQ==', ...body, output_width: 5760, output_height: 3840,
+        source_width: 5760, source_height: 3840, representation: body.before ? 'before' : 'edited' };
+    }
     else if (url.endsWith('/adjustments')) value = { ...photo(url.split('/')[3]), adjustments: JSON.parse(init!.body as string) };
     else if (url.endsWith('/export')) return new Response('export bytes', { headers: { 'content-type': 'image/jpeg' } });
     else if (init?.method === 'DELETE') return new Response(null, { status: 204 });
@@ -24,6 +29,48 @@ function mockServer(images: ImageRecord[] = []) {
   return fetchMock;
 }
 afterEach(() => vi.useRealTimers());
+
+it('inspects the active photograph with current unsaved edits and Before defaults through the real API client', async () => {
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(512);
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(384);
+  const fetchMock = mockServer([photo(), photo('b')]);
+  render(<App />);
+  await screen.findByTestId('photo-preview');
+  fireEvent.change(screen.getByRole('slider', { name: 'Exposure' }), { target: { value: '1.5' } });
+  fireEvent.click(screen.getByRole('button', { name: '100%' }));
+  expect(await screen.findByTestId('detail-region')).toHaveAttribute('alt', 'Edited full-resolution detail of a.CR2');
+  const requests = () => fetchMock.mock.calls.filter(([url]) => url.endsWith('/detail'));
+  expect(requests().at(-1)![0]).toBe('/api/images/a/detail');
+  expect(JSON.parse(requests().at(-1)![1]!.body as string)).toMatchObject({ adjustments: { exposure: 1.5 }, before: false, width: 512, height: 384 });
+  fireEvent.click(screen.getByRole('button', { name: 'Before' }));
+  await waitFor(() => expect(screen.getByTestId('detail-region')).toHaveAttribute('alt', 'Before full-resolution detail of a.CR2'));
+  expect(JSON.parse(requests().at(-1)![1]!.body as string)).toMatchObject({ adjustments: defaults(), before: true });
+});
+
+it.each(['pending', 'failed', 'debouncing'] as const)('anchors detail to the displayed cropped preview while its replacement is %s', async replacement => {
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(512);
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(384);
+  const image = photo();
+  image.adjustments.frame!.crop = { x: .25, y: .25, width: .5, height: .5 };
+  const fetchMock = mockServer([image]);
+  render(<App />);
+  const previewImage = await screen.findByTestId('photo-preview');
+  const original = fetchMock.getMockImplementation()!;
+  fetchMock.mockImplementation((url, init) => url.endsWith('/preview')
+    ? replacement === 'failed' ? Promise.reject(new Error('Preview failed')) : new Promise<Response>(() => {})
+    : original(url, init));
+  fireEvent.click(screen.getByRole('button', { name: replacement === 'debouncing' ? 'Reset edits' : 'Before' }));
+  if (replacement === 'debouncing') expect(fetchMock.mock.calls.filter(([url]) => url.endsWith('/preview'))).toHaveLength(1);
+  if (replacement === 'failed') await screen.findByText('Preview out of date');
+  expect(previewImage).toHaveAttribute('alt', 'Edited preview of a.CR2');
+  vi.spyOn(previewImage, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 512, height: 384 } as DOMRect);
+  fireEvent.doubleClick(previewImage, { clientX: 128, clientY: 192 });
+  await screen.findByTestId('detail-region');
+  const request = JSON.parse(fetchMock.mock.calls.filter(([url]) => url.endsWith('/detail')).at(-1)![1]!.body as string);
+  expect(request.before).toBe(replacement !== 'debouncing');
+  expect(request.x + request.width / 2).toBe(2160);
+  expect(request.y + request.height / 2).toBe(1920);
+});
 
 it('frames numerically in a modal with independent reset, history and canonical export dimensions', async () => {
   const image = { ...photo(), width: 720, height: 480, adjustments: { ...defaults(), exposure: 1 } };
