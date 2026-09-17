@@ -23,7 +23,10 @@ export interface LensProfiles {
 }
 export interface Lens { profile: string | null; distortion: boolean; vignetting: boolean; tca: boolean }
 export const identityLens = (): Lens => ({ profile: null, distortion: false, vignetting: false, tca: false });
+export interface Detail { luminance: number; color: number; sharpening: number }
+export const identityDetail = (): Detail => ({ luminance: 0, color: 0, sharpening: 0 });
 export interface Adjustments {
+  detail?: Detail;
   lens?: Lens;
   frame?: Frame;
   white_balance_red: number; white_balance_blue: number;
@@ -32,7 +35,7 @@ export interface Adjustments {
   saturation: number; black_point: number; white_point: number; gamma: number;
   curve: Point[]; tone_mapping: 'none' | 'reinhard'; hdr_white_point: number;
 }
-export type Scalar = Exclude<keyof Adjustments, 'curve' | 'tone_mapping' | 'frame' | 'lens'>;
+export type Scalar = Exclude<keyof Adjustments, 'curve' | 'tone_mapping' | 'frame' | 'lens' | 'detail'>;
 export interface ImageRecord {
   id: string; filename: string; width: number; height: number; is_raw: boolean;
   created_at: string; captured_at?: string | null; adjustments: Adjustments;
@@ -61,7 +64,7 @@ export interface DetailRegion {
   representation: 'edited' | 'before';
 }
 export const defaults = (kind?: ImageRecord['kind']): Adjustments => ({
-  frame: identityFrame(), lens: identityLens(),
+  frame: identityFrame(), lens: identityLens(), detail: identityDetail(),
   white_balance_red: 1, white_balance_blue: 1, highlights: 0, shadows: 0,
   tone_mapping: kind === 'hdr' ? 'reinhard' : 'none', hdr_white_point: 4,
   exposure: 0, contrast: 0, temperature: 0, tint: 0, saturation: 0,

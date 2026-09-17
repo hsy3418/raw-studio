@@ -51,7 +51,14 @@ class Lens(StrictModel):
     tca: StrictBool = False
 
 
+class Detail(StrictModel):
+    luminance: float = Field(default=0, ge=0, le=100, strict=True)
+    color: float = Field(default=0, ge=0, le=100, strict=True)
+    sharpening: float = Field(default=0, ge=0, le=100, strict=True)
+
+
 class Adjustments(StrictModel):
+    detail: Detail = Field(default_factory=Detail)
     lens: Lens = Field(default_factory=Lens)
     frame: Frame = Field(default_factory=Frame)
     tone_mapping: Literal["none", "reinhard"] = "none"

@@ -7,6 +7,7 @@ from fastapi import HTTPException
 from PIL import Image, ImageCms, ImageOps
 
 from .frame import FrameRenderer
+from .single_frame import filtered_tiles
 
 MAX_PIXELS = 50_000_000
 
@@ -86,7 +87,7 @@ def correction_renderer(linear, adjustments, *, full_size=None, lens_context=Non
 def render(linear, adjustments, *, full_size=None, lens_context=None):
     framed = correction_renderer(linear, adjustments, full_size=full_size, lens_context=lens_context)
     output = np.empty((framed.height, framed.width, 3), dtype=np.uint8)
-    for rows, columns, tile in framed.tiles():
+    for rows, columns, tile in filtered_tiles(framed, adjustments.detail):
         output[rows, columns] = _render_tile(tile, adjustments)
     return output
 
@@ -94,7 +95,7 @@ def render(linear, adjustments, *, full_size=None, lens_context=None):
 def render_region(framed, adjustments, x, y, width, height):
     """Render only one output rectangle, tile by tile, never the whole frame."""
     output = np.empty((height, width, 3), dtype=np.uint8)
-    for rows, columns, tile in framed.region_tiles(x, y, width, height):
+    for rows, columns, tile in filtered_tiles(framed, adjustments.detail, x, y, width, height):
         output[rows.start - y : rows.stop - y, columns.start - x : columns.stop - x] = _render_tile(
             tile, adjustments
         )

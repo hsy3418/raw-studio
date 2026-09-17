@@ -5,6 +5,7 @@ import { Library, PAGE_SIZE } from './Library';
 import { readLibraryView, saveLibraryView, type LibraryView } from './library-state';
 import { Controls } from './Controls';
 import { LensControls } from './LensControls';
+import { DetailControls } from './DetailControls';
 import { Filmstrip } from './Filmstrip';
 import { MergeMenu } from './MergeMenu';
 import './Workspace.css';
@@ -154,6 +155,7 @@ export default function App() {
       {selected && <aside className="develop-panel" aria-label="Develop adjustments"><div className="panel-heading"><h2>Develop</h2><span>NON-DESTRUCTIVE</span></div>
         <Histogram preview={state.preview} before={state.previewBefore} busy={state.previewBusy} />
         <Controls kind={selected?.kind} adjustments={state.adjustments} disabled={!selected || busy || state.loading || state.before || modal !== null} onChange={(patch) => editor.change(patch)} onPickWhiteBalance={() => setModal('white-balance')} />
+        <DetailControls detail={state.adjustments?.detail} disabled={busy || state.loading || state.before || modal !== null} onChange={detail => editor.change({ detail })} />
         <LensControls imageId={selected.id} lens={state.adjustments?.lens} disabled={busy || state.loading || state.before || modal !== null} onChange={lens => editor.change({ lens })} />
         {selected?.kind === 'hdr' && <section className="control-section hdr-master">
           <button disabled={busy} onClick={() => void download(true)}>Download HDR master</button>

@@ -30,6 +30,135 @@ function mockServer(images: ImageRecord[] = []) {
 }
 afterEach(() => vi.useRealTimers());
 
+it('edits single-frame detail independently with isolated reset, history and Before guards', async () => {
+  const image = photo();
+  image.adjustments = { ...defaults(), exposure: 1, white_balance_red: 1.2,
+    lens: { ...defaults().lens!, profile: 'p', distortion: true },
+    frame: { ...defaults().frame!, rotation: 90 } };
+  const original = structuredClone(image.adjustments);
+  const fetchMock = mockServer([image]);
+  render(<App />); await screen.findByTestId('photo-preview');
+  const summary = screen.getByText('Noise & sharpening', { selector: 'summary' });
+  expect(summary.parentElement?.tagName).toBe('DETAILS');
+  expect(summary.parentElement).not.toHaveAttribute('open');
+  fireEvent.click(summary);
+  for (const [name, value] of [['Luminance noise reduction', '25'], ['Color noise reduction', '40'], ['Sharpening', '60']]) {
+    fireEvent.change(screen.getByRole('slider', { name }), { target: { value } });
+  }
+  const edited = { ...original, detail: { luminance: 25, color: 40, sharpening: 60 } };
+  await waitFor(() => {
+    const save = fetchMock.mock.calls.filter(([url]) => url.endsWith('/adjustments')).at(-1);
+    expect(save).toBeDefined();
+    expect(JSON.parse(save![1]!.body as string)).toEqual(edited);
+  });
+  expect(image.adjustments).toEqual(original);
+  fireEvent.click(screen.getByRole('button', { name: 'Reset detail' }));
+  for (const name of ['Luminance noise reduction', 'Color noise reduction', 'Sharpening']) expect(screen.getByRole('slider', { name })).toHaveValue('0');
+  expect(screen.getByRole('slider', { name: 'Exposure' })).toHaveValue('1');
+  fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+  expect(screen.getByRole('slider', { name: 'Sharpening' })).toHaveValue('60');
+  fireEvent.click(screen.getByRole('button', { name: 'Redo' }));
+  expect(screen.getByRole('slider', { name: 'Sharpening' })).toHaveValue('0');
+  fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Before' }));
+  for (const name of ['Luminance noise reduction', 'Color noise reduction', 'Sharpening']) {
+    expect(screen.getByRole('slider', { name })).toBeDisabled();
+    expect(screen.getByRole('spinbutton', { name: `${name} value` })).toBeDisabled();
+  }
+  expect(screen.getByRole('button', { name: 'Reset detail' })).toBeDisabled();
+  await waitFor(() => {
+    const preview = fetchMock.mock.calls.filter(([url]) => url.endsWith('/preview')).at(-1)!;
+    expect(JSON.parse(preview[1]!.body as string)).toEqual(defaults());
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Before' }));
+  expect(screen.getByRole('slider', { name: 'Sharpening' })).toBeEnabled();
+  expect(screen.getByRole('slider', { name: 'Sharpening' })).toHaveValue('60');
+});
+
+it('restores saved detail controls on remount and inspects the latest unsaved values at 100%', async () => {
+  const images = [photo()];
+  const fetchMock = mockServer(images); const original = fetchMock.getMockImplementation()!;
+  fetchMock.mockImplementation(async (url, init) => {
+    if (url.endsWith('/adjustments')) images[0] = { ...images[0], adjustments: JSON.parse(init!.body as string) };
+    return original(url, init);
+  });
+  const mounted = render(<App />); await screen.findByTestId('photo-preview');
+  fireEvent.click(screen.getByText('Noise & sharpening', { selector: 'summary' }));
+  for (const [name, value] of [['Luminance noise reduction', '20'], ['Color noise reduction', '40'], ['Sharpening', '60']]) fireEvent.change(screen.getByRole('slider', { name }), { target: { value } });
+  await waitFor(() => expect(screen.getByTestId('save-status')).toHaveTextContent('Saved locally'));
+  mounted.unmount(); render(<App />); await screen.findByTestId('photo-preview');
+  fireEvent.click(screen.getByText('Noise & sharpening', { selector: 'summary' }));
+  for (const [name, value] of [['Luminance noise reduction', 20], ['Color noise reduction', 40], ['Sharpening', 60]] as const) expect(screen.getByRole('spinbutton', { name: `${name} value` })).toHaveValue(value);
+  fireEvent.click(screen.getByRole('button', { name: 'Reset edits' }));
+  expect(screen.getByRole('slider', { name: 'Sharpening' })).toHaveValue('0');
+  fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+  expect(screen.getByRole('slider', { name: 'Sharpening' })).toHaveValue('60');
+  fireEvent.change(screen.getByRole('slider', { name: 'Sharpening' }), { target: { value: '80' } });
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(512);
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(384);
+  fireEvent.click(screen.getByRole('button', { name: '100%' }));
+  await screen.findByTestId('detail-region');
+  const requests = () => fetchMock.mock.calls.filter(([url]) => url.endsWith('/detail'));
+  expect(JSON.parse(requests().at(-1)![1]!.body as string)).toMatchObject({ adjustments: { detail: { luminance: 20, color: 40, sharpening: 80 } }, before: false });
+  fireEvent.click(screen.getByRole('button', { name: 'Before' }));
+  await waitFor(() => expect(screen.getByTestId('detail-region')).toHaveAttribute('alt', 'Before full-resolution detail of a.CR2'));
+  expect(JSON.parse(requests().at(-1)![1]!.body as string)).toMatchObject({ adjustments: { detail: { luminance: 0, color: 0, sharpening: 0 } }, before: true });
+});
+
+it('disables detail during import and hydrates imported legacy detail without a startup save', async () => {
+  const fetchMock = mockServer([photo()]); const original = fetchMock.getMockImplementation()!;
+  let finish!: (value: Response) => void;
+  fetchMock.mockImplementation((url, init) => url === '/api/images' && init?.method === 'POST'
+    ? new Promise<Response>(resolve => { finish = resolve; }) : original(url, init));
+  render(<App />); await screen.findByTestId('photo-preview');
+  fireEvent.click(screen.getByText('Noise & sharpening', { selector: 'summary' }));
+  fireEvent.change(screen.getByLabelText('Import photographs'), { target: { files: [new File(['mock raw'], 'b.CR2')] } });
+  await waitFor(() => expect(finish).toBeDefined());
+  for (const name of ['Luminance noise reduction', 'Color noise reduction', 'Sharpening']) {
+    expect(screen.getByRole('slider', { name })).toBeDisabled();
+    expect(screen.getByRole('spinbutton', { name: `${name} value` })).toBeDisabled();
+  }
+  expect(screen.getByRole('button', { name: 'Reset detail' })).toBeDisabled();
+  const legacy = photo('b'); delete legacy.adjustments.detail;
+  await act(async () => finish(new Response(JSON.stringify(legacy))));
+  await waitFor(() => expect(screen.getByTestId('photo-preview')).toHaveAttribute('alt', 'Edited preview of b.CR2'));
+  expect(screen.getByRole('slider', { name: 'Sharpening' })).toBeEnabled();
+  expect(screen.getByRole('slider', { name: 'Sharpening' })).toHaveValue('0');
+  expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false);
+});
+
+it.each(['pending', 'failed'] as const)('exports current detail edits when persistence is %s and disables modal editing', async persistence => {
+  const image = photo();
+  const fetchMock = mockServer([image]); const original = fetchMock.getMockImplementation()!;
+  fetchMock.mockImplementation((url, init) => url.endsWith('/adjustments')
+    ? persistence === 'failed' ? Promise.reject(new Error('Save unavailable')) : new Promise<Response>(() => {})
+    : original(url, init));
+  const create = vi.fn().mockReturnValue('blob:detail-export');
+  vi.stubGlobal('URL', { createObjectURL: create, revokeObjectURL: vi.fn() });
+  const download = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+  render(<App />); await screen.findByTestId('photo-preview');
+  fireEvent.click(screen.getByText('Noise & sharpening', { selector: 'summary' }));
+  fireEvent.change(screen.getByRole('slider', { name: 'Luminance noise reduction' }), { target: { value: '35' } });
+  fireEvent.change(screen.getByRole('slider', { name: 'Color noise reduction' }), { target: { value: '55' } });
+  const number = screen.getByRole('spinbutton', { name: 'Sharpening value' });
+  fireEvent.change(number, { target: { value: '75' } }); fireEvent.blur(number);
+  await waitFor(() => expect(screen.getByTestId('save-status')).toHaveTextContent(persistence === 'failed' ? 'Save failed' : 'Saving…'));
+  fireEvent.click(screen.getByRole('button', { name: 'Export' }));
+  for (const label of ['Luminance noise reduction', 'Color noise reduction', 'Sharpening']) {
+    expect(screen.getByRole('slider', { name: label })).toBeDisabled();
+    expect(screen.getByRole('spinbutton', { name: `${label} value` })).toBeDisabled();
+  }
+  expect(screen.getByRole('button', { name: 'Reset detail', hidden: true })).toBeDisabled();
+  const dialog = within(screen.getByRole('dialog', { name: 'Export photograph' }));
+  fireEvent.change(dialog.getByLabelText('File format'), { target: { value: 'png' } });
+  fireEvent.click(dialog.getByRole('button', { name: 'Download image' }));
+  await waitFor(() => expect(create).toHaveBeenCalledOnce());
+  expect(download).toHaveBeenCalledOnce(); expect(create.mock.calls[0][0].size).toBe(12);
+  const request = fetchMock.mock.calls.find(([url]) => url.endsWith('/export'))!;
+  expect(JSON.parse(request[1]!.body as string)).toEqual({ adjustments: { ...image.adjustments, detail: { luminance: 35, color: 55, sharpening: 75 } }, format: 'png', quality: 95 });
+  expect(screen.getByTestId('save-status')).toHaveTextContent(persistence === 'failed' ? 'Save failed' : 'Saving…');
+});
+
 it('offers a detected lens without applying it and persists only explicit independent corrections', async () => {
   const image = photo(); image.adjustments.exposure = 1;
   const fetchMock = mockServer([image]);
