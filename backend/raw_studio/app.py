@@ -15,11 +15,12 @@ from fastapi import FastAPI, HTTPException, Request, Response, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, StreamingResponse
 
-from .detail import DetailNoStoreMiddleware, detail_payload
+from .detail import DetailNoStoreMiddleware, detail_payload, effective_adjustments
 from .exposure import capture_metadata
 from .focus_jobs import FocusJobs
 from .hdr_jobs import HDRJobs
 from .imaging import decode, downsample, export_image, preview_payload
+from .lens import lens_profiles, validate_lens
 from .models import (
     Adjustments,
     DetailRequest,
@@ -108,7 +109,7 @@ def create_app(data_dir=None):
                 is_raw = extension in RAW_EXTENSIONS
                 linear = decode(original, is_raw)
                 height, width = linear.shape[:2]
-                capture = capture_metadata(original)
+                capture = capture_metadata(original, include_lens=True)
                 record = {
                     "id": image_id,
                     "filename": file.filename,
@@ -117,6 +118,7 @@ def create_app(data_dir=None):
                     "is_raw": is_raw,
                     "kind": "original",
                     "exposure_ev": capture["exposure_ev"],
+                    "lens_metadata": capture["lens_metadata"],
                     "captured_at": capture["captured_at"],
                     "created_at": datetime.now(UTC).isoformat(),
                     "adjustments": Adjustments().model_dump(),
@@ -135,9 +137,16 @@ def create_app(data_dir=None):
         with HEAVY_LOCK:
             folder = storage / str(image_id)
             record = load_record(folder)
+            context = validate_lens(folder, record, adjustments.lens)
             linear = np.load(folder / "preview.npy", allow_pickle=False)
             response.headers["Cache-Control"] = "no-store"
-            return preview_payload(linear, adjustments, full_size=(record["width"], record["height"]))
+            return preview_payload(linear, adjustments, full_size=(record["width"], record["height"]),
+                                   **({"lens_context": context} if context else {}))
+
+    @app.get("/api/images/{image_id}/lens-profiles")
+    def get_lens_profiles(image_id: UUID):
+        folder = storage / str(image_id)
+        return lens_profiles(folder, load_record(folder))
 
     @app.get("/api/images/{image_id}/thumbnail")
     async def thumbnail(image_id: UUID, request: Request):
@@ -179,6 +188,7 @@ def create_app(data_dir=None):
             folder = storage / str(image_id)
             with image_lock(folder):
                 record = load_record(folder)
+                validate_lens(folder, record, adjustments.lens)
                 record["adjustments"] = adjustments.model_dump()
                 save_record(folder, record)
                 return record
@@ -188,12 +198,14 @@ def create_app(data_dir=None):
         with HEAVY_LOCK:
             folder = storage / str(image_id)
             record = load_record(folder)
+            context = validate_lens(folder, record, request.adjustments.lens)
             linear = (
                 tifffile.memmap(folder / "master.tif", mode="r")
                 if record.get("kind") in {"hdr", "focus", "noise"}
                 else decode(folder / "original", record["is_raw"])
             )
-            content = export_image(linear, request)
+            content = export_image(linear, request,
+                                   **({"lens_context": context} if context else {}))
             extension = "jpg" if request.format == "jpeg" else "png"
             return Response(
                 content,
@@ -212,6 +224,11 @@ def create_app(data_dir=None):
     def render_detail(image_id, request, response):
         folder = storage / str(image_id)
         record = load_record(folder)
+        settings = (
+            request.lens if isinstance(request, WhiteBalanceRequest)
+            else effective_adjustments(request, record).lens
+        )
+        context = validate_lens(folder, record, settings)
         if record.get("kind") in {"hdr", "focus", "noise"}:
             # Derived masters already have a read-only float32 mapping.
             linear = tifffile.memmap(folder / "master.tif", mode="r")
@@ -219,8 +236,10 @@ def create_app(data_dir=None):
             linear = source_cache.load(str(image_id), folder / "original", record["is_raw"])
         response.headers["Cache-Control"] = "no-store"
         if isinstance(request, WhiteBalanceRequest):
-            return white_balance_payload(linear, request, record)
-        return detail_payload(linear, request, record)
+            return white_balance_payload(linear, request, record,
+                                         **({"lens_context": context} if context else {}))
+        return detail_payload(linear, request, record,
+                              **({"lens_context": context} if context else {}))
 
     @app.post("/api/images/{image_id}/white-balance")
     async def white_balance(image_id: UUID, request: WhiteBalanceRequest, response: Response):

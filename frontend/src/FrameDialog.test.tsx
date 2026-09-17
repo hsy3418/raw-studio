@@ -20,6 +20,17 @@ function surface() {
 }
 const props = (): FrameDialogProps => ({ image: { id: 'a', filename: 'a.jpg', width: 720, height: 480, is_raw: false, created_at: '', adjustments: defaults() }, adjustments: defaults(), disabled: false, canUndo: false, canRedo: false, onChange: vi.fn(), onUndo: vi.fn(), onRedo: vi.fn(), onClose: vi.fn() });
 
+it('retains current lens corrections in the uncropped locating preview and resets only frame', async () => {
+  const preview = vi.spyOn(api, 'preview').mockResolvedValue(rendered('a'));
+  const p = props(); p.adjustments.lens = { profile: 'p', distortion: true, vignetting: true, tca: true };
+  p.adjustments.frame = { ...identityFrame(), rotation: 90, crop: { x: .2, y: .1, width: .5, height: .7 } };
+  render(<FrameDialog {...p} />); await screen.findByRole('img', { name: 'Uncropped frame preview of a.jpg' });
+  expect(preview).toHaveBeenCalledExactlyOnceWith('a', { ...p.adjustments, frame: { ...p.adjustments.frame, crop: identityFrame().crop, aspect: 'free' } }, expect.any(AbortSignal));
+  fireEvent.click(screen.getByRole('button', { name: 'Reset frame' }));
+  expect(p.onChange).toHaveBeenCalledExactlyOnceWith(identityFrame());
+  expect(p.adjustments.lens).toEqual({ profile: 'p', distortion: true, vignetting: true, tca: true });
+});
+
 it.each([[50000, 1], [1, 50000]])('disables infeasible presets with a visible explanation on %s × %s', async (width, height) => {
   vi.spyOn(api, 'preview').mockResolvedValue(rendered('a'));
   const p = props(); p.image = { ...p.image, width, height };

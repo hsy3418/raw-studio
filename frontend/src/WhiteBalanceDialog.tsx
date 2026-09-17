@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from './api';
 import { Dialog } from './Dialog';
 import { NumberInput } from './NumberInput';
-import { defaults, identityFrame, type Adjustments, type ImageRecord } from './types';
+import { defaults, identityFrame, identityLens, type Adjustments, type ImageRecord } from './types';
 import './WhiteBalanceDialog.css';
 
 export interface WhiteBalanceDialogProps {
@@ -11,7 +11,7 @@ export interface WhiteBalanceDialogProps {
   onClose: () => void;
 }
 export function WhiteBalanceDialog({ image, adjustments, disabled, onChange, onClose }: WhiteBalanceDialogProps) {
-  const request = JSON.stringify({ ...defaults(image.kind), frame: adjustments.frame ?? identityFrame() });
+  const request = JSON.stringify({ ...defaults(image.kind), frame: adjustments.frame ?? identityFrame(), lens: adjustments.lens ?? identityLens() });
   const key = image.id + request;
   const [preview, setPreview] = useState<{ key: string; src: string } | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -46,7 +46,7 @@ export function WhiteBalanceDialog({ image, adjustments, disabled, onChange, onC
     const abort = new AbortController(); sampleAbort.current = abort;
     setSampling(true); setError('');
     try {
-      const result = await api.whiteBalance(image.id, { frame: JSON.parse(request).frame, x: sampleX, y: sampleY }, abort.signal);
+      const result = await api.whiteBalance(image.id, { frame: JSON.parse(request).frame, lens: JSON.parse(request).lens, x: sampleX, y: sampleY }, abort.signal);
       if (abort.signal.aborted || current.current.key !== key || current.current.disabled) return;
       onChange({ white_balance_red: result.white_balance_red, white_balance_blue: result.white_balance_blue });
       close();

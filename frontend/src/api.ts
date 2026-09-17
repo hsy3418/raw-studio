@@ -24,6 +24,7 @@ async function json<T>(path: string, method: string, body?: unknown, signal?: Ab
 }
 const imagePath = (id: string) => `/images/${encodeURIComponent(id)}`;
 export const api = {
+  lensProfiles: (id: string, signal?: AbortSignal) => json<import('./types').LensProfiles>(`${imagePath(id)}/lens-profiles`, 'GET', undefined, signal),
   whiteBalance: (id: string, body: WhiteBalanceRequest, signal?: AbortSignal) => json<WhiteBalanceSample>(`${imagePath(id)}/white-balance`, 'POST', body, signal),
   startNoise: (body: NoiseRequest) => json<NoiseJob>('/noise/jobs', 'POST', body),
   noiseJob: (id: string, signal?: AbortSignal) => json<NoiseJob>(`/noise/jobs/${encodeURIComponent(id)}`, 'GET', undefined, signal),

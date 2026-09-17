@@ -14,6 +14,15 @@ it('samples base white balance with explicit framed coordinates and cancellation
   });
 });
 
+it('looks up lens profiles with the public schema and an abortable encoded image URL', async () => {
+  const profiles = { status: 'ready', reason: null, camera: 'Canon EOS 5D Mark III', lens: 'EF17-40mm f/4L USM', focal_length: 29, aperture: 4, matched_profile: 'p', profiles: [{ id: 'p', label: '17–40', distortion: true, vignetting: false, tca: false }] };
+  const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(profiles)));
+  vi.stubGlobal('fetch', fetchMock);
+  const signal = new AbortController().signal;
+  expect(await api.lensProfiles('image/a', signal)).toEqual(profiles);
+  expect(fetchMock).toHaveBeenCalledExactlyOnceWith('/api/images/image%2Fa/lens-profiles', { method: 'GET', signal });
+});
+
 describe('local API', () => {
   it('uses explicit noise options, abortable status, cancellation and the linear TIFF endpoint', async () => {
     const job = { id: 'noise-job', status: 'queued', progress: 0, stage: 'Queued', result_id: null, error: null };

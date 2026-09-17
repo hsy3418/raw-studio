@@ -71,8 +71,20 @@ def decode(path, is_raw=False, camera_wb=None, *, hdr=False):
         raise HTTPException(400, f"Cannot decode {kind}; file is damaged or unsupported") from exc
 
 
-def render(linear, adjustments, *, full_size=None):
-    framed = FrameRenderer(linear, adjustments.frame, full_size=full_size)
+def correction_renderer(linear, adjustments, *, full_size=None, lens_context=None):
+    from .lens import enabled
+    from .lens_sampler import LensSampler
+
+    sampler = None
+    if enabled(adjustments.lens):
+        if lens_context is None:
+            raise HTTPException(422, "Lens profile must be validated for this image")
+        sampler = LensSampler(linear, adjustments.lens, lens_context)
+    return FrameRenderer(linear, adjustments.frame, full_size=full_size, sampler=sampler)
+
+
+def render(linear, adjustments, *, full_size=None, lens_context=None):
+    framed = correction_renderer(linear, adjustments, full_size=full_size, lens_context=lens_context)
     output = np.empty((framed.height, framed.width, 3), dtype=np.uint8)
     for rows, columns, tile in framed.tiles():
         output[rows, columns] = _render_tile(tile, adjustments)
@@ -119,10 +131,10 @@ def _render_tile(linear, adjustments):
     return np.rint(np.clip(pixels, 0, 1) * 255).astype(np.uint8)
 
 
-def export_image(linear, request):
+def export_image(linear, request, *, lens_context=None):
     stream = BytesIO()
     profile = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
-    Image.fromarray(render(linear, request.adjustments)).save(
+    Image.fromarray(render(linear, request.adjustments, lens_context=lens_context)).save(
         stream,
         request.format.upper(),
         quality=request.quality,
@@ -132,9 +144,9 @@ def export_image(linear, request):
     return stream.getvalue()
 
 
-def preview_payload(linear, adjustments, *, full_size=None):
+def preview_payload(linear, adjustments, *, full_size=None, lens_context=None):
     stream = BytesIO()
-    Image.fromarray(render(linear, adjustments, full_size=full_size)).save(
+    Image.fromarray(render(linear, adjustments, full_size=full_size, lens_context=lens_context)).save(
         stream, "JPEG", quality=95, subsampling=0
     )
     encoded = stream.getvalue()

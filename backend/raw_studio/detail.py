@@ -9,8 +9,7 @@ from PIL import Image
 from starlette.datastructures import MutableHeaders
 from starlette.middleware.errors import ServerErrorMiddleware
 
-from .frame import FrameRenderer
-from .imaging import render_region
+from .imaging import correction_renderer, render_region
 from .models import Adjustments
 
 
@@ -46,7 +45,7 @@ def effective_adjustments(request, record):
     return Adjustments(tone_mapping="reinhard") if kind == "hdr" else Adjustments()
 
 
-def detail_payload(linear, request, record):
+def detail_payload(linear, request, record, *, lens_context=None):
     adjustments = effective_adjustments(request, record)
     full_size = (record["width"], record["height"])
     # FrameRenderer also accepts reduced preview sources. Detail must not use
@@ -58,7 +57,7 @@ def detail_payload(linear, request, record):
             "Image dimensions changed since import; reimport the image and retry detail",
             headers={"Cache-Control": "no-store"},
         )
-    framed = FrameRenderer(linear, adjustments.frame, full_size=full_size)
+    framed = correction_renderer(linear, adjustments, full_size=full_size, lens_context=lens_context)
     if request.x + request.width > framed.output_width or (
         request.y + request.height > framed.output_height
     ):

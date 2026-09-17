@@ -61,6 +61,37 @@ describe('editor lifecycle', () => {
     finish(response(preview('b'))); await switching;
     expect(editor.getSnapshot().previewFrame).toEqual(defaults().frame);
   });
+  it('hydrates lens defaults without startup writes and restores saved lens history across selection and reload', async () => {
+    const legacy = record('a', 1); delete legacy.adjustments.lens;
+    const saved = record('b', -1); saved.adjustments.lens = { profile: 'saved-unavailable', distortion: true, vignetting: false, tca: true };
+    const fetchMock = server([legacy, saved]); editor = new Editor(); await editor.load();
+    expect(editor.getSnapshot().adjustments?.lens).toEqual(defaults().lens);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false);
+    await editor.select('b'); expect(editor.getSnapshot().adjustments?.lens).toEqual(saved.adjustments.lens);
+    editor.change({ lens: defaults().lens }); expect(editor.getSnapshot().adjustments?.exposure).toBe(-1);
+    editor.undo(); expect(editor.getSnapshot().adjustments?.lens).toEqual(saved.adjustments.lens);
+    editor.redo(); await vi.advanceTimersByTimeAsync(700);
+    const lastSave = fetchMock.mock.calls.filter(([url]) => url.endsWith('/adjustments')).at(-1)!;
+    const persisted = JSON.parse(lastSave[1]!.body as string);
+    expect(persisted.lens).toEqual(defaults().lens);
+    await editor.select('a'); await editor.select('b'); expect(editor.getSnapshot().adjustments?.lens).toEqual(defaults().lens);
+    editor.dispose(); server([{ ...saved, adjustments: persisted }]); editor = new Editor(); await editor.load();
+    expect(editor.getSnapshot().adjustments?.lens).toEqual(defaults().lens); expect(editor.getSnapshot().canUndo).toBe(false);
+  });
+  it('exports the unsaved lens snapshot after a failed save and keeps the failed-save indicator', async () => {
+    const fetchMock = server(); editor = new Editor(); await editor.load();
+    const original = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation((url, init) => url.endsWith('/adjustments') ? Promise.reject(new Error('Save unavailable')) : url.endsWith('/export') ? Promise.resolve(new Response('png')) : original(url, init));
+    const lens = { profile: 'p', distortion: false, vignetting: true, tca: true };
+    editor.change({ lens }); expect(await editor.flush()).toBe(false);
+    expect(await editor.exportImage('png', 95)).not.toBeNull();
+    const exported = fetchMock.mock.calls.find(([url]) => url.endsWith('/export'))!;
+    expect(JSON.parse(exported[1]!.body as string).adjustments.lens).toEqual(lens);
+    expect(editor.getSnapshot().saveStatus).toBe('Save failed');
+    fetchMock.mockImplementation(original); expect(await editor.flush()).toBe(true);
+    expect(editor.getSnapshot().saveStatus).toBe('Saved locally');
+  });
   it('hydrates legacy white balance and tonal defaults without writing saved records', async () => {
     const legacy = record('a');
     for (const key of ['white_balance_red', 'white_balance_blue', 'highlights', 'shadows']) delete (legacy.adjustments as unknown as Record<string, unknown>)[key];

@@ -39,7 +39,10 @@ def _bilinear(source, x, y):
 class FrameRenderer:
     """Yield bounded linear RGB tiles without copying the rotated source."""
 
-    def __init__(self, linear, frame, *, full_size=None):
+    def __init__(self, linear, frame, *, full_size=None, sampler=None):
+        self.sampler = sampler
+        self.frame = frame
+        self.native_height, self.native_width = linear.shape[:2]
         if linear.ndim != 3 or linear.shape[2] != 3 or min(linear.shape[:2]) < 1:
             raise ValueError("Frame source must be a nonempty RGB array")
         if full_size is not None and (
@@ -79,6 +82,23 @@ class FrameRenderer:
             self.width, self.height = width, height
             self.direct = True
 
+    def _sample(self, x, y):
+        if self.sampler is None:
+            return _bilinear(self.source, x, y)
+        height, width = self.source.shape[:2]
+        if self.frame.flip_horizontal:
+            x = width - 1 - x
+        if self.frame.flip_vertical:
+            y = height - 1 - y
+        rotation = self.frame.rotation
+        if rotation == 90:
+            x, y = y, self.native_height - 1 - x
+        elif rotation == 180:
+            x, y = self.native_width - 1 - x, self.native_height - 1 - y
+        elif rotation == 270:
+            x, y = self.native_width - 1 - y, x
+        return self.sampler.sample(x, y)
+
     def tiles(self, tile_size=256):
         yield from self.region_tiles(0, 0, self.width, self.height, tile_size)
 
@@ -107,7 +127,11 @@ class FrameRenderer:
             for left in range(region_x, region_x + region_width, tile_size):
                 rows = slice(top, min(region_y + region_height, top + tile_size))
                 columns = slice(left, min(region_x + region_width, left + tile_size))
-                if self.direct:
+                if self.direct and self.sampler is not None:
+                    x = np.arange(self.left + columns.start, self.left + columns.stop)[None, :]
+                    y = np.arange(self.top + rows.start, self.top + rows.stop)[:, None]
+                    tile = self._sample(x, y)
+                elif self.direct:
                     tile = self.source[
                         self.top + rows.start : self.top + rows.stop,
                         self.left + columns.start : self.left + columns.stop,
@@ -127,5 +151,5 @@ class FrameRenderer:
                     )[:, None]
                     x = (c * dx + s * dy + self.full_width / 2) * width / self.full_width - 0.5
                     y = (-s * dx + c * dy + self.full_height / 2) * height / self.full_height - 0.5
-                    tile = _bilinear(self.source, x, y)
+                    tile = self._sample(x, y)
                 yield rows, columns, tile
