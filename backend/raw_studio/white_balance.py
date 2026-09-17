@@ -5,13 +5,15 @@ import math
 import numpy as np
 from fastapi import HTTPException
 
-from .frame import FrameRenderer
+from .imaging import correction_renderer
+from .models import Adjustments
 
 
-def white_balance_payload(linear, request, record):
+def white_balance_payload(linear, request, record, *, lens_context=None):
     if linear.shape[:2] != (record["height"], record["width"]):
         raise HTTPException(409, "Image dimensions changed since import; reimport and retry sampling")
-    framed = FrameRenderer(linear, request.frame)
+    framed = correction_renderer(linear, Adjustments(frame=request.frame, lens=request.lens),
+                                 lens_context=lens_context)
     x = math.floor(request.x * framed.output_width)
     y = math.floor(request.y * framed.output_height)
     left, top = max(0, x - 4), max(0, y - 4)

@@ -44,7 +44,15 @@ class Frame(StrictModel):
         return value
 
 
+class Lens(StrictModel):
+    profile: str | None = Field(default=None, strict=True, max_length=200)
+    distortion: StrictBool = False
+    vignetting: StrictBool = False
+    tca: StrictBool = False
+
+
 class Adjustments(StrictModel):
+    lens: Lens = Field(default_factory=Lens)
     frame: Frame = Field(default_factory=Frame)
     tone_mapping: Literal["none", "reinhard"] = "none"
     hdr_white_point: float = Field(default=4, ge=1, le=64)
@@ -132,6 +140,7 @@ class WhiteBalanceRequest(StrictModel):
     """A location in the current framed output, not the displayed JPEG."""
 
     frame: Frame
+    lens: Lens = Field(default_factory=Lens)
     x: float = Field(ge=0, lt=1, strict=True)
     y: float = Field(ge=0, lt=1, strict=True)
 

@@ -4,6 +4,7 @@ import { Editor } from './editor';
 import { Library, PAGE_SIZE } from './Library';
 import { readLibraryView, saveLibraryView, type LibraryView } from './library-state';
 import { Controls } from './Controls';
+import { LensControls } from './LensControls';
 import { Filmstrip } from './Filmstrip';
 import { MergeMenu } from './MergeMenu';
 import './Workspace.css';
@@ -153,6 +154,7 @@ export default function App() {
       {selected && <aside className="develop-panel" aria-label="Develop adjustments"><div className="panel-heading"><h2>Develop</h2><span>NON-DESTRUCTIVE</span></div>
         <Histogram preview={state.preview} before={state.previewBefore} busy={state.previewBusy} />
         <Controls kind={selected?.kind} adjustments={state.adjustments} disabled={!selected || busy || state.loading || state.before || modal !== null} onChange={(patch) => editor.change(patch)} onPickWhiteBalance={() => setModal('white-balance')} />
+        <LensControls imageId={selected.id} lens={state.adjustments?.lens} disabled={busy || state.loading || state.before || modal !== null} onChange={lens => editor.change({ lens })} />
         {selected?.kind === 'hdr' && <section className="control-section hdr-master">
           <button disabled={busy} onClick={() => void download(true)}>Download HDR master</button>
           <p className="panel-note">Float32 linear-sRGB TIFF radiance, not display-ready. Current edits are not baked in. Use Export for an edited JPEG or PNG.</p>

@@ -15,7 +15,16 @@ export interface Crop { x: number; y: number; width: number; height: number }
 export type Aspect = 'free' | 'original' | '1:1' | '3:2' | '2:3' | '4:3' | '3:4' | '16:9' | '9:16';
 export interface Frame { rotation: 0 | 90 | 180 | 270; flip_horizontal: boolean; flip_vertical: boolean; straighten: number; crop: Crop; aspect: Aspect }
 export const identityFrame = (): Frame => ({ rotation: 0, flip_horizontal: false, flip_vertical: false, straighten: 0, crop: { x: 0, y: 0, width: 1, height: 1 }, aspect: 'free' });
+export interface LensProfile { id: string; label: string; distortion: boolean; vignetting: boolean; tca: boolean }
+export interface LensProfiles {
+  status: 'ready' | 'unsupported'; reason: string | null;
+  camera: string | null; lens: string | null; focal_length: number | null; aperture: number | null;
+  matched_profile: string | null; profiles: LensProfile[];
+}
+export interface Lens { profile: string | null; distortion: boolean; vignetting: boolean; tca: boolean }
+export const identityLens = (): Lens => ({ profile: null, distortion: false, vignetting: false, tca: false });
 export interface Adjustments {
+  lens?: Lens;
   frame?: Frame;
   white_balance_red: number; white_balance_blue: number;
   highlights: number; shadows: number;
@@ -23,7 +32,7 @@ export interface Adjustments {
   saturation: number; black_point: number; white_point: number; gamma: number;
   curve: Point[]; tone_mapping: 'none' | 'reinhard'; hdr_white_point: number;
 }
-export type Scalar = Exclude<keyof Adjustments, 'curve' | 'tone_mapping' | 'frame'>;
+export type Scalar = Exclude<keyof Adjustments, 'curve' | 'tone_mapping' | 'frame' | 'lens'>;
 export interface ImageRecord {
   id: string; filename: string; width: number; height: number; is_raw: boolean;
   created_at: string; captured_at?: string | null; adjustments: Adjustments;
@@ -38,7 +47,7 @@ export interface Preview {
   histogram: { red: number[]; green: number[]; blue: number[]; luminance: number[] };
   clipping: { shadows: number; highlights: number };
 }
-export interface WhiteBalanceRequest { frame: Frame; x: number; y: number }
+export interface WhiteBalanceRequest { frame: Frame; lens?: Lens; x: number; y: number }
 export interface WhiteBalanceSample {
   white_balance_red: number; white_balance_blue: number;
   sample_rgb: [number, number, number]; sample_count: number; basis: 'decoded-linear-srgb';
@@ -52,7 +61,7 @@ export interface DetailRegion {
   representation: 'edited' | 'before';
 }
 export const defaults = (kind?: ImageRecord['kind']): Adjustments => ({
-  frame: identityFrame(),
+  frame: identityFrame(), lens: identityLens(),
   white_balance_red: 1, white_balance_blue: 1, highlights: 0, shadows: 0,
   tone_mapping: kind === 'hdr' ? 'reinhard' : 'none', hdr_white_point: 4,
   exposure: 0, contrast: 0, temperature: 0, tint: 0, saturation: 0,

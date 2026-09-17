@@ -15,6 +15,10 @@ export function hasSavedEdits(image: ImageRecord): boolean {
   return (Object.keys(base) as (keyof Adjustments)[]).some(key => {
     if (key === 'curve') return saved.curve.length !== base.curve.length
       || saved.curve.some((point, index) => point.x !== base.curve[index].x || point.y !== base.curve[index].y);
+    if (key === 'lens') {
+      const a = saved.lens ?? base.lens!; const b = base.lens!;
+      return a.profile !== b.profile || a.distortion !== b.distortion || a.vignetting !== b.vignetting || a.tca !== b.tca;
+    }
     if (key === 'frame') {
       const a = saved.frame ?? base.frame!; const b = base.frame!;
       return a.rotation !== b.rotation || a.straighten !== b.straighten || a.flip_horizontal !== b.flip_horizontal || a.flip_vertical !== b.flip_vertical || a.aspect !== b.aspect

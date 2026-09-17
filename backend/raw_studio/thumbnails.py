@@ -10,17 +10,21 @@ from fastapi import HTTPException
 from PIL import Image, ImageCms
 
 from .imaging import render
+from .lens import ENGINE_VERSION, validate_lens
 from .models import Adjustments
 from .storage import image_lock, load_record, sync_directory
 
 
 def render_thumbnail(folder, record):
     linear = np.load(folder / "preview.npy", allow_pickle=False)
+    settings = Adjustments(**record["adjustments"])
+    context = validate_lens(folder, record, settings.lens)
     image = Image.fromarray(
         render(
             linear,
             Adjustments(**record["adjustments"]),
             full_size=(record["width"], record["height"]),
+            **({"lens_context": context} if context else {}),
         )
     )
     image.thumbnail((320, 320), Image.Resampling.LANCZOS)
@@ -33,7 +37,7 @@ def render_thumbnail(folder, record):
 def cache_key(record):
     # Preview pixels are immutable for an image ID; only saved edits change.
     edits = Adjustments(**record["adjustments"]).model_dump()
-    version = ["thumbnail-v3-white-balance-tones", record["id"], edits]
+    version = ["thumbnail-v4-lens", ENGINE_VERSION, record["id"], edits]
     return hashlib.sha256(json.dumps(version, sort_keys=True).encode()).hexdigest().encode()
 
 
@@ -41,6 +45,7 @@ def get_thumbnail(folder):
     cache = folder / "thumbnail.cache"
     for _ in range(2):
         record = load_record(folder)
+        validate_lens(folder, record, Adjustments(**record["adjustments"]).lens)
         key = cache_key(record)
         if cache.exists():
             cached_key, _, content = cache.read_bytes().partition(b"\n")

@@ -26,8 +26,9 @@ def captured_at(tags):
     return timestamp
 
 
-def capture_metadata(path):
+def capture_metadata(path, *, include_lens=False):
     values = {"captured_at": None}
+    tags = {}
     try:
         with path.open("rb") as stream:
             tags = exifread.process_file(stream, details=False, extract_thumbnail=False)
@@ -61,4 +62,8 @@ def capture_metadata(path):
         )
         if math.isfinite(ev):
             values["exposure_ev"] = ev
+    if include_lens:
+        from .lens import capture_lens_metadata
+
+        values["lens_metadata"] = capture_lens_metadata(path, tags=tags)
     return values

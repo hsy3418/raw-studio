@@ -18,7 +18,7 @@ Raw Studio is for photographers who want serious editing control without a studi
 The [specific roadmap](docs/ROADMAP.md) defines ordered work, dependencies and acceptance gates. [GitHub tracker #25](https://github.com/hsy3418/raw-studio/issues/25) mirrors that order; milestones and priority labels—not issue numbers—express priority.
 
 1. **Correctness fix delivered:** single-photo Export is restricted to Develop, preventing Library selection from exporting the last-developed image ([#27](https://github.com/hsy3418/raw-studio/issues/27)).
-2. **Finish a keeper:** [crop/straighten](docs/FRAME.md) and [full-resolution inspection](docs/INSPECTION.md) are implemented; [neutral-patch white balance and highlights/shadows](docs/WHITE-BALANCE.md) are implemented; the [photo-first workspace](docs/WORKSPACE.md) is implemented. Next are lens correction and single-frame detail tools, with the wider render-correctness contract still open.
+2. **Finish a keeper:** [crop/straighten](docs/FRAME.md) and [full-resolution inspection](docs/INSPECTION.md) are implemented; [neutral-patch white balance and highlights/shadows](docs/WHITE-BALANCE.md) are implemented; the [photo-first workspace](docs/WORKSPACE.md) is implemented. [Lens correction](docs/LENS.md) is implemented for an explicitly gated initial camera/profile subset. Next are single-frame detail tools, with real optical-quality and the wider render-correctness contract still open.
 3. **Finish a shoot:** multi-selection → keeper/reject → linked comparison → selective edit reuse → batch export. Outing/album organization is optional, not an import prerequisite.
 4. **Specialist value:** gradients/manual masks, targeted color and B&W, perspective, source/result grouping and real HDR/focus/noise quality validation.
 5. **Reliable delivery:** evidence-led Mac startup/distribution, recovery/support readiness and an independent pilot before a paid-release decision.
@@ -88,7 +88,7 @@ Click inside the graph to add a point, then drag a handle to move it. The graph 
 
 ## Photo-first controls
 
-Empty workspaces foreground **Open photos** with a local-copy explanation; Library also accepts file drops. In Develop, **Light** is open initially, while **Color**, **Levels** and **Curves** open only when needed. Color contains WB controls and the relative **Warmth** slider (the stored `temperature` setting is unchanged). **Merge** contains the existing HDR/focus/noise workflows and supports keyboard navigation. No unimplemented local-mask or lens controls are shown. See [workspace guide](docs/WORKSPACE.md).
+Empty workspaces foreground **Open photos** with a local-copy explanation; Library also accepts file drops. In Develop, **Light** is open initially, while **Color**, **Levels** and **Curves** open only when needed. Color contains WB controls and the relative **Warmth** slider (the stored `temperature` setting is unchanged). **Merge** contains the existing HDR/focus/noise workflows and supports keyboard navigation. **Lens corrections** opens the implemented profile selection and independent distortion/vignetting/TCA switches; unsupported calibrations are disabled. No unimplemented local-mask controls are shown. See [workspace guide](docs/WORKSPACE.md).
 
 ## Library workspace
 

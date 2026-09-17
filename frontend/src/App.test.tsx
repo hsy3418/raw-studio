@@ -30,6 +30,46 @@ function mockServer(images: ImageRecord[] = []) {
 }
 afterEach(() => vi.useRealTimers());
 
+it('offers a detected lens without applying it and persists only explicit independent corrections', async () => {
+  const image = photo(); image.adjustments.exposure = 1;
+  const fetchMock = mockServer([image]);
+  const original = fetchMock.getMockImplementation()!;
+  fetchMock.mockImplementation((url, init) => url.endsWith('/lens-profiles') ? Promise.resolve(new Response(JSON.stringify({
+    status: 'ready', reason: null, camera: 'Canon EOS 5D Mark III', lens: 'EF17-40mm f/4L USM', focal_length: 29, aperture: 4,
+    matched_profile: 'p', profiles: [{ id: 'p', label: 'EF17-40mm f/4L USM', distortion: true, vignetting: false, tca: false }],
+  }))) : original(url, init));
+  render(<App />); await screen.findByTestId('photo-preview');
+  const summary = screen.getByText('Lens corrections', { selector: 'summary' });
+  expect(summary.parentElement).not.toHaveAttribute('open'); fireEvent.click(summary);
+  await screen.findByText(/Detected suggestion/);
+  const profile = screen.getByRole('combobox', { name: 'Lens profile' });
+  expect(profile).toHaveValue('');
+  expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false);
+  fireEvent.change(profile, { target: { value: 'p' } });
+  const distortion = screen.getByRole('checkbox', { name: 'Distortion' });
+  expect(distortion).not.toBeChecked(); expect(distortion).toBeEnabled();
+  expect(screen.getByRole('checkbox', { name: 'Vignetting' })).toBeDisabled();
+  expect(screen.getByRole('checkbox', { name: 'Color fringing (TCA)' })).toBeDisabled();
+  fireEvent.click(distortion);
+  await waitFor(() => expect(fetchMock.mock.calls.some(([url, init]) => url.endsWith('/adjustments') && JSON.parse(init!.body as string).lens.distortion)).toBe(true));
+  fireEvent.click(screen.getByRole('button', { name: 'Undo' })); expect(distortion).not.toBeChecked(); expect(profile).toHaveValue('p');
+  fireEvent.click(screen.getByRole('button', { name: 'Redo' })); expect(distortion).toBeChecked();
+  fireEvent.click(screen.getByRole('button', { name: 'Reset lens' })); expect(profile).toHaveValue(''); expect(distortion).not.toBeChecked();
+  expect(screen.getByRole('slider', { name: 'Exposure' })).toHaveValue('1');
+  fireEvent.click(screen.getByRole('button', { name: 'Undo' })); expect(distortion).toBeChecked();
+  fireEvent.click(screen.getByRole('button', { name: 'Before' }));
+  expect(profile).toBeDisabled(); expect(distortion).toBeDisabled(); expect(screen.getByRole('button', { name: 'Reset lens' })).toBeDisabled();
+  await waitFor(() => {
+    const request = fetchMock.mock.calls.filter(([url]) => url.endsWith('/preview')).at(-1)!;
+    expect(JSON.parse(request[1]!.body as string).lens).toEqual(defaults().lens);
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Before' })); expect(distortion).toBeEnabled(); expect(distortion).toBeChecked();
+  fireEvent.click(screen.getByRole('button', { name: 'Export' }));
+  expect(profile).toBeDisabled(); expect(distortion).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Reset lens', hidden: true })).toBeDisabled();
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' })); expect(distortion).toBeEnabled();
+});
+
 it('applies a neutral sample as one undo entry and resets only correction gains', async () => {
   const image = photo();
   image.adjustments = { ...defaults(), exposure: 1, temperature: 12, tint: -7, highlights: -20, shadows: 30,
@@ -51,7 +91,7 @@ it('applies a neutral sample as one undo entry and resets only correction gains'
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   expect(screen.getByLabelText('White balance correction')).toHaveTextContent('1.500');
   const sample = fetchMock.mock.calls.find(([url]) => url.endsWith('/white-balance'))!;
-  expect(JSON.parse(sample[1]!.body as string)).toEqual({ frame: image.adjustments.frame, x: .25, y: .5 });
+  expect(JSON.parse(sample[1]!.body as string)).toEqual({ frame: image.adjustments.frame, lens: image.adjustments.lens, x: .25, y: .5 });
   fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
   expect(screen.getByLabelText('White balance correction')).toHaveTextContent('Red 1.000 · Green 1.000 · Blue 1.000');
   expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled();
