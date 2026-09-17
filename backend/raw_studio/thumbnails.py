@@ -37,7 +37,7 @@ def render_thumbnail(folder, record):
 def cache_key(record):
     # Preview pixels are immutable for an image ID; only saved edits change.
     edits = Adjustments(**record["adjustments"]).model_dump()
-    version = ["thumbnail-v4-lens", ENGINE_VERSION, record["id"], edits]
+    version = ["thumbnail-v5-single-frame-detail", ENGINE_VERSION, record["id"], edits]
     return hashlib.sha256(json.dumps(version, sort_keys=True).encode()).hexdigest().encode()
 
 

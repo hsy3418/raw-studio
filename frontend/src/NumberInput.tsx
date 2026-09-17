@@ -12,6 +12,10 @@ export function NumberInput({ label, value, min, max, step = 0.01, disabled = fa
     if (next !== value) onChange(next);
   }
   return <input type="number" className="number-input" aria-label={label} value={draft} min={min} max={max} step={step} disabled={disabled}
-    onChange={(event) => setDraft(event.target.value)} onBlur={commit}
+    onChange={(event) => setDraft(event.target.value)} onBlur={(event) => {
+      // A modal/Before/busy transition can disable the ancestor fieldset before blur.
+      if (event.currentTarget.matches(':disabled')) { setDraft(String(value)); return; }
+      commit();
+    }}
     onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); }} />;
 }

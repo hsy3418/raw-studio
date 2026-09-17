@@ -61,6 +61,41 @@ describe('editor lifecycle', () => {
     finish(response(preview('b'))); await switching;
     expect(editor.getSnapshot().previewFrame).toEqual(defaults().frame);
   });
+  it.each(['original', 'hdr', 'focus', 'noise'] as const)('hydrates legacy %s detail without startup writes and preserves nested history through save/reload', async kind => {
+    const legacy = { ...record('a', 1), kind }; delete legacy.adjustments.detail;
+    const fetchMock = server([legacy, record('b')]);
+    const original = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation((url, init) => url === '/api/images/a/adjustments'
+      ? Promise.resolve(response({ ...legacy, adjustments: JSON.parse(init!.body as string) })) : original(url, init));
+    editor = new Editor(); await editor.load();
+    const base = editor.getSnapshot().adjustments!;
+    expect(base.detail).toEqual({ luminance: 0, color: 0, sharpening: 0 });
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false);
+    const detail = { luminance: 15, color: 30, sharpening: 45 };
+    editor.change({ detail });
+    const edited = editor.getSnapshot().adjustments!;
+    editor.change({ detail: defaults().detail });
+    expect(editor.getSnapshot().adjustments).toEqual({ ...base, detail: defaults().detail });
+    expect(edited.detail).toEqual(detail); expect(base.detail).toEqual(defaults().detail);
+    editor.undo(); expect(editor.getSnapshot().adjustments).toEqual(edited);
+    editor.redo(); expect(editor.getSnapshot().adjustments?.detail).toEqual(defaults().detail);
+    editor.undo(); await editor.flush();
+    const save = fetchMock.mock.calls.filter(([url]) => url.endsWith('/adjustments')).at(-1)!;
+    const persisted = JSON.parse(save[1]!.body as string);
+    expect(persisted).toEqual(edited);
+    await editor.select('b'); await editor.select('a');
+    expect(editor.getSnapshot().adjustments).toEqual(edited);
+    await editor.setBefore(true);
+    const before = fetchMock.mock.calls.filter(([url]) => url.endsWith('/preview')).at(-1)!;
+    expect(JSON.parse(before[1]!.body as string)).toEqual(defaults(kind));
+    await editor.setBefore(false);
+    editor.dispose(); server([{ ...legacy, adjustments: persisted }]); editor = new Editor(); await editor.load();
+    expect(editor.getSnapshot().adjustments).toEqual(edited);
+    expect(editor.getSnapshot().canUndo).toBe(false);
+    editor.reset(); expect(editor.getSnapshot().adjustments).toEqual(defaults(kind));
+    editor.undo(); expect(editor.getSnapshot().adjustments).toEqual(edited);
+  });
   it('hydrates lens defaults without startup writes and restores saved lens history across selection and reload', async () => {
     const legacy = record('a', 1); delete legacy.adjustments.lens;
     const saved = record('b', -1); saved.adjustments.lens = { profile: 'saved-unavailable', distortion: true, vignetting: false, tca: true };

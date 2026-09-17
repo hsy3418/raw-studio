@@ -23,6 +23,21 @@ it('locates and samples the same lens-corrected frame without creative white bal
   await waitFor(() => expect(sample).toHaveBeenCalledExactlyOnceWith('a', { lens: p.adjustments.lens, frame: p.adjustments.frame, x: .5, y: .5 }, expect.any(AbortSignal)));
 });
 
+it.each(['original', 'hdr', 'focus', 'noise'] as const)('excludes detail filters from %s white-balance locating and sampling requests', async kind => {
+  const preview = vi.spyOn(api, 'preview').mockResolvedValue(rendered());
+  const sample = vi.spyOn(api, 'whiteBalance').mockResolvedValue(result);
+  const p = props(); p.image.kind = kind;
+  p.adjustments = { ...defaults(kind), exposure: 2, detail: { luminance: 80, color: 90, sharpening: 100 },
+    lens: { profile: 'p', distortion: true, vignetting: true, tca: true }, frame: { ...defaults().frame!, rotation: 90 } };
+  const mounted = render(<WhiteBalanceDialog {...p} />); await loaded();
+  const base = { ...defaults(kind), frame: p.adjustments.frame, lens: p.adjustments.lens, detail: { luminance: 0, color: 0, sharpening: 0 } };
+  expect(preview).toHaveBeenCalledExactlyOnceWith('a', base, expect.any(AbortSignal));
+  mounted.rerender(<WhiteBalanceDialog {...p} adjustments={{ ...p.adjustments, detail: { luminance: 1, color: 2, sharpening: 3 } }} />);
+  expect(preview).toHaveBeenCalledOnce();
+  fireEvent.click(screen.getByRole('button', { name: 'Sample neutral patch' }));
+  await waitFor(() => expect(sample).toHaveBeenCalledExactlyOnceWith('a', { lens: p.adjustments.lens, frame: p.adjustments.frame, x: .5, y: .5 }, expect.any(AbortSignal)));
+});
+
 it('aborts a pending base preview immediately on Cancel even before parent unmount', async () => {
   const preview = vi.spyOn(api, 'preview').mockImplementation(() => new Promise(() => {}));
   const p = props(); render(<WhiteBalanceDialog {...p} />);

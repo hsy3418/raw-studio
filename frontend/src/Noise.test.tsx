@@ -34,6 +34,26 @@ async function selectPair(user: ReturnType<typeof userEvent.setup>, dialog: HTML
   await user.click(within(dialog).getByRole('checkbox', { name: 'b.png' }));
 }
 
+it('disables single-photo detail controls during stack processing without applying them to stack inputs', async () => {
+  const user = userEvent.setup(); render(<App />); await screen.findByTestId('photo-preview');
+  fireEvent.click(screen.getByText('Noise & sharpening', { selector: 'summary' }));
+  const save = vi.spyOn(api, 'save').mockImplementation(async (id, adjustments) => ({ ...photo(id), adjustments }));
+  fireEvent.change(screen.getByRole('slider', { name: 'Sharpening' }), { target: { value: '65' } });
+  await user.click(screen.getByRole('button', { name: 'Merge' }));
+  await user.click(screen.getByRole('menuitem', { name: 'Noise stack' }));
+  const dialog = screen.getByRole('dialog', { name: 'Noise stack' });
+  await selectPair(user, dialog);
+  await user.click(within(dialog).getByRole('button', { name: 'Stack noise' }));
+  await waitFor(() => expect(api.startNoise).toHaveBeenCalledOnce());
+  expect(save).toHaveBeenCalledWith('a', expect.objectContaining({ detail: { luminance: 0, color: 0, sharpening: 65 } }));
+  expect(api.startNoise).toHaveBeenCalledExactlyOnceWith({ image_ids: ['a', 'b'], reference_id: 'a', align: true });
+  for (const label of ['Luminance noise reduction', 'Color noise reduction', 'Sharpening']) {
+    expect(screen.getByRole('slider', { name: label })).toBeDisabled();
+    expect(screen.getByRole('spinbutton', { name: `${label} value` })).toBeDisabled();
+  }
+  expect(screen.getByRole('button', { name: 'Reset detail', hidden: true })).toBeDisabled();
+});
+
 it('resumes progress and cancellation before the library can load', async () => {
   sessionStorage.setItem('raw-studio.noise-job', 'job');
   let finishList!: (images: ImageRecord[]) => void;
