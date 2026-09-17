@@ -61,9 +61,16 @@ def test_all_corrections_match_native_then_creative_frame(tmp_path, rotation):
             coordinates[top : top + height, left : left + width] = (
                 modifier.apply_subpixel_geometry_distortion(left, top, width, height)
             )
-    # Native float32 stepping drifts with the invocation origin. The production
-    # grid is globally anchored so viewport/export invocation sizes cannot drift.
-    np.testing.assert_allclose(coordinates, whole_map, atol=1e-3, rtol=0)
+    # Native-vs-native diagnostic only, not production render/region parity.
+    # Lensfun 0.3.4 (lensfunpy 1.18.0) steps float32 coordinates in mod-subpix.cpp;
+    # its PTLens kernel in mod-coord-sse.cpp also switches SIMD/scalar paths with
+    # row alignment and scalar tails. Different block widths/origins need not
+    # agree to 1e-3 px: this 271x181 fixture reached 0.04277587 px on x86 CI
+    # (run 35173463713), versus 0.00048828125 px on ARM. Keep an empirical
+    # 0.05-source-pixel bound here, not a general native accuracy guarantee.
+    # The render reference below uses the same globally anchored native tiles
+    # as production; its tight bound and exact output-tile equality stay strict.
+    np.testing.assert_allclose(coordinates, whole_map, atol=0.05, rtol=0)
     corrected = np.stack(
         [
             _bilinear(reference, coordinates[..., channel, 0], coordinates[..., channel, 1])[
@@ -191,7 +198,7 @@ def test_disabled_lens_is_exact_legacy_identity(tmp_path):
 
 
 def test_supplied_canon_raw_distortion_only(tmp_path):
-    path = Path("/root/projects/raw-studio/test-data/cr2/single/1P5A4470.CR2")
+    path = Path(__file__).resolve().parents[2] / "test-data/cr2/single/1P5A4470.CR2"
     if not path.exists():
         pytest.skip("supplied Canon RAW fixture is not installed")
     client = make_client(tmp_path)
