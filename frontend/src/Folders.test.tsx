@@ -1,9 +1,21 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import App from './App';
 import { Editor } from './editor';
 import './test/dialog';
 import { defaults, type FolderRoot, type FolderEntry, type ImageRecord } from './types';
+
+// Navigation persistence is intentional within a session, not between tests.
+// Use the same isolated storage regardless of Node's native Web Storage support.
+beforeEach(() => {
+  const data = new Map<string, string>();
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => data.get(key) ?? null,
+    setItem: (key: string, value: string) => data.set(key, value),
+    removeItem: (key: string) => data.delete(key),
+    clear: () => data.clear(),
+  });
+});
 
 const root: FolderRoot = { id: 'disk', name: 'Photos', path: '/Volumes/Drive/Photos', status: 'online' };
 const image = (name: string): FolderEntry => ({ name, relative_path: name, kind: 'image', image_id: name });
