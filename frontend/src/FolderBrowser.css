@@ -1,0 +1,23 @@
+@layer components {
+  .library-workspace { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: auto; }
+  .library-workspace > .photo-library { flex: 1 0 auto; min-height: 360px; }
+  .library-source { display: flex; gap: 8px; padding: 8px 24px; flex-shrink: 0; border-bottom: 1px solid var(--line); }
+  .library-source button[aria-pressed="true"], .folder-browser nav button[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
+  .folder-browser > nav { display: flex; gap: 8px; padding: 8px 24px; flex-shrink: 0; overflow-x: auto; }
+  .folder-browser > nav button { flex-shrink: 0; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .folder-browser > p, .folder-browser > [role="alert"] { padding: 6px 24px; flex-shrink: 0; color: var(--secondary); font-size: 12px; overflow-wrap: anywhere; }
+  .folder-browser > [role="alert"] { color: var(--danger); display: flex; align-items: center; gap: 12px; }
+  .folder-browser .library-toolbar { justify-content: flex-start; flex-shrink: 0; }
+  .folder-browser .library-toolbar h2 { margin-right: auto; }
+  .folder-browser .dialog-field input { width: 100%; padding: 10px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--canvas); color: var(--text); }
+  .library-workspace .library-grid { min-height: 340px; height: 340px; flex: 1 1 340px; }
+  .library-workspace .library-pagination { flex-shrink: 0; }
+}
+@layer responsive {
+  @media (max-width: 760px) {
+    .library-workspace { overflow: visible; }
+    .library-workspace > .photo-library { flex: none; }
+    .library-source, .folder-browser > nav { padding-inline: 12px; }
+    .folder-browser > p, .folder-browser > [role="alert"] { padding-inline: 12px; }
+  }
+}

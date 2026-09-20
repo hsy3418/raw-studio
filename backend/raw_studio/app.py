@@ -11,13 +11,14 @@ import anyio
 import numpy as np
 import rawpy
 import tifffile
-from fastapi import FastAPI, HTTPException, Request, Response, UploadFile
+from fastapi import FastAPI, HTTPException, Query, Request, Response, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, StreamingResponse
 
 from .detail import DetailNoStoreMiddleware, detail_payload, effective_adjustments
 from .exposure import capture_metadata
 from .focus_jobs import FocusJobs
+from .folders import FolderPath, FolderRegistry
 from .hdr_jobs import HDRJobs
 from .imaging import decode, downsample, export_image, preview_payload
 from .lens import lens_profiles, validate_lens
@@ -33,6 +34,7 @@ from .models import (
 from .noise_jobs import NoiseJobs
 from .security import LocalOnlyMiddleware
 from .source_cache import SourceCache
+from .sources import relative_parts, source_context
 from .storage import image_lock, load_record, save_record, sync_directory
 from .thumbnails import get_thumbnail
 from .white_balance import white_balance_payload
@@ -86,6 +88,61 @@ def create_app(data_dir=None):
     def health():
         return {"status": "ok", "raw_supported": bool(rawpy.libraw_version), "version": "0.1.0"}
 
+    folders = FolderRegistry(storage)
+    folders.recover(HEAVY_LOCK)
+
+    @app.get('/api/folders')
+    def list_folders():
+        return folders.list()
+
+    @app.post('/api/folders', status_code=201)
+    def register_folder(request: FolderPath):
+        return folders.register(request.path)
+
+    @app.get('/api/folders/{folder_id}/entries')
+    async def folder_entries(folder_id: UUID, directory: str = '',
+                             offset: int = Query(0, ge=0), limit: int = Query(48, ge=1, le=200)):
+        return await anyio.to_thread.run_sync(
+            folders.entries, folder_id, directory, offset, limit, limiter=metadata_limiter)
+
+    folder_limiter = anyio.CapacityLimiter(1)
+
+    @app.post('/api/folders/{folder_id}/open')
+    async def open_folder_image(folder_id: UUID, request: FolderPath):
+        return await anyio.to_thread.run_sync(
+            folders.prepare, folder_id, request.path, HEAVY_LOCK, limiter=folder_limiter)
+
+    def validated_thumbnail(folder):
+        record = load_record(folder)
+        linked = record.get('source', {}).get('kind') == 'linked'
+        try:
+            with source_context(folder, record):
+                content = get_thumbnail(folder)
+            return content, 'online' if linked else None
+        except HTTPException as exc:
+            if not linked or exc.status_code != 409 or (
+                exc.detail != 'Folder disconnected or unavailable'
+            ):
+                raise
+        # An unavailable original permits a labelled cached derivative, never
+        # a changed or unsafe source. get_thumbnail still revalidates generation.
+        return get_thumbnail(folder), 'offline'
+
+    def prepare_folder_thumbnail(folder_id, path):
+        relative_parts(path)
+        folders.get(folder_id)
+        folder = storage / folders.image_id(folder_id, path)
+        if not (folder / 'metadata.json').exists():
+            folders.prepare(folder_id, path, HEAVY_LOCK)
+        return validated_thumbnail(folder)
+
+    @app.get('/api/folders/{folder_id}/thumbnail')
+    async def folder_thumbnail(folder_id: UUID, path: str):
+        content, status = await anyio.to_thread.run_sync(
+            prepare_folder_thumbnail, folder_id, path, limiter=folder_limiter)
+        return Response(content, media_type='image/jpeg',
+                        headers={'Cache-Control': 'no-store', 'X-Source-Status': status})
+
     @app.post("/api/images", status_code=201)
     def import_image(file: UploadFile):
         extension = Path(file.filename or "").suffix.lower()
@@ -137,23 +194,26 @@ def create_app(data_dir=None):
         with HEAVY_LOCK:
             folder = storage / str(image_id)
             record = load_record(folder)
-            context = validate_lens(folder, record, adjustments.lens)
-            linear = np.load(folder / "preview.npy", allow_pickle=False)
-            response.headers["Cache-Control"] = "no-store"
-            return preview_payload(linear, adjustments, full_size=(record["width"], record["height"]),
-                                   **({"lens_context": context} if context else {}))
+            with source_context(folder, record):
+                context = validate_lens(folder, record, adjustments.lens)
+                linear = np.load(folder / "preview.npy", allow_pickle=False)
+                response.headers["Cache-Control"] = "no-store"
+                return preview_payload(linear, adjustments, full_size=(record["width"], record["height"]),
+                                       **({"lens_context": context} if context else {}))
 
     @app.get("/api/images/{image_id}/lens-profiles")
     def get_lens_profiles(image_id: UUID):
         folder = storage / str(image_id)
-        return lens_profiles(folder, load_record(folder))
+        record = load_record(folder)
+        with source_context(folder, record):
+            return lens_profiles(folder, record)
 
     @app.get("/api/images/{image_id}/thumbnail")
     async def thumbnail(image_id: UUID, request: Request):
         # Wait asynchronously on a separate budget; never occupy the shared
         # request pool with thumbnail waiters or take the stacking lock.
-        content = await anyio.to_thread.run_sync(
-            get_thumbnail, storage / str(image_id), limiter=thumbnail_limiter
+        content, source_status = await anyio.to_thread.run_sync(
+            validated_thumbnail, storage / str(image_id), limiter=thumbnail_limiter
         )
         etag = '"' + hashlib.sha256(content).hexdigest() + '"'
         headers = {
@@ -162,6 +222,8 @@ def create_app(data_dir=None):
             "Cross-Origin-Resource-Policy": "same-origin",
             "X-Content-Type-Options": "nosniff",
         }
+        if source_status is not None:
+            headers["X-Source-Status"] = source_status
         conditions = request.headers.get("if-none-match", "").split(",")
         if any(value.strip().removeprefix("W/") in {etag, "*"} for value in conditions):
             return Response(status_code=304, headers=headers)
@@ -198,23 +260,24 @@ def create_app(data_dir=None):
         with HEAVY_LOCK:
             folder = storage / str(image_id)
             record = load_record(folder)
-            context = validate_lens(folder, record, request.adjustments.lens)
-            linear = (
-                tifffile.memmap(folder / "master.tif", mode="r")
-                if record.get("kind") in {"hdr", "focus", "noise"}
-                else decode(folder / "original", record["is_raw"])
-            )
-            content = export_image(linear, request,
-                                   **({"lens_context": context} if context else {}))
-            extension = "jpg" if request.format == "jpeg" else "png"
-            return Response(
-                content,
-                media_type="image/" + request.format,
-                headers={
-                    "Cache-Control": "no-store",
-                    "Content-Disposition": f'attachment; filename="{image_id}-edited.{extension}"',
-                },
-            )
+            with source_context(folder, record) as source:
+                context = validate_lens(folder, record, request.adjustments.lens)
+                linear = (
+                    tifffile.memmap(folder / "master.tif", mode="r")
+                    if record.get("kind") in {"hdr", "focus", "noise"}
+                    else decode(source, record["is_raw"])
+                )
+                content = export_image(linear, request,
+                                       **({"lens_context": context} if context else {}))
+                extension = "jpg" if request.format == "jpeg" else "png"
+                return Response(
+                    content,
+                    media_type="image/" + request.format,
+                    headers={
+                        "Cache-Control": "no-store",
+                        "Content-Disposition": f'attachment; filename="{image_id}-edited.{extension}"',
+                    },
+                )
 
     def busy(message):
         return HTTPException(
@@ -224,22 +287,23 @@ def create_app(data_dir=None):
     def render_detail(image_id, request, response):
         folder = storage / str(image_id)
         record = load_record(folder)
-        settings = (
-            request.lens if isinstance(request, WhiteBalanceRequest)
-            else effective_adjustments(request, record).lens
-        )
-        context = validate_lens(folder, record, settings)
-        if record.get("kind") in {"hdr", "focus", "noise"}:
-            # Derived masters already have a read-only float32 mapping.
-            linear = tifffile.memmap(folder / "master.tif", mode="r")
-        else:
-            linear = source_cache.load(str(image_id), folder / "original", record["is_raw"])
-        response.headers["Cache-Control"] = "no-store"
-        if isinstance(request, WhiteBalanceRequest):
-            return white_balance_payload(linear, request, record,
-                                         **({"lens_context": context} if context else {}))
-        return detail_payload(linear, request, record,
-                              **({"lens_context": context} if context else {}))
+        with source_context(folder, record) as source:
+            settings = (
+                request.lens if isinstance(request, WhiteBalanceRequest)
+                else effective_adjustments(request, record).lens
+            )
+            context = validate_lens(folder, record, settings)
+            if record.get("kind") in {"hdr", "focus", "noise"}:
+                # Derived masters already have a read-only float32 mapping.
+                linear = tifffile.memmap(folder / "master.tif", mode="r")
+            else:
+                linear = source_cache.load(str(image_id), source, record["is_raw"])
+            response.headers["Cache-Control"] = "no-store"
+            if isinstance(request, WhiteBalanceRequest):
+                return white_balance_payload(linear, request, record,
+                                             **({"lens_context": context} if context else {}))
+            return detail_payload(linear, request, record,
+                                  **({"lens_context": context} if context else {}))
 
     @app.post("/api/images/{image_id}/white-balance")
     async def white_balance(image_id: UUID, request: WhiteBalanceRequest, response: Response):

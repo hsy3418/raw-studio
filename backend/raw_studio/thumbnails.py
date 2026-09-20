@@ -35,9 +35,11 @@ def render_thumbnail(folder, record):
 
 
 def cache_key(record):
-    # Preview pixels are immutable for an image ID; only saved edits change.
+    # Linked IDs are path-stable, but delete/reindex replaces their preview.
     edits = Adjustments(**record["adjustments"]).model_dump()
     version = ["thumbnail-v5-single-frame-detail", ENGINE_VERSION, record["id"], edits]
+    if record.get("source", {}).get("kind") == "linked":
+        version.append(record["source"])
     return hashlib.sha256(json.dumps(version, sort_keys=True).encode()).hexdigest().encode()
 
 

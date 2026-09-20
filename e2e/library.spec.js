@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
 
 // Generated canvas PNGs are synthetic fixtures, not camera/RAW validation.
 async function syntheticPng(page, color = '#739661') {
@@ -89,7 +90,8 @@ test('many synthetic imports stay in a bounded scrollable filmstrip with honest 
   await expect(page.getByRole('button', { name: 'Import', exact: true })).toBeEnabled();
   const baseline = await (await request.get('/api/images')).json();
   const buffer = await syntheticPng(page);
-  const files = Array.from({ length: 12 }, (_, i) => ({ name: `synthetic-library-batch-${i}.png`, mimeType: 'image/png', buffer }));
+  const batch = randomUUID();
+  const files = Array.from({ length: 12 }, (_, i) => ({ name: `synthetic-library-batch-${batch}-${i}.png`, mimeType: 'image/png', buffer }));
   const ids = [];
   const uploads = [];
   page.on('response', response => {
@@ -98,11 +100,15 @@ test('many synthetic imports stay in a bounded scrollable filmstrip with honest 
   try {
     await page.getByLabel('Import photographs').setInputFiles(files);
     const list = page.getByTestId('image-list');
-    await expect(list.getByRole('button')).toHaveCount(baseline.length + files.length);
+    // Existing linked/offline records may already fill additional catalog pages.
+    await expect(list.locator('.film-card')).toHaveCount(Math.min(24, baseline.length + files.length));
     await expect(page.getByRole('button', { name: 'Import', exact: true })).toBeEnabled();
     await expect(page.getByTestId('photo-preview')).toHaveAttribute('alt', `Edited preview of ${files[0].name}`);
-    // Every mounted card uses saved-edit thumbnails, including unvisited photographs.
-    await expect.poll(() => list.locator('img').evaluateAll(images => images.filter(img => img.complete && img.naturalWidth > 0).length)).toBe(baseline.length + files.length);
+    // All newly imported photographs load thumbnails, including unvisited ones.
+    // Unrelated retained linked sources may legitimately be offline/changed.
+    for (const file of files) {
+      await expect.poll(() => list.getByRole('button', { name: file.name, exact: true }).locator('img').evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
+    }
     await expect(list.getByText('Select to preview')).toHaveCount(0);
     for (const viewport of [{ width: 1440, height: 800 }, { width: 390, height: 844 }]) {
       await page.setViewportSize(viewport);

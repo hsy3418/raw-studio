@@ -36,7 +36,13 @@ export interface Adjustments {
   curve: Point[]; tone_mapping: 'none' | 'reinhard'; hdr_white_point: number;
 }
 export type Scalar = Exclude<keyof Adjustments, 'curve' | 'tone_mapping' | 'frame' | 'lens' | 'detail'>;
+export interface FolderRoot { id: string; name: string; path: string; status: 'online' | 'offline' }
+
+export interface FolderEntry { name: string; relative_path: string; kind: 'directory' | 'image'; image_id: string | null }
+export interface FolderListing { folder: FolderRoot; directory: string; entries: FolderEntry[]; total: number; truncated: boolean; skipped_unsupported_names?: number }
+
 export interface ImageRecord {
+  source?: { kind: 'linked'; folder_id: string; relative_path: string };
   id: string; filename: string; width: number; height: number; is_raw: boolean;
   created_at: string; captured_at?: string | null; adjustments: Adjustments;
   kind?: 'original' | 'hdr' | 'focus' | 'noise'; exposure_ev?: number | null;
