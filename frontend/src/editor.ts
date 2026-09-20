@@ -46,6 +46,7 @@ export class Editor {
   private saveTimer?: ReturnType<typeof setTimeout>;
   private previewTimer?: ReturnType<typeof setTimeout>;
   private listEpoch = 0;
+  private folderOpenEpoch: number | null = null;
   private previewEpoch = 0;
   private previewAbort?: AbortController;
   private listeners = new Set<() => void>();
@@ -179,15 +180,61 @@ export class Editor {
     })();
     return session.saving;
   }
-  async select(id: string): Promise<void> {
+  async select(id: string, folderEpoch?: number): Promise<void> {
+    if (folderEpoch !== undefined && folderEpoch !== this.listEpoch) return;
     if (this.stackBusy || this.state.switching || id === this.state.selectedId || !this.sessions.has(id)) return;
     this.emit({ switching: true });
-    if (!(await this.flush())) { this.emit({ switching: false }); return; }
+    const saved = await this.flush();
+    if (folderEpoch !== undefined && folderEpoch !== this.listEpoch) return;
+    if (!saved) { this.emit({ switching: false }); return; }
     this.invalidatePreview();
     const session = this.sessions.get(id)!;
     this.emit({ selectedId: id, adjustments: session.present, preview: null, previewFrame: null, switching: false, before: false,
       canUndo: !!session.past.length, canRedo: !!session.future.length, saveStatus: 'Saved locally', error: null });
     await this.renderPreview();
+  }
+  cancelFolderOpen() {
+    if (this.folderOpenEpoch === null) return;
+    // A newer catalog request must survive cancellation of the obsolete open.
+    if (this.folderOpenEpoch === this.listEpoch) ++this.listEpoch;
+    this.folderOpenEpoch = null;
+    this.emit({ switching: false });
+  }
+  async openFolder(folderId: string, path: string): Promise<string | null> {
+    if (this.stackBusy || this.state.loading || this.state.switching || this.state.importing || this.state.deleting || this.state.exporting) return null;
+    const epoch = ++this.listEpoch;
+    this.folderOpenEpoch = epoch;
+    this.emit({ switching: true, error: null });
+    try {
+      if (!(await this.flush()) || epoch !== this.listEpoch) return null;
+      const image = await api.folderOpen(folderId, path);
+      if (epoch !== this.listEpoch) return null;
+      const images = await api.list();
+      if (epoch !== this.listEpoch) return null;
+      // Refresh only the catalog: never replace live sessions or invoke startup loading.
+      const catalog = [image, ...images.filter(item => item.id !== image.id)];
+      const current = this.state.images.find(item => item.id === this.state.selectedId);
+      if (current && !catalog.some(item => item.id === current.id)) catalog.push(current);
+      this.restoreSessions(catalog);
+      this.emit({ images: catalog, switching: false });
+      if (this.state.selectedId === image.id) await this.renderPreview();
+      else await this.select(image.id, epoch);
+      return epoch === this.listEpoch && this.state.selectedId === image.id ? image.id : null;
+    } catch (error) {
+      if (epoch === this.listEpoch) {
+        const source = this.state.images.find(image => image.id === this.state.selectedId)?.source;
+        if (source?.folder_id === folderId && source.relative_path === path) {
+          this.invalidatePreview();
+          this.emit({ previewError: message(error), previewBusy: false });
+        }
+        this.emit({ error: message(error) });
+      }
+      return null;
+    }
+    finally {
+      if (this.folderOpenEpoch === epoch) this.folderOpenEpoch = null;
+      if (epoch === this.listEpoch) this.emit({ switching: false });
+    }
   }
   async importFiles(files: File[]) {
     if (this.stackBusy || !files.length || this.state.importing || this.state.switching) return;

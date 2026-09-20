@@ -9,6 +9,20 @@ permissions:
   contents: read
 
 jobs:
+  macos-folder-smoke:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - name: Verify native disk source access on macOS
+        run: uv run pytest backend/tests/test_folders.py backend/tests/test_folder_security.py backend/tests/test_folder_raw.py backend/tests/test_folder_review.py -q
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 15

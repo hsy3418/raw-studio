@@ -17,6 +17,7 @@ from .exposure import capture_metadata
 from .hdr import HDRError, align_frames, merge_radiance
 from .imaging import decode, downsample
 from .models import Adjustments
+from .sources import source_batch
 from .storage import load_record, save_record, sync_directory
 
 logger = logging.getLogger(__name__)
@@ -128,6 +129,8 @@ class HDRJobs:
                     raise HTTPException(
                         400, f"{self.kind.upper()} requires matching oriented dimensions"
                     )
+                with source_batch(self.storage, records):
+                    pass
                 pixels = records[0]["width"] * records[0]["height"]
                 needed = self.work_bytes(pixels, len(records))
                 library = sum(p.stat().st_size for p in self.storage.glob("*/master.tif"))
@@ -185,84 +188,85 @@ class HDRJobs:
                         "Deghost uses reference where usable samples disagree by >25% "
                         "+0.015 linear; clipped/dark references cannot resolve motion."
                     )
-                captures = [capture_metadata(self.storage / r["id"] / "original") for r in records]
-                for key, label in (("iso", "ISO"), ("aperture", "aperture"), ("camera", "camera")):
-                    if len({c[key] for c in captures if key in c}) > 1:
+                with source_batch(self.storage, records) as sources:
+                    captures = [capture_metadata(path) for path in sources]
+                    for key, label in (("iso", "ISO"), ("aperture", "aperture"), ("camera", "camera")):
+                        if len({c[key] for c in captures if key in c}) > 1:
+                            warnings.append(
+                                f"Capture {label} differs between frames; quality may suffer."
+                            )
+                    if any(c.get("exposure_ev") is None for c in captures):
+                        warnings.append("Incomplete capture EXIF; using the supplied explicit EVs.")
+                    wb = None
+                    if records[reference]["is_raw"]:
+                        wb = reference_camera_wb(sources[reference])
+                    if any(r["is_raw"] for r in records) and wb is None:
+                        warnings.append("Reference camera WB unavailable; individual camera WB used.")
+                    if len({r["is_raw"] for r in records}) > 1:
                         warnings.append(
-                            f"Capture {label} differs between frames; quality may suffer."
+                            "Mixed RAW/rendered frames may have incompatible color responses."
                         )
-                if any(c.get("exposure_ev") is None for c in captures):
-                    warnings.append("Incomplete capture EXIF; using the supplied explicit EVs.")
-                wb = None
-                if records[reference]["is_raw"]:
-                    wb = reference_camera_wb(self.storage / records[reference]["id"] / "original")
-                if any(r["is_raw"] for r in records) and wb is None:
-                    warnings.append("Reference camera WB unavailable; individual camera WB used.")
-                if len({r["is_raw"] for r in records}) > 1:
-                    warnings.append(
-                        "Mixed RAW/rendered frames may have incompatible color responses."
-                    )
-                frames = []
-                for index, record in enumerate(records):
+                    frames = []
+                    for index, record in enumerate(records):
+                        check()
+                        linear = decode(
+                            sources[index],
+                            record["is_raw"],
+                            camera_wb=wb if record["is_raw"] else None,
+                            hdr=True,
+                        )
+                        np.save(work / f"frame-{index}.npy", linear, allow_pickle=False)
+                        del linear
+                        frames.append(
+                            np.load(work / f"frame-{index}.npy", mmap_mode="r", allow_pickle=False)
+                        )
+                        self.update(job_id, progress=0.05 + 0.45 * (index + 1) / len(records))
                     check()
-                    linear = decode(
-                        self.storage / record["id"] / "original",
-                        record["is_raw"],
-                        camera_wb=wb if record["is_raw"] else None,
-                        hdr=True,
+                    reference = job["ids"].index(str(request.reference_id))
+                    h, w = frames[reference].shape[:2]
+                    shifts = [(0, 0)] * len(frames)
+                    crop = {"x": 0, "y": 0, "width": w, "height": h}
+                    if request.align:
+                        self.update(job_id, stage="Aligning translations", progress=0.55)
+                        frames, shifts, crop = align_frames(frames, reference, check)
+                    self.update(job_id, stage="Merging linear radiance", progress=0.65)
+                    master = merge_radiance(
+                        frames,
+                        request.exposure_evs,
+                        reference,
+                        work / "master.npy",
+                        check,
+                        request.deghost,
                     )
-                    np.save(work / f"frame-{index}.npy", linear, allow_pickle=False)
-                    del linear
-                    frames.append(
-                        np.load(work / f"frame-{index}.npy", mmap_mode="r", allow_pickle=False)
+                    check()
+                    self.update(job_id, stage="Writing float32 master", progress=0.85)
+                    tifffile.imwrite(
+                        result / "master.tif",
+                        master,
+                        photometric="rgb",
+                        metadata={"color_space": "linear sRGB", "units": "reference exposure"},
                     )
-                    self.update(job_id, progress=0.05 + 0.45 * (index + 1) / len(records))
-                check()
-                reference = job["ids"].index(str(request.reference_id))
-                h, w = frames[reference].shape[:2]
-                shifts = [(0, 0)] * len(frames)
-                crop = {"x": 0, "y": 0, "width": w, "height": h}
-                if request.align:
-                    self.update(job_id, stage="Aligning translations", progress=0.55)
-                    frames, shifts, crop = align_frames(frames, reference, check)
-                self.update(job_id, stage="Merging linear radiance", progress=0.65)
-                master = merge_radiance(
-                    frames,
-                    request.exposure_evs,
-                    reference,
-                    work / "master.npy",
-                    check,
-                    request.deghost,
-                )
-                check()
-                self.update(job_id, stage="Writing float32 master", progress=0.85)
-                tifffile.imwrite(
-                    result / "master.tif",
-                    master,
-                    photometric="rgb",
-                    metadata={"color_space": "linear sRGB", "units": "reference exposure"},
-                )
-                np.save(result / "preview.npy", downsample(master), allow_pickle=False)
-                record = {
-                    "id": result_id,
-                    "kind": "hdr",
-                    "is_raw": False,
-                    "filename": f"{result_id}.hdr.tif",
-                    "width": crop["width"],
-                    "height": crop["height"],
-                    "created_at": datetime.now(UTC).isoformat(),
-                    "exposure_ev": None,
-                    "adjustments": Adjustments(tone_mapping="reinhard").model_dump(),
-                    "hdr": {
-                        **request.model_dump(mode="json"),
-                        "shifts": [
-                            {"image_id": i, "dx": dx, "dy": dy}
-                            for i, (dx, dy) in zip(job["ids"], shifts)
-                        ],
-                        "crop": crop,
-                        "warnings": warnings,
-                    },
-                }
+                    np.save(result / "preview.npy", downsample(master), allow_pickle=False)
+                    record = {
+                        "id": result_id,
+                        "kind": "hdr",
+                        "is_raw": False,
+                        "filename": f"{result_id}.hdr.tif",
+                        "width": crop["width"],
+                        "height": crop["height"],
+                        "created_at": datetime.now(UTC).isoformat(),
+                        "exposure_ev": None,
+                        "adjustments": Adjustments(tone_mapping="reinhard").model_dump(),
+                        "hdr": {
+                            **request.model_dump(mode="json"),
+                            "shifts": [
+                                {"image_id": i, "dx": dx, "dy": dy}
+                                for i, (dx, dy) in zip(job["ids"], shifts)
+                            ],
+                            "crop": crop,
+                            "warnings": warnings,
+                        },
+                    }
                 save_record(result, record)
                 for name in ("master.tif", "preview.npy"):
                     with (result / name).open("rb") as stream:
@@ -289,6 +293,8 @@ class HDRJobs:
             outcome = {"status": "cancelled", "stage": "Cancelled", "error": None}
         except HDRError as exc:
             outcome["error"] = str(exc)
+        except HTTPException as exc:
+            outcome["error"] = str(exc.detail)
         except Exception as exc:  # noqa: BLE001 - isolate native worker failures at the job boundary
             logger.warning("HDR worker failed (%s)", type(exc).__name__)
         finally:

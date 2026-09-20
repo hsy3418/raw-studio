@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { IMAGE_KINDS, MAX_QUERY_LENGTH, type LibraryView } from './library-state';
 import type { ImageRecord } from './types';
 import './Library.css';
@@ -14,13 +14,16 @@ function LibraryCard({ image, selected, onSelect, onOpen, onKeyDown }: {
 }) {
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const cacheLabel = useId();
+  const linked = image.source?.kind === 'linked';
   const source = thumbnailURL(image);
   useEffect(() => { setFailed(false); setAttempt(0); }, [source]);
   return <div className="library-card-wrap">
-    <button className="library-card" title={image.filename} aria-pressed={selected} onClick={onSelect} onDoubleClick={onOpen} onKeyDown={onKeyDown}>
+    <button className="library-card" title={image.filename} aria-describedby={linked ? cacheLabel : undefined} aria-pressed={selected} onClick={onSelect} onDoubleClick={onOpen} onKeyDown={onKeyDown}>
       <span className="library-thumbnail">{failed ? <span>Thumbnail unavailable</span> : <img src={source + (attempt ? `&retry=${attempt}` : '')} loading="lazy" decoding="async" alt="" onError={() => setFailed(true)} />}</span>
       <span className="image-kind">{image.kind && image.kind !== 'original' ? image.kind.toUpperCase() : image.is_raw ? 'RAW' : 'IMAGE'}</span>
       <span className="library-filename">{image.filename}</span>
+      {linked && <span id={cacheLabel} aria-hidden="true" className="thumbnail-source-note">Cached derivative · source checked on open</span>}
     </button>
     {failed && <button className="thumbnail-retry" aria-label={`Retry thumbnail for ${image.filename}`} onClick={() => { setAttempt(value => value + 1); setFailed(false); }}>Retry thumbnail</button>}
   </div>;

@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import { queryCatalog } from './library-query';
 import { Editor } from './editor';
 import { Library, PAGE_SIZE } from './Library';
+import { FolderBrowser } from './FolderBrowser';
+import { readFolderView, saveFolderView } from './folder-state';
 import { readLibraryView, saveLibraryView, type LibraryView } from './library-state';
 import { Controls } from './Controls';
 import { LensControls } from './LensControls';
@@ -25,11 +27,17 @@ import { WhiteBalanceDialog } from './WhiteBalanceDialog';
 import { frameDimensions } from './frame';
 
 export default function App() {
+  const [folderView, setFolderView] = useState(readFolderView);
+  const folders = folderView.mode === 'folders';
+  const setFolders = (folders: boolean) => { cancelFolderOpen(); setFolderView(current => ({ ...current, mode: folders ? 'folders' : 'catalog' })); };
+  useEffect(() => { saveFolderView(folderView); }, [folderView]);
   const [view, setView] = useState(readLibraryView);
   const [editor] = useState(() => new Editor(view.developId));
+  const folderOpenEpoch = useRef(0);
+  function cancelFolderOpen() { ++folderOpenEpoch.current; editor.cancelFolderOpen(); }
   const { workspace, browseId } = view;
   const updateView = (patch: Partial<LibraryView>) => setView(current => ({ ...current, ...patch }));
-  const setWorkspace = (workspace: LibraryView['workspace']) => updateView({ workspace });
+  const setWorkspace = (workspace: LibraryView['workspace']) => { cancelFolderOpen(); updateView({ workspace }); };
   const setBrowseId = (browseId: string) => updateView({ browseId });
   const state = useSyncExternalStore(editor.subscribe, editor.getSnapshot);
   const [modal, setModal] = useState<'white-balance' | 'frame' | 'export' | 'delete' | 'hdr' | 'focus' | 'noise' | null>(null);
@@ -118,7 +126,8 @@ export default function App() {
         <button className="primary" disabled={workspace !== 'develop' || !selected || busy} aria-describedby={workspace === 'library' ? 'library-export-help' : undefined} onClick={() => setModal('export')}>Export</button>
       </div>
     </header>
-    {workspace === 'library' ? <Library images={results} totalCount={state.images.length} view={view} onViewChange={updateView} selectedId={browseId} onSelect={setBrowseId} onOpen={id => void openInDevelop(id)} busy={busy || state.loading} onImport={() => fileInput.current?.click()} onDropFiles={importFiles} /> : <div className={`workspace ${!selected ? 'empty' : ''}`}>
+    {workspace === 'library' ? <div className="library-workspace"><nav aria-label="Library source" className="library-source"><button aria-pressed={!folders} onClick={() => setFolders(false)}>Catalog</button><button aria-pressed={folders} onClick={() => setFolders(true)}>Browse folders</button></nav>
+    {folders ? <FolderBrowser view={folderView} onViewChange={patch => { cancelFolderOpen(); setFolderView(current => ({ ...current, ...patch })); }} busy={busy || state.loading} onOpen={async (folderId, path) => { const epoch = ++folderOpenEpoch.current; const id = await editor.openFolder(folderId, path); if (id && epoch === folderOpenEpoch.current) setWorkspace('develop'); }} /> : <Library images={results} totalCount={state.images.length} view={view} onViewChange={updateView} selectedId={browseId} onSelect={setBrowseId} onOpen={id => void openInDevelop(id)} busy={busy || state.loading} onImport={() => fileInput.current?.click()} onDropFiles={importFiles} />}</div> : <div className={`workspace ${!selected ? 'empty' : ''}`}>
       <main className="main-pane">
         <div className="image-toolbar"><div className="file-heading"><span className="eyebrow">DEVELOP <span aria-hidden="true">/</span></span><strong title={selected?.filename}>{selected?.filename ?? 'Untitled workspace'}</strong></div><div className="save-indicator"><span data-testid="save-status" role="status" aria-live="polite">{state.saveStatus}</span>{state.saveStatus === 'Save failed' && <button onClick={() => { editor.dismissError(); void editor.flush(); }}>Retry save</button>}</div></div>
         {selected && <div className="edit-toolbar"><div className="history-actions">
@@ -148,7 +157,7 @@ export default function App() {
         </section>
         <div className="image-meta"><span>{selected ? `${selected.kind === 'hdr' ? 'HDR' : selected.kind === 'noise' ? 'NOISE' : selected.kind === 'focus' ? 'FOCUS' : selected.is_raw ? 'RAW' : 'IMAGE'} · ${selected.width.toLocaleString()} × ${selected.height.toLocaleString()} px` : 'READY WHEN YOU ARE'}</span><span>{state.preview ? `${state.preview.width} × ${state.preview.height} preview` : 'Non-destructive editing'}</span></div>
         {state.images.length > 0 && <section className="library" aria-label="Local library">
-          <div className="section-heading"><h2>Library <span>{state.images.length}</span></h2><div className="library-actions"><button aria-expanded={filmstripOpen} aria-controls="library-filmstrip" onClick={() => setFilmstripOpen(!filmstripOpen)}>{filmstripOpen ? 'Hide filmstrip' : 'Show filmstrip'}</button><button disabled={busy || state.loading} onClick={() => void editor.load()} aria-label="Refresh library" title="Refresh saved library">↻</button><span>LOCAL COPIES</span><button disabled={!selected || busy} title={selected ? `Delete local copy of ${selected.filename}` : 'Select an image to delete'} onClick={() => setModal('delete')}>Delete selected</button></div></div>
+          <div className="section-heading"><h2>Library <span>{state.images.length}</span></h2><div className="library-actions"><button aria-expanded={filmstripOpen} aria-controls="library-filmstrip" onClick={() => setFilmstripOpen(!filmstripOpen)}>{filmstripOpen ? 'Hide filmstrip' : 'Show filmstrip'}</button><button disabled={busy || state.loading} onClick={() => void editor.load()} aria-label="Refresh library" title="Refresh saved library">↻</button><span>{state.images.some(image => image.source?.kind === 'linked') ? 'LOCAL CATALOG' : 'LOCAL COPIES'}</span><button disabled={!selected || busy} title={selected?.source?.kind === 'linked' ? 'Remove app caches and edits' : selected ? `Delete local copy of ${selected.filename}` : 'Select an image to delete'} onClick={() => setModal('delete')}>Delete selected</button></div></div>
           {filmstripOpen && <Filmstrip images={state.images} selectedId={state.selectedId} disabled={busy} onSelect={id => void editor.select(id)} />}
         </section>}
       </main>
@@ -193,11 +202,11 @@ export default function App() {
       {state.error && <p className="dialog-error" role="alert">{state.error}</p>}
       <div className="dialog-actions"><button autoFocus disabled={state.exporting} onClick={() => setModal(null)}>Cancel</button><button className="primary" disabled={state.exporting} onClick={() => void download()}>{state.exporting ? 'Rendering full resolution…' : 'Download image'}</button></div>
     </Dialog>}
-    {modal === 'delete' && selected && <Dialog title="Delete local copy?" locked={state.deleting} onClose={() => setModal(null)}>
+    {modal === 'delete' && selected && <Dialog title={selected.source?.kind === 'linked' ? 'Remove linked photograph?' : 'Delete local copy?'} locked={state.deleting} onClose={() => setModal(null)}>
       <p className="dialog-description">Remove <strong>{selected.filename}</strong> and its edits from this library? Your source file will not be touched.</p>
-      <p className="panel-note">This cannot be undone. You can import the source file again.</p>
+      {selected.source?.kind === 'linked' ? <><p className="panel-note">Only app-managed caches and edit metadata will be removed. The disk file and its folder will not be touched.</p><p className="panel-note">This cannot be undone. Reopening the file creates an unedited entry.</p></> : <p className="panel-note">This cannot be undone. You can import the source file again.</p>}
       {state.error && <p className="dialog-error" role="alert">{state.error}</p>}
-      <div className="dialog-actions"><button data-initial-focus disabled={state.deleting} onClick={() => setModal(null)}>Cancel</button><button className="danger" disabled={state.deleting} onClick={async () => { await editor.removeSelected(); if (!editor.getSnapshot().error) setModal(null); }}>{state.deleting ? 'Deleting…' : 'Delete local copy'}</button></div>
+      <div className="dialog-actions"><button data-initial-focus disabled={state.deleting} onClick={() => setModal(null)}>Cancel</button><button className="danger" disabled={state.deleting} onClick={async () => { await editor.removeSelected(); if (!editor.getSnapshot().error) setModal(null); }}>{state.deleting ? 'Deleting…' : selected.source?.kind === 'linked' ? 'Remove cached edits' : 'Delete local copy'}</button></div>
     </Dialog>}
     <footer className="app-footer"><span><i className={`status-dot ${!state.health ? 'offline' : ''}`} />{state.health ? 'Local processing. Original files untouched.' : 'Waiting for local service'}</span><span>{state.health?.raw_supported === false ? 'RAW decoder unavailable · JPEG / PNG supported' : '8-bit sRGB export · No cloud'}</span></footer>
   </div>;

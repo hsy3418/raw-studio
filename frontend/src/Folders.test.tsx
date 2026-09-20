@@ -1,0 +1,330 @@
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { expect, it, vi } from 'vitest';
+import App from './App';
+import { Editor } from './editor';
+import './test/dialog';
+import { defaults, type FolderRoot, type FolderEntry, type ImageRecord } from './types';
+
+const root: FolderRoot = { id: 'disk', name: 'Photos', path: '/Volumes/Drive/Photos', status: 'online' };
+const image = (name: string): FolderEntry => ({ name, relative_path: name, kind: 'image', image_id: name });
+const photo = (id: string): ImageRecord => ({ id, filename: `${id}.CR2`, width: 100, height: 80, is_raw: true, created_at: '2026-01-01', adjustments: defaults() });
+const preview = { image: 'data:image/jpeg;base64,YQ==', width: 100, height: 80, histogram: { red: [], green: [], blue: [], luminance: [] }, clipping: { shadows: 0, highlights: 0 } };
+function server(roots: FolderRoot[] = [], entries: FolderEntry[] = []) {
+  const fetchMock = vi.fn(async (url: string, init?: RequestInit): Promise<Response> => {
+    let value: unknown;
+    if (url === '/api/health') value = { status: 'ok', raw_supported: true };
+    else if (url === '/api/images') value = [];
+    else if (url === '/api/folders') value = init?.method === 'POST' ? root : roots;
+    else if (url.startsWith('/api/folders/disk/entries')) value = { folder: root, directory: '', entries, total: entries.length, truncated: false };
+    else if (url.endsWith('/preview')) value = preview;
+    else throw new Error(`Unexpected request ${url}`);
+    return new Response(JSON.stringify(value));
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}
+it('navigates subdirectories and bounded 48-entry pages, rescans and clamps a shortened listing', async () => {
+  const fetchMock = server([root]); const original = fetchMock.getMockImplementation()!;
+  let total = 50;
+  fetchMock.mockImplementation(async (url, init) => {
+    if (!url.includes('/entries?')) return original(url, init);
+    const query = new URL(url, 'http://local').searchParams;
+    const directory = query.get('directory')!;
+    const offset = Number(query.get('offset'));
+    expect(query.get('limit')).toBe('48');
+    return new Response(JSON.stringify({ folder: root, directory, total: directory ? total : 1, truncated: false,
+      entries: directory ? Array.from({ length: Math.max(0, Math.min(48, total - offset)) }, (_, index) => ({ ...image(`${index + offset}.CR2`), relative_path: `${directory}/${index + offset}.CR2` })) : [{ name: 'Shoot #1', relative_path: 'Shoot #1', kind: 'directory', image_id: null }] }));
+  });
+  render(<App />); await browse();
+  fireEvent.click(await screen.findByRole('button', { name: 'Open folder Shoot #1' }));
+  await screen.findByRole('button', { name: '47.CR2' });
+  expect(document.querySelectorAll('.folder-browser img')).toHaveLength(48);
+  fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
+  await screen.findByRole('button', { name: '49.CR2' });
+  expect(document.querySelectorAll('.folder-browser img')).toHaveLength(2);
+  expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled();
+  total = 1;
+  fireEvent.click(screen.getByRole('button', { name: 'Rescan folder' }));
+  await screen.findByRole('button', { name: '0.CR2' });
+  expect(screen.getByText('Page 1 of 1 · 1 entries')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Parent folder' }));
+  await screen.findByRole('button', { name: 'Open folder Shoot #1' });
+});
+
+it('labels online folder thumbnails conservatively even when the drive disconnects after listing', async () => {
+  server([root], [image('cached.CR2')]);
+  render(<App />); await browse();
+  const card = await screen.findByRole('button', { name: 'cached.CR2' });
+  // A plain lazy img cannot observe the endpoint's X-Source-Status header.
+  fireEvent.load(card.querySelector('img')!);
+  expect(card).toHaveAccessibleDescription('Cached derivative · source checked on open');
+  expect(within(card).getByText('Cached derivative · source checked on open')).toBeVisible();
+  expect(card.querySelector('img')).toHaveAttribute('loading', 'lazy');
+});
+
+it('labels offline cached listings and thumbnails, retries failures, and reconnects on rescan', async () => {
+  const fetchMock = server([root]); const original = fetchMock.getMockImplementation()!;
+  let offline = true;
+  fetchMock.mockImplementation(async (url, init) => url.includes('/entries?')
+    ? new Response(JSON.stringify({ folder: { ...root, status: offline ? 'offline' : 'online' }, directory: '', entries: [image('cached.CR2')], total: 1, truncated: true })) : original(url, init));
+  render(<App />); await browse();
+  const card = await screen.findByRole('button', { name: 'cached.CR2' });
+  expect(screen.getByText('Folder disconnected or unavailable')).toBeInTheDocument();
+  expect(screen.getByText(/Cached listing and thumbnails/)).toBeInTheDocument();
+  expect(screen.getByText(/Listing truncated/)).toBeInTheDocument();
+  fireEvent.error(card.querySelector('img')!);
+  expect(card).toHaveAccessibleName('cached.CR2');
+  fireEvent.click(screen.getByRole('button', { name: 'Retry thumbnail for cached.CR2' }));
+  expect(card.querySelector('img')).toHaveAttribute('src', expect.stringContaining('&retry=1'));
+  offline = false;
+  fireEvent.click(screen.getByRole('button', { name: 'Rescan folder' }));
+  await waitFor(() => expect(screen.queryByText('Folder disconnected or unavailable')).not.toBeInTheDocument());
+  expect(screen.getByRole('button', { name: 'cached.CR2' })).toBeInTheDocument();
+});
+it('describes truncation as an examined-entry limit rather than a supported-image quota', async () => {
+  const fetchMock = server([root]); const original = fetchMock.getMockImplementation()!;
+  fetchMock.mockImplementation(async (url, init) => url.includes('/entries?')
+    ? new Response(JSON.stringify({ folder: root, directory: '', entries: [], total: 0, truncated: true })) : original(url, init));
+  render(<App />); await browse();
+  expect(await screen.findByText(/Listing truncated/)).toHaveTextContent('only the first 5,000 directory entries were examined before filtering');
+  expect(screen.queryByText(/5,000 supported entries/)).not.toBeInTheDocument();
+});
+
+it('discloses unsupported filenames omitted from the listing without exposing unsafe names', async () => {
+  const fetchMock = server([root]); const original = fetchMock.getMockImplementation()!;
+  let skipped = 2;
+  fetchMock.mockImplementation(async (url, init) => url.includes('/entries?')
+    ? new Response(JSON.stringify({ folder: root, directory: '', entries: [], total: 0, truncated: false, skipped_unsupported_names: skipped })) : original(url, init));
+  render(<App />); await browse();
+  expect(await screen.findByText('2 entries have unsupported filenames and were omitted.')).toBeVisible();
+  skipped = 0;
+  fireEvent.click(screen.getByRole('button', { name: 'Rescan folder' }));
+  await waitFor(() => expect(screen.queryByText(/unsupported filenames/)).not.toBeInTheDocument());
+});
+
+it('keeps a newly registered root when older root discovery resolves last', async () => {
+  const fetchMock = server([], [image('new.CR2')]); const original = fetchMock.getMockImplementation()!;
+  let resolveRoots!: (response: Response) => void;
+  const oldRoots = new Promise<Response>(resolve => { resolveRoots = resolve; });
+  fetchMock.mockImplementation((url, init) => url === '/api/folders' && init?.method !== 'POST' ? oldRoots : original(url, init));
+  render(<App />); await browse();
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Add folder' })).toBeEnabled());
+  fireEvent.click(screen.getByRole('button', { name: 'Add folder' }));
+  fireEvent.change(screen.getByLabelText('Folder path'), { target: { value: root.path } });
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Add folder' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  // The mock deliberately ignores abort, as a response can already be queued.
+  await act(async () => { resolveRoots(new Response(JSON.stringify([]))); });
+  expect(within(screen.getByRole('navigation', { name: 'Registered folders' })).getByRole('button', { name: root.name })).toHaveAttribute('aria-pressed', 'true');
+  expect(await screen.findByRole('button', { name: 'new.CR2' })).toBeVisible();
+  expect(screen.queryByText('No disk folders registered')).not.toBeInTheDocument();
+});
+
+it('keeps registration and listing failures explicit and retryable', async () => {
+  const fetchMock = server([root], [image('recovered.CR2')]);
+  const original = fetchMock.getMockImplementation()!;
+  let fail = true;
+  fetchMock.mockImplementation(async (url, init) => fail && url === '/api/folders'
+    ? new Response(JSON.stringify({ detail: 'Local service unavailable' }), { status: 503 }) : original(url, init));
+  render(<App />); await browse();
+  await screen.findByText('Local service unavailable');
+  fail = false;
+  fireEvent.click(screen.getByRole('button', { name: 'Retry folders' }));
+  await screen.findByRole('button', { name: 'recovered.CR2' });
+  fetchMock.mockImplementation(async (url, init) => url.includes('/entries?')
+    ? new Response(JSON.stringify({ detail: 'Drive unavailable; no cached listing' }), { status: 503 }) : original(url, init));
+  fireEvent.click(screen.getByRole('button', { name: 'Rescan folder' }));
+  await screen.findByText('Drive unavailable; no cached listing');
+  expect(screen.getByText(/Cached listing and thumbnails/)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'recovered.CR2' })).toBeInTheDocument();
+  fetchMock.mockImplementation(original);
+  fireEvent.click(screen.getByRole('button', { name: 'Retry folder' }));
+  await waitFor(() => expect(screen.queryByText('Drive unavailable; no cached listing')).not.toBeInTheDocument());
+});
+
+it.each(['double-click', 'action'])('opens a selected folder file in Develop via %s without importing or resetting saved edits', async method => {
+  const linked = { ...photo('b'), source: { kind: 'linked', folder_id: root.id, relative_path: 'b.CR2' }, adjustments: { ...defaults(), exposure: -1 } };
+  const fetchMock = server([root], [image('b.CR2')]); const original = fetchMock.getMockImplementation()!;
+  let opened = false;
+  fetchMock.mockImplementation(async (url, init) => {
+    if (url.endsWith('/open')) { opened = true; return new Response(JSON.stringify(linked)); }
+    if (url === '/api/images') return new Response(JSON.stringify(opened ? [photo('a'), linked] : [photo('a')]));
+    return original(url, init);
+  });
+  render(<App />); await screen.findByTestId('photo-preview');
+  await browse();
+  const card = await screen.findByRole('button', { name: 'b.CR2' });
+  expect(screen.getByRole('button', { name: 'Open in Develop' })).toBeDisabled();
+  if (method === 'double-click') fireEvent.doubleClick(card);
+  else { fireEvent.click(card); expect(card).toHaveAttribute('aria-pressed', 'true'); fireEvent.click(screen.getByRole('button', { name: 'Open in Develop' })); }
+  await waitFor(() => expect(screen.getByTestId('photo-preview')).toHaveAttribute('alt', 'Edited preview of b.CR2'));
+  expect(screen.getByRole('slider', { name: 'Exposure' })).toHaveValue('-1');
+  expect(fetchMock.mock.calls).toContainEqual(['/api/folders/disk/open', expect.objectContaining({ body: JSON.stringify({ path: 'b.CR2' }) })]);
+  expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false);
+});
+it.each(['Catalog', 'Develop', 'Library', 'root', 'directory'])('does not let a pending folder open hijack newer %s navigation or the active edit session', async navigation => {
+  const fetchMock = server([root], [image('b.CR2'), { name: 'Shoot', relative_path: 'Shoot', kind: 'directory', image_id: null }]); const original = fetchMock.getMockImplementation()!;
+  let resolveOpen!: (response: Response) => void;
+  const delayed = new Promise<Response>(resolve => { resolveOpen = resolve; });
+  fetchMock.mockImplementation((url, init) => url.endsWith('/open') ? delayed : url === '/api/images' ? Promise.resolve(new Response(JSON.stringify([photo('a')]))) : original(url, init));
+  const open = vi.spyOn(Editor.prototype, 'openFolder');
+  render(<App />); await screen.findByTestId('photo-preview');
+  await browse(); fireEvent.doubleClick(await screen.findByRole('button', { name: 'b.CR2' }));
+  await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => url.endsWith('/open'))).toBe(true));
+  const target = navigation === 'root' ? within(screen.getByRole('navigation', { name: 'Registered folders' })).getByRole('button', { name: root.name })
+    : screen.getByRole('button', { name: navigation === 'directory' ? 'Open folder Shoot' : navigation });
+  fireEvent.click(target);
+  await act(async () => { resolveOpen(new Response(JSON.stringify(photo('b')))); });
+  expect((open.mock.contexts[0] as Editor).getSnapshot()).toMatchObject({ selectedId: 'a', switching: false });
+  expect(screen.getByRole('button', { name: navigation === 'Develop' ? 'Develop' : 'Library' })).toHaveAttribute('aria-pressed', 'true');
+  if (navigation === 'Catalog') expect(screen.getByRole('region', { name: 'Photo library' })).toBeVisible();
+  else if (navigation !== 'Develop') expect(screen.getByRole('region', { name: 'Disk folders' })).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Develop' }));
+  expect(screen.getByTestId('photo-preview')).toHaveAttribute('alt', 'Edited preview of a.CR2');
+});
+
+it('leaves Library open and the current unsaved Develop session intact when folder open cannot save', async () => {
+  const fetchMock = server([root], [image('b.CR2')]); const original = fetchMock.getMockImplementation()!;
+  fetchMock.mockImplementation(async (url, init) => {
+    if (url === '/api/images') return new Response(JSON.stringify([photo('a')]));
+    if (url.endsWith('/adjustments')) return new Response(JSON.stringify({ detail: 'Save failed; disk full' }), { status: 503 });
+    return original(url, init);
+  });
+  render(<App />); await screen.findByTestId('photo-preview');
+  fireEvent.change(screen.getByRole('slider', { name: 'Exposure' }), { target: { value: '2' } });
+  const open = vi.spyOn(Editor.prototype, 'openFolder');
+  await browse(); fireEvent.doubleClick(await screen.findByRole('button', { name: 'b.CR2' }));
+  expect(open).toHaveBeenCalledWith('disk', 'b.CR2');
+  await screen.findByText('Save failed; disk full');
+  expect(screen.getByRole('region', { name: 'Disk folders' })).toBeInTheDocument();
+  expect(fetchMock.mock.calls.some(([url]) => url.endsWith('/open'))).toBe(false);
+  fireEvent.click(screen.getByRole('button', { name: 'Develop' }));
+  expect(screen.getByRole('slider', { name: 'Exposure' })).toHaveValue('2');
+  expect(screen.getByRole('button', { name: 'Undo' })).toBeEnabled();
+  expect(screen.getByTestId('photo-preview')).toHaveAttribute('alt', 'Edited preview of a.CR2');
+});
+
+it('warns that linked deletion removes only app caches and edits, never the disk file', async () => {
+  const linked = { ...photo('b'), source: { kind: 'linked', folder_id: root.id, relative_path: 'b.CR2' } };
+  const fetchMock = server(); const original = fetchMock.getMockImplementation()!;
+  fetchMock.mockImplementation(async (url, init) => {
+    if (url === '/api/images') return new Response(JSON.stringify([linked]));
+    if (init?.method === 'DELETE') return new Response(null, { status: 204 });
+    return original(url, init);
+  });
+  render(<App />); await screen.findByTestId('photo-preview');
+  expect(screen.queryByText('LOCAL COPIES')).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Delete selected' })).toHaveAttribute('title', 'Remove app caches and edits');
+  fireEvent.click(screen.getByRole('button', { name: 'Delete selected' }));
+  const dialog = screen.getByRole('dialog', { name: 'Remove linked photograph?' });
+  expect(dialog).toHaveTextContent('b.CR2');
+  expect(dialog).toHaveTextContent('Only app-managed caches and edit metadata will be removed. The disk file and its folder will not be touched.');
+  expect(dialog).toHaveTextContent('Reopening the file creates an unedited entry.');
+  expect(within(dialog).queryByRole('button', { name: 'Delete local copy' })).not.toBeInTheDocument();
+  expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus();
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+  expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(false);
+  fireEvent.click(screen.getByRole('button', { name: 'Delete selected' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Remove cached edits' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  expect(fetchMock.mock.calls).toContainEqual(['/api/images/b', { method: 'DELETE' }]);
+});
+
+it('restores bounded source navigation across remounts and reads roots from the service', async () => {
+  const storage = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: (key: string) => storage.get(key), setItem: (key: string, value: string) => storage.set(key, value) });
+  const fetchMock = server([root]); const original = fetchMock.getMockImplementation()!;
+  fetchMock.mockImplementation(async (url, init) => {
+    if (!url.includes('/entries?')) return original(url, init);
+    const query = new URL(url, 'http://local').searchParams;
+    const directory = query.get('directory')!;
+    return new Response(JSON.stringify({ folder: root, directory, entries: directory ? [image('b.CR2')] : [{ name: 'Shoot', relative_path: 'Shoot', kind: 'directory', image_id: null }], total: directory ? 49 : 1, truncated: false }));
+  });
+  const mounted = render(<App />); await browse();
+  fireEvent.click(await screen.findByRole('button', { name: 'Open folder Shoot' }));
+  await screen.findByRole('button', { name: 'b.CR2' });
+  fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
+  await screen.findByText('Page 2 of 2 · 49 entries');
+  mounted.unmount(); fetchMock.mockClear(); render(<App />);
+  await screen.findByText('Page 2 of 2 · 49 entries');
+  expect(screen.getByRole('button', { name: 'Browse folders' })).toHaveAttribute('aria-pressed', 'true');
+  expect(fetchMock.mock.calls.filter(([url]) => url.includes('/entries?')).map(([url]) => url)).toEqual(['/api/folders/disk/entries?directory=Shoot&offset=48&limit=48']);
+  expect(JSON.parse(storage.get('raw-studio.folder-view')!)).toEqual({ mode: 'folders', rootId: 'disk', directory: 'Shoot', offset: 48 });
+});
+
+it('keeps source controls and the grid in one bounded workspace row', async () => {
+  server([root], [image('a.CR2')]); render(<App />); await browse();
+  await screen.findByRole('button', { name: 'a.CR2' });
+  const source = screen.getByRole('navigation', { name: 'Library source' });
+  expect(source.parentElement).toHaveClass('library-workspace');
+  expect(source.parentElement).toContainElement(screen.getByRole('region', { name: 'Disk folders' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Catalog' }));
+  expect(source.parentElement).toContainElement(screen.getByRole('region', { name: 'Photo library' }));
+});
+
+it('keeps retained Develop pixels visibly out of date on offline preview failure until retry succeeds', async () => {
+  const linked = { ...photo('b'), source: { kind: 'linked', folder_id: root.id, relative_path: 'b.CR2' } };
+  const fetchMock = server(); const original = fetchMock.getMockImplementation()!;
+  let offline = false;
+  fetchMock.mockImplementation(async (url, init) => {
+    if (url === '/api/images') return new Response(JSON.stringify([linked]));
+    if (offline && url.endsWith('/preview')) return new Response(JSON.stringify({ detail: 'Folder disconnected or unavailable' }), { status: 409 });
+    return original(url, init);
+  });
+  render(<App />); const preview = await screen.findByTestId('photo-preview'); const pixels = preview.getAttribute('src');
+  offline = true;
+  fireEvent.change(screen.getByRole('slider', { name: 'Exposure' }), { target: { value: '1' } });
+  expect(await screen.findByText('Preview out of date')).toBeVisible();
+  expect(screen.getByRole('alert')).toHaveTextContent('Folder disconnected or unavailable');
+  expect(preview).toHaveAttribute('src', pixels);
+  offline = false; fireEvent.click(screen.getByRole('button', { name: 'Retry preview' }));
+  await waitFor(() => expect(screen.queryByText('Preview out of date')).not.toBeInTheDocument());
+});
+it('rescans the already selected root without clearing its grid permanently and retries thumbnails', async () => {
+  server([root], [image('a.CR2')]); render(<App />); await browse();
+  const card = await screen.findByRole('button', { name: 'a.CR2' }); fireEvent.click(card);
+  const thumbnail = card.querySelector('img')!;
+  const previousURL = thumbnail.getAttribute('src');
+  fireEvent.click(within(screen.getByRole('navigation', { name: 'Registered folders' })).getByRole('button', { name: root.name }));
+  const nextCard = await screen.findByRole('button', { name: 'a.CR2' });
+  expect(nextCard.querySelector('img')).not.toHaveAttribute('src', previousURL);
+  const url = nextCard.querySelector('img')!.getAttribute('src');
+  nextCard.focus(); fireEvent.click(nextCard);
+  fireEvent.click(screen.getByRole('button', { name: 'Rescan folder' }));
+  await waitFor(() => expect(nextCard.querySelector('img')).not.toHaveAttribute('src', url));
+  expect(screen.getByRole('button', { name: 'a.CR2' })).toBe(nextCard);
+});
+it('explains empty roots and empty subfolders instead of presenting an unexplained blank grid', async () => {
+  const fetchMock = server(); const original = fetchMock.getMockImplementation()!;
+  fetchMock.mockImplementation((url, init) => url === '/api/folders' && init?.method === 'POST' ? Promise.resolve(new Response(JSON.stringify(root))) : original(url, init));
+  render(<App />); await browse();
+  expect(await screen.findByText('No disk folders registered')).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Add folder' }));
+  fireEvent.change(screen.getByLabelText('Folder path'), { target: { value: root.path } });
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Add folder' }));
+  expect(await screen.findByText('No supported images or subfolders in this folder')).toBeVisible();
+});
+
+async function browse() {
+  fireEvent.click(screen.getByRole('button', { name: 'Library' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Browse folders' }));
+  return screen.findByRole('region', { name: 'Disk folders' });
+}
+it('adds an explicitly entered local path and browses the server listing without importing files', async () => {
+  const fetchMock = server([], [image('coast.CR2')]);
+  render(<App />);
+  await browse();
+  fireEvent.click(await screen.findByRole('button', { name: 'Add folder' }));
+  const dialog = screen.getByRole('dialog', { name: 'Add disk folder' });
+  expect(dialog).toHaveTextContent('local service');
+  expect(dialog).toHaveTextContent('/Volumes/Drive/Photos');
+  fireEvent.change(within(dialog).getByRole('textbox', { name: 'Folder path' }), { target: { value: root.path } });
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Add folder' }));
+  const card = await screen.findByRole('button', { name: 'coast.CR2' });
+  expect(card.querySelector('img')).toHaveAttribute('src', expect.stringMatching(/^\/api\/folders\/disk\/thumbnail\?path=coast\.CR2(?:&rescan=\d+)?$/));
+  expect(fetchMock.mock.calls).toContainEqual(['/api/folders', expect.objectContaining({ body: JSON.stringify({ path: root.path }) })]);
+  expect(fetchMock.mock.calls.some(([url, init]) => url === '/api/images' && init?.method === 'POST')).toBe(false);
+  fireEvent.click(screen.getByRole('button', { name: 'Catalog' }));
+  expect(screen.getByRole('region', { name: 'Photo library' })).toBeInTheDocument();
+  expect(screen.queryByRole('region', { name: 'Disk folders' })).not.toBeInTheDocument();
+});

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { thumbnailURL } from './Library';
 import type { ImageRecord } from './types';
 import './Filmstrip.css';
@@ -12,15 +12,18 @@ function FilmCard({ image, selected, disabled, onSelect, onKeyDown }: {
   image: ImageRecord; selected: boolean; disabled: boolean; onSelect: () => void;
   onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
 }) {
+  const cacheLabel = useId();
+  const linked = image.source?.kind === 'linked';
   const source = thumbnailURL(image);
   const [thumbnail, setThumbnail] = useState({ source, failed: false, attempt: 0 });
   // Reset before committing a new src: never request a new revision with an old retry token.
   if (thumbnail.source !== source) setThumbnail({ source, failed: false, attempt: 0 });
   return <div className="film-card-wrap">
-    <button type="button" className={`film-card${selected ? ' selected' : ''}`} title={image.filename} aria-label={image.filename} aria-pressed={selected} disabled={disabled} onClick={onSelect} onKeyDown={onKeyDown}>
+    <button type="button" className={`film-card${selected ? ' selected' : ''}`} title={image.filename} aria-describedby={linked ? cacheLabel : undefined} aria-label={image.filename} aria-pressed={selected} disabled={disabled} onClick={onSelect} onKeyDown={onKeyDown}>
       <span className="thumbnail">{thumbnail.failed ? <span className="file-placeholder">Thumbnail unavailable</span> : <img src={source + (thumbnail.attempt ? `&retry=${thumbnail.attempt}` : '')} loading="lazy" decoding="async" alt="" onError={() => setThumbnail(current => ({ ...current, failed: true }))} />}</span>
       <span className="image-kind">{image.kind && image.kind !== 'original' ? image.kind.toUpperCase() : image.is_raw ? 'RAW' : 'IMAGE'}</span>
       <span className="file-name">{image.filename}</span>
+      {linked && <span id={cacheLabel} className="thumbnail-source-note">Cached derivative · source checked on open</span>}
     </button>
     {thumbnail.failed && <button type="button" className="filmstrip-retry" aria-label={`Retry thumbnail for ${image.filename}`} onClick={() => setThumbnail(current => ({ ...current, attempt: current.attempt + 1, failed: false }))}>Retry thumbnail</button>}
   </div>;

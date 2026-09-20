@@ -1,6 +1,6 @@
 # RAW Studio v0.1 contract
 
-Local-first browser UI with a FastAPI service; no cloud, login, AI, remote image URLs, or arbitrary file-path API. Default server binds 127.0.0.1:8000. Frontend dev server 127.0.0.1:5173 proxies /api. Production frontend/dist is served by FastAPI when present. Repository root is resolved relative to source, not cwd. State lives in RAW_STUDIO_DATA_DIR (default .local-data/ at repo root), never committed. Backend package: backend/raw_studio; factory raw_studio.app.create_app(data_dir=None); ASGI raw_studio.app:app.
+Local-first browser UI with a FastAPI service; no cloud, login, AI or remote image URLs. Disk access requires explicit registration of a local folder root; subsequent operations accept only confined relative paths, not arbitrary raw-file reads. Default server binds 127.0.0.1:8000. Frontend dev server 127.0.0.1:5173 proxies /api. Production frontend/dist is served by FastAPI when present. Repository root is resolved relative to source, not cwd. State lives in RAW_STUDIO_DATA_DIR (default .local-data/ at repo root), never committed. Backend package: backend/raw_studio; factory raw_studio.app.create_app(data_dir=None); ASGI raw_studio.app:app.
 
 ## Models
 
@@ -23,6 +23,10 @@ Adjustments (all defaults; unknown fields rejected):
 ImageRecord: {id:UUID string,filename:string,width:int,height:int,is_raw:bool,created_at:ISO8601 string,captured_at?:ISO8601 string|null,adjustments:Adjustments}. Width/height reflect decoded orientation. Stored filenames are generated IDs; original names are metadata only.
 
 `captured_at` is optional capture EXIF persisted on new imports: DateTimeOriginal, or DateTimeDigitized only when Original is absent. Invalid/missing values become null. Valid matching OffsetTime metadata is retained; otherwise the camera wall-clock timestamp has no fabricated timezone. Legacy and derived records may omit it. The frontend uses import/creation time as fallback for capture-date sorting and treats offsetless timestamps as browser-local time. Listing performs no RAW re-decode or metadata backfill. See [Library query contract](LIBRARY-QUERY-CONTRACT.md).
+
+## Disk-folder extension
+
+`GET/POST /api/folders` list/register persistent local roots. `GET /api/folders/{id}/entries` browses one relative directory with bounded pagination; `GET /api/folders/{id}/thumbnail` prepares a cached derivative lazily; `POST /api/folders/{id}/open` indexes/opens a linked source without an imported-original copy. Full shapes, constraints, offline and changed-source errors are in [folder contract](FOLDERS-CONTRACT.md). `ImageRecord.source` optionally identifies a linked root/relative path. Deleting a linked record removes only app-managed cached edits, never its disk source. Cached thumbnail labels are conservative; fresh processing verifies the source.
 
 ## API
 - GET /api/health -> {status:'ok',raw_supported:bool,version:'0.1.0'}

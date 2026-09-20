@@ -75,7 +75,11 @@ def profile_id(profile):
 
 
 def metadata(folder, record):
-    return record.get("lens_metadata") or capture_lens_metadata(folder / "original")
+    from .sources import source_call
+
+    if record.get("lens_metadata"):
+        return record["lens_metadata"]
+    return source_call(folder, record, capture_lens_metadata)
 
 
 def profile_context(folder, record):

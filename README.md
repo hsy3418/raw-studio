@@ -18,7 +18,7 @@ Raw Studio is for photographers who want serious editing control without a studi
 The [specific roadmap](docs/ROADMAP.md) defines ordered work, dependencies and acceptance gates. [GitHub tracker #25](https://github.com/hsy3418/raw-studio/issues/25) mirrors that order; milestones and priority labels—not issue numbers—express priority.
 
 1. **Correctness fix delivered:** single-photo Export is restricted to Develop, preventing Library selection from exporting the last-developed image ([#27](https://github.com/hsy3418/raw-studio/issues/27)).
-2. **Finish a keeper:** [crop/straighten](docs/FRAME.md) and [full-resolution inspection](docs/INSPECTION.md) are implemented; [neutral-patch white balance and highlights/shadows](docs/WHITE-BALANCE.md) are implemented; the [photo-first workspace](docs/WORKSPACE.md) is implemented. [Lens correction](docs/LENS.md) is implemented for an explicitly gated initial camera/profile subset. [Single-photo noise reduction and sharpening](docs/SINGLE-FRAME-DETAIL.md) are implemented too. Reusable Library multi-selection is next; real optical/detail quality and the wider render-correctness contract remain open.
+2. **Finish a keeper:** [crop/straighten](docs/FRAME.md) and [full-resolution inspection](docs/INSPECTION.md) are implemented; [neutral-patch white balance and highlights/shadows](docs/WHITE-BALANCE.md) are implemented; the [photo-first workspace](docs/WORKSPACE.md) is implemented. [Lens correction](docs/LENS.md) is implemented for an explicitly gated initial camera/profile subset. [Single-photo noise reduction and sharpening](docs/SINGLE-FRAME-DETAIL.md) are implemented too. Disk-folder browsing was prioritized for local/internal and external-drive workflows; reusable Library multi-selection remains separate unfinished work. Real optical/detail quality and the wider render-correctness contract remain open.
 3. **Finish a shoot:** multi-selection → keeper/reject → linked comparison → selective edit reuse → batch export. Outing/album organization is optional, not an import prerequisite.
 4. **Specialist value:** gradients/manual masks, targeted color and B&W, perspective, source/result grouping and real HDR/focus/noise quality validation.
 5. **Reliable delivery:** evidence-led Mac startup/distribution, recovery/support readiness and an independent pilot before a paid-release decision.
@@ -61,6 +61,10 @@ The program is currently exercised on Linux, including your original CR2, not ye
 
 Development UI: keep the API command running in one terminal; run `npm --prefix frontend run dev` in another, then open http://127.0.0.1:5173.
 
+## Browse internal or external photo folders
+
+Use **Library → Browse folders → Add folder**, then paste an absolute local path such as `/Users/yourname/Pictures/Outing` or `/Volumes/PhotoSSD/Outing`. Browse subfolders and open photographs in place; originals are not copied or modified. Roots and edits are remembered, and prepared thumbnails/listings remain available as cached derivatives when a drive disconnects. Rescan after reconnecting. See [folder guide and safety limits](docs/FOLDERS.md). This first version uses a path field, not a native folder picker.
+
 ## Upload your test CR2 files
 
 Open [test-data/cr2](https://github.com/hsy3418/raw-studio/tree/main/test-data/cr2) and read its upload guide. Start with one `.CR2` in `single/`; then add matching sequences to `hdr/`, `focus/`, `noise/`, and `astro/`.
@@ -69,7 +73,7 @@ Open [test-data/cr2](https://github.com/hsy3418/raw-studio/tree/main/test-data/c
 
 ## Storage and privacy
 
-- `.local-data/` holds this app's imported copies, previews, metadata and edit settings. Ignored by Git; back it up separately if wanted.
+- `.local-data/` holds imported copies, registered folder metadata, previews and edit settings. Linked folder photos keep originals on their disk rather than making an imported copy. Ignored by Git; back it up separately if wanted.
 - `RAW_STUDIO_DATA_DIR` overrides that storage directory.
 - Your input files are not modified. Deleting an image in the app removes its app-managed copy and edits, not the file you originally picked.
 - Downloaded exports intentionally omit source EXIF/GPS. The stored original still contains its original metadata.
