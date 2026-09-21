@@ -46,6 +46,7 @@ export class Editor {
   private saveTimer?: ReturnType<typeof setTimeout>;
   private previewTimer?: ReturnType<typeof setTimeout>;
   private listEpoch = 0;
+  private selectionIntentionallyCleared = false;
   private folderOpenEpoch: number | null = null;
   private previewEpoch = 0;
   private previewAbort?: AbortController;
@@ -92,7 +93,8 @@ export class Editor {
       const current = this.state.images.find((image) => image.id === this.state.selectedId);
       if (current && !images.some((image) => image.id === current.id)) images.unshift(current);
       this.emit({ images, health, loading: false });
-      if (!this.state.selectedId && images[0]) {
+      // Retry startup restoration, but never undo an intentional scoped clear.
+      if (!this.state.selectedId && images[0] && !this.selectionIntentionallyCleared) {
         const image = images.find(item => item.id === this.initialSelectedId) ?? images[0];
         this.emit({ selectedId: image.id, adjustments: this.sessions.get(image.id)!.present, saveStatus: 'Saved locally' });
         await this.renderPreview();
@@ -189,6 +191,7 @@ export class Editor {
     if (!saved) { this.emit({ switching: false }); return; }
     this.invalidatePreview();
     const session = this.sessions.get(id)!;
+    this.selectionIntentionallyCleared = false;
     this.emit({ selectedId: id, adjustments: session.present, preview: null, previewFrame: null, switching: false, before: false,
       canUndo: !!session.past.length, canRedo: !!session.future.length, saveStatus: 'Saved locally', error: null });
     await this.renderPreview();
@@ -299,7 +302,7 @@ export class Editor {
     } catch (error) { this.emit({ error: message(error) }); return null; }
     finally { this.emit({ exporting: false }); }
   }
-  async removeSelected() {
+  async removeSelected(replacementScope?: readonly string[]) {
     const id = this.state.selectedId;
     if (this.stackBusy || !id || this.state.deleting || this.state.switching) return;
     this.emit({ deleting: true, error: null });
@@ -312,9 +315,19 @@ export class Editor {
       await api.remove(id);
       this.sessions.delete(id);
       const images = this.state.images.filter((item) => item.id !== id);
+      this.selectionIntentionallyCleared = replacementScope !== undefined;
       this.emit({ images, selectedId: null, adjustments: null, preview: null, previewFrame: null, previewBusy: false,
         canUndo: false, canRedo: false, before: false, saveStatus: 'No image selected' });
-      if (images[0]) await this.select(images[0].id);
+      // Prefer the next outing neighbor, then the nearest previous survivor.
+      // An explicit outing (even empty) must never fall back to the catalog.
+      let replacement: string | undefined = images[0]?.id;
+      if (replacementScope !== undefined) {
+        const index = replacementScope.indexOf(id);
+        const candidates = [...replacementScope.slice(index + 1), ...replacementScope.slice(0, Math.max(0, index)).reverse()];
+        const surviving = new Set(images.map(image => image.id));
+        replacement = candidates.find(candidate => surviving.has(candidate));
+      }
+      if (replacement) await this.select(replacement);
     } catch (error) { this.emit({ error: message(error), previewBusy: false }); }
     finally { this.emit({ deleting: false }); }
   }

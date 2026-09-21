@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { emptySelection, mergeEligibility, reconcileSelection, selectPhotograph, type LibrarySelection, type SelectionGesture } from './library-selection';
 import { queryCatalog } from './library-query';
 import { Editor } from './editor';
 import { Library, PAGE_SIZE } from './Library';
@@ -38,20 +39,56 @@ export default function App() {
   const { workspace, browseId } = view;
   const updateView = (patch: Partial<LibraryView>) => setView(current => ({ ...current, ...patch }));
   const setWorkspace = (workspace: LibraryView['workspace']) => { cancelFolderOpen(); updateView({ workspace }); };
-  const setBrowseId = (browseId: string) => updateView({ browseId });
+  const [selection, setSelection] = useState<LibrarySelection>(() => ({ ids: browseId ? [browseId] : [], primaryId: browseId, anchorId: browseId }));
+  function selectBrowse(id: string, gesture?: SelectionGesture) {
+    setSelection(current => selectPhotograph(reconcileSelection(current, resultIds, queryChanged), resultIds, id, gesture));
+    updateView({ browseId: id });
+  }
   const state = useSyncExternalStore(editor.subscribe, editor.getSnapshot);
   const [modal, setModal] = useState<'white-balance' | 'frame' | 'export' | 'delete' | 'hdr' | 'focus' | 'noise' | null>(null);
+  const [mergeAction, setMergeAction] = useState<{ key: number; initialIds?: string[]; initialReferenceId?: string | null; candidateIds?: string[] }>({ key: 0 });
+  const [progressOnly, setProgressOnly] = useState(false);
+  const completedStacks = useRef(new Set<string>());
+  const { key: mergeKey, ...mergeSeed } = mergeAction;
+  // Missing-job/admission errors have no job payload to reopen. Never let that
+  // absence be interpreted by a legacy dialog as a fresh full-catalog action.
+  const unavailableProgress = progressOnly && (modal === 'hdr' || modal === 'focus' || modal === 'noise') && !state[`${modal}Job`] && !state[`${modal}Busy`]
+    ? { title: { hdr: 'HDR merge', focus: 'Focus stack', noise: 'Noise stack' }[modal], error: state[`${modal}Error`] ?? 'Job status is unavailable.' } : null;
   const [trackedStack, setTrackedStack] = useState<'hdr' | 'focus' | 'noise' | null>(null);
   const [format, setFormat] = useState<'jpeg' | 'png'>('jpeg');
   const [quality, setQuality] = useState(95);
   const [notice, setNotice] = useState('');
   const [dragging, setDragging] = useState(false);
   const [filmstripOpen, setFilmstripOpen] = useState(true);
+  const [outing, setOuting] = useState<string[] | 'catalog' | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const busy = state.noiseBusy || state.focusBusy || state.hdrBusy || state.switching || !!state.importing || state.deleting || state.exporting;
   const selected = state.images.find((image) => image.id === state.selectedId);
   const output = selected ? frameDimensions(selected.width, selected.height, state.adjustments?.frame) : null;
   const results = useMemo(() => queryCatalog(state.images, view), [state.images, view.query, view.sort, view.direction, view.kinds, view.editedOnly]);
+  const outingImages = useMemo(() => {
+    if (outing === null) return results;
+    if (outing === 'catalog') return state.images;
+    const records = new Map(state.images.map(image => [image.id, image]));
+    return outing.flatMap(id => records.get(id) ?? []);
+  }, [outing, results, state.images]);
+  const outingIndex = outingImages.findIndex(image => image.id === state.selectedId);
+  const resultIds = useMemo(() => results.map(image => image.id), [results]);
+  // Reconstruct only after a successful catalog load, including empty results.
+  // A failed startup (even after dismissing its error) is not an empty outing.
+  if (outing === null && !state.loading && state.health) setOuting([...resultIds]);
+  const queryKey = JSON.stringify([view.query, view.sort, view.direction, view.kinds, view.editedOnly]);
+  const [selectionContext, setSelectionContext] = useState({ queryKey, results });
+  const queryChanged = selectionContext.queryKey !== queryKey;
+  const safeSelection = reconcileSelection(selection, resultIds, queryChanged);
+  const eligibility = mergeEligibility(safeSelection.ids, results);
+  // Reconcile before committing children, not only in an effect after actions become reachable.
+  if (!state.loading && (queryChanged || selectionContext.results !== results)) {
+    setSelectionContext({ queryKey, results });
+    setSelection(safeSelection);
+    const removed = selection.ids.length - safeSelection.ids.length;
+    if (removed > 0) setNotice(`${removed} photographs removed from selection by the current results.`);
+  }
   useEffect(() => { saveLibraryView({ ...view, developId: state.selectedId ?? view.developId }); }, [view, state.selectedId]);
   useEffect(() => {
     if (state.loading) return;
@@ -85,6 +122,16 @@ export default function App() {
     document.addEventListener('keydown', keyboard);
     return () => document.removeEventListener('keydown', keyboard);
   }, [editor, busy, modal, state.before, workspace]);
+  useEffect(() => {
+    for (const kind of ['hdr', 'focus', 'noise'] as const) {
+      const job = state[`${kind}Job`];
+      const token = job && `${kind}:${job.id}`;
+      if (job?.status !== 'succeeded' || state[`${kind}Busy`] || !job.result_id || state.selectedId !== job.result_id || completedStacks.current.has(token!)) continue;
+      completedStacks.current.add(token!);
+      setOuting([job.result_id]);
+      setWorkspace('develop');
+    }
+  }, [state.hdrJob, state.focusJob, state.noiseJob, state.hdrBusy, state.focusBusy, state.noiseBusy, state.selectedId]);
   useEffect(() => { if (state.hdrBusy) { setTrackedStack('hdr'); setModal('hdr'); } }, [state.hdrBusy]);
   useEffect(() => { if (state.focusBusy) { setTrackedStack('focus'); setModal('focus'); } }, [state.focusBusy]);
   useEffect(() => { if (state.noiseBusy) { setTrackedStack('noise'); setModal('noise'); } }, [state.noiseBusy]);
@@ -94,12 +141,29 @@ export default function App() {
   const importFiles = (files: FileList | null) => {
     if (!files?.length || busy) return;
     setFilmstripOpen(true);
+    setOuting('catalog');
     void editor.importFiles(Array.from(files));
   };
   async function openInDevelop(id: string) {
     if (busy || state.loading) return;
+    const sequence = queryCatalog(editor.getSnapshot().images, view).map(image => image.id);
+    if (folders || !sequence.includes(id)) return;
     await editor.select(id);
-    if (editor.getSnapshot().selectedId === id) setWorkspace('develop');
+    if (editor.getSnapshot().selectedId === id) {
+      setOuting(sequence);
+      setWorkspace('develop');
+    }
+  }
+  function launchMerge(mode: 'hdr' | 'focus' | 'noise') {
+    const live = editor.getSnapshot();
+    if (workspace !== 'library' || folders || busy || live.loading || live.hdrBusy || live.focusBusy || live.noiseBusy) return;
+    const candidates = queryCatalog(live.images, view).map(image => image.id);
+    const current = reconcileSelection(selection, candidates);
+    if (!mergeEligibility(current.ids, live.images)[mode]) return;
+    setMergeAction(previous => ({ key: previous.key + 1, initialIds: [...current.ids],
+      initialReferenceId: current.primaryId && current.ids.includes(current.primaryId) ? current.primaryId : current.ids[0], candidateIds: [...candidates] }));
+    setProgressOnly(false);
+    setModal(mode);
   }
   async function download(master = false) {
     const result = master ? (selected?.kind === 'noise' ? await editor.exportNoiseMaster() : selected?.kind === 'focus' ? await editor.exportFocusMaster() : await editor.exportHDRMaster()) : await editor.exportImage(format, quality);
@@ -119,17 +183,21 @@ export default function App() {
         <button aria-pressed={workspace === 'develop'} onClick={() => setWorkspace('develop')}>Develop</button>
       </nav>
       <div className="header-actions">
-        {trackedStack && <button onClick={() => setModal(trackedStack)}>Stack progress</button>}
+        {trackedStack && <button onClick={() => { setProgressOnly(true); setModal(trackedStack); }}>Stack progress</button>}
         <input ref={fileInput} className="visually-hidden" type="file" multiple aria-label="Import photographs" accept=".cr2,.dng,.nef,.arw,.raf,.rw2,.orf,.pef,.jpg,.jpeg,.png,.webp,.tif,.tiff" onChange={(event) => { importFiles(event.target.files); event.target.value = ''; }} />
         <button disabled={busy || state.loading} onClick={() => fileInput.current?.click()}>Import</button>
-        <MergeMenu disabled={busy || state.loading} onChoose={setModal} />
         <button className="primary" disabled={workspace !== 'develop' || !selected || busy} aria-describedby={workspace === 'library' ? 'library-export-help' : undefined} onClick={() => setModal('export')}>Export</button>
       </div>
     </header>
     {workspace === 'library' ? <div className="library-workspace"><nav aria-label="Library source" className="library-source"><button aria-pressed={!folders} onClick={() => setFolders(false)}>Catalog</button><button aria-pressed={folders} onClick={() => setFolders(true)}>Browse folders</button></nav>
-    {folders ? <FolderBrowser view={folderView} onViewChange={patch => { cancelFolderOpen(); setFolderView(current => ({ ...current, ...patch })); }} busy={busy || state.loading} onOpen={async (folderId, path) => { const epoch = ++folderOpenEpoch.current; const id = await editor.openFolder(folderId, path); if (id && epoch === folderOpenEpoch.current) setWorkspace('develop'); }} /> : <Library images={results} totalCount={state.images.length} view={view} onViewChange={updateView} selectedId={browseId} onSelect={setBrowseId} onOpen={id => void openInDevelop(id)} busy={busy || state.loading} onImport={() => fileInput.current?.click()} onDropFiles={importFiles} />}</div> : <div className={`workspace ${!selected ? 'empty' : ''}`}>
+    {folders ? <FolderBrowser view={folderView} onViewChange={patch => { cancelFolderOpen(); setFolderView(current => ({ ...current, ...patch })); }} busy={busy || state.loading} onOpen={async (folderId, path) => { const epoch = ++folderOpenEpoch.current; const id = await editor.openFolder(folderId, path); if (id && epoch === folderOpenEpoch.current) { setOuting([id]); setWorkspace('develop'); } }} /> : <Library actions={<MergeMenu disabled={busy || state.loading || !!eligibility.reason} reason={busy || state.loading ? 'Wait for the current operation before merging.' : eligibility.reason} available={eligibility} onChoose={launchMerge} />} images={results} totalCount={state.images.length} view={view} onViewChange={updateView} selection={safeSelection} onSelect={selectBrowse} onClear={() => { setSelection(emptySelection); updateView({ browseId: null }); }} onSelectAll={() => setSelection({ ids: [...resultIds], primaryId: safeSelection.primaryId ?? resultIds[0] ?? null, anchorId: null })} onOpen={id => void openInDevelop(id)} busy={busy || state.loading} onImport={() => fileInput.current?.click()} onDropFiles={importFiles} />}</div> : <div className={`workspace ${!selected ? 'empty' : ''}`}>
       <main className="main-pane">
-        <div className="image-toolbar"><div className="file-heading"><span className="eyebrow">DEVELOP <span aria-hidden="true">/</span></span><strong title={selected?.filename}>{selected?.filename ?? 'Untitled workspace'}</strong></div><div className="save-indicator"><span data-testid="save-status" role="status" aria-live="polite">{state.saveStatus}</span>{state.saveStatus === 'Save failed' && <button onClick={() => { editor.dismissError(); void editor.flush(); }}>Retry save</button>}</div></div>
+        <div className="image-toolbar"><div className="file-heading"><span className="eyebrow">DEVELOP <span aria-hidden="true">/</span></span><strong title={selected?.filename}>{selected?.filename ?? 'Untitled workspace'}</strong></div><div className="save-indicator"><span data-testid="save-status" role="status" aria-live="polite">{state.saveStatus}</span>{state.saveStatus === 'Save failed' && <button onClick={() => { editor.dismissError(); void editor.flush(); }}>Retry save</button>}</div>
+        <nav className="photograph-navigation" aria-label="Outing navigation">
+          <button aria-label="Previous photograph" title="Previous photograph" disabled={busy || state.loading || outingIndex <= 0} onClick={() => { if (!busy && outingIndex > 0) void editor.select(outingImages[outingIndex - 1].id); }}>←</button>
+          <button aria-label="Next photograph" title="Next photograph" disabled={busy || state.loading || outingIndex < 0 || outingIndex >= outingImages.length - 1} onClick={() => { if (!busy && outingIndex >= 0 && outingIndex < outingImages.length - 1) void editor.select(outingImages[outingIndex + 1].id); }}>→</button>
+        </nav>
+        </div>
         {selected && <div className="edit-toolbar"><div className="history-actions">
           <button aria-label="Undo" title="Undo (Ctrl / ⌘ Z)" aria-keyshortcuts="Control+Z Meta+Z" disabled={!state.canUndo || busy || state.before} onClick={() => editor.undo()}>↶ <span>Undo</span></button>
           <button aria-label="Redo" title="Redo (Ctrl / ⌘ Shift Z)" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z" disabled={!state.canRedo || busy || state.before} onClick={() => editor.redo()}>↷ <span>Redo</span></button>
@@ -158,7 +226,7 @@ export default function App() {
         <div className="image-meta"><span>{selected ? `${selected.kind === 'hdr' ? 'HDR' : selected.kind === 'noise' ? 'NOISE' : selected.kind === 'focus' ? 'FOCUS' : selected.is_raw ? 'RAW' : 'IMAGE'} · ${selected.width.toLocaleString()} × ${selected.height.toLocaleString()} px` : 'READY WHEN YOU ARE'}</span><span>{state.preview ? `${state.preview.width} × ${state.preview.height} preview` : 'Non-destructive editing'}</span></div>
         {state.images.length > 0 && <section className="library" aria-label="Local library">
           <div className="section-heading"><h2>Library <span>{state.images.length}</span></h2><div className="library-actions"><button aria-expanded={filmstripOpen} aria-controls="library-filmstrip" onClick={() => setFilmstripOpen(!filmstripOpen)}>{filmstripOpen ? 'Hide filmstrip' : 'Show filmstrip'}</button><button disabled={busy || state.loading} onClick={() => void editor.load()} aria-label="Refresh library" title="Refresh saved library">↻</button><span>{state.images.some(image => image.source?.kind === 'linked') ? 'LOCAL CATALOG' : 'LOCAL COPIES'}</span><button disabled={!selected || busy} title={selected?.source?.kind === 'linked' ? 'Remove app caches and edits' : selected ? `Delete local copy of ${selected.filename}` : 'Select an image to delete'} onClick={() => setModal('delete')}>Delete selected</button></div></div>
-          {filmstripOpen && <Filmstrip images={state.images} selectedId={state.selectedId} disabled={busy} onSelect={id => void editor.select(id)} />}
+          {filmstripOpen && <Filmstrip images={outingImages} selectedId={state.selectedId} disabled={busy} onSelect={id => void editor.select(id)} />}
         </section>}
       </main>
       {selected && <aside className="develop-panel" aria-label="Develop adjustments"><div className="panel-heading"><h2>Develop</h2><span>NON-DESTRUCTIVE</span></div>
@@ -190,9 +258,10 @@ export default function App() {
     {notice && <div className="toast" role="status">{notice}<button aria-label="Dismiss notification" onClick={() => setNotice('')}>×</button></div>}
     {modal === 'white-balance' && selected && state.adjustments && <WhiteBalanceDialog key={selected.id} image={selected} adjustments={state.adjustments} disabled={busy || state.loading || state.before} onChange={patch => editor.change(patch)} onClose={() => setModal(null)} />}
     {modal === 'frame' && selected && state.adjustments && <FrameDialog key={selected.id} image={selected} adjustments={state.adjustments} disabled={busy || state.loading || state.before} canUndo={state.canUndo} canRedo={state.canRedo} onChange={frame => editor.change({ frame })} onUndo={() => editor.undo()} onRedo={() => editor.redo()} onClose={() => setModal(null)} />}
-    {modal === 'noise' && <NoiseDialog state={state} onStack={request => void editor.startNoise(request)} onCancel={() => void editor.cancelNoise()} onClose={() => setModal(null)} />}
-    {modal === 'focus' && <FocusDialog state={state} onStack={request => void editor.startFocus(request)} onCancel={() => void editor.cancelFocus()} onClose={() => setModal(null)} />}
-    {modal === 'hdr' && <HDRDialog state={state} onMerge={(request) => void editor.startHDR(request)} onCancel={() => void editor.cancelHDR()} onClose={() => setModal(null)} />}
+    {modal === 'noise' && !unavailableProgress && <NoiseDialog key={progressOnly ? 'progress' : mergeKey} {...(progressOnly ? {} : mergeSeed)} state={state} onStack={request => void editor.startNoise(request)} onCancel={() => void editor.cancelNoise()} onClose={() => setModal(null)} />}
+    {modal === 'focus' && !unavailableProgress && <FocusDialog key={progressOnly ? 'progress' : mergeKey} {...(progressOnly ? {} : mergeSeed)} state={state} onStack={request => void editor.startFocus(request)} onCancel={() => void editor.cancelFocus()} onClose={() => setModal(null)} />}
+    {modal === 'hdr' && !unavailableProgress && <HDRDialog key={progressOnly ? 'progress' : mergeKey} {...(progressOnly ? {} : mergeSeed)} state={state} onMerge={(request) => void editor.startHDR(request)} onCancel={() => void editor.cancelHDR()} onClose={() => setModal(null)} />}
+    {unavailableProgress && <Dialog title={unavailableProgress.title} locked={false} onClose={() => setModal(null)}><p role="alert">{unavailableProgress.error}</p><div className="dialog-actions"><button onClick={() => setModal(null)}>Close</button></div></Dialog>}
     {modal === 'export' && selected && <Dialog title="Export photograph" locked={state.exporting} onClose={() => setModal(null)}>
       <p className="dialog-description">A full-resolution copy of <strong>{selected.filename}</strong>, with your current edits.</p>
       <div className="export-summary"><span>{output!.width.toLocaleString()} × {output!.height.toLocaleString()} px</span><span>8-bit sRGB</span></div>
@@ -206,7 +275,7 @@ export default function App() {
       <p className="dialog-description">Remove <strong>{selected.filename}</strong> and its edits from this library? Your source file will not be touched.</p>
       {selected.source?.kind === 'linked' ? <><p className="panel-note">Only app-managed caches and edit metadata will be removed. The disk file and its folder will not be touched.</p><p className="panel-note">This cannot be undone. Reopening the file creates an unedited entry.</p></> : <p className="panel-note">This cannot be undone. You can import the source file again.</p>}
       {state.error && <p className="dialog-error" role="alert">{state.error}</p>}
-      <div className="dialog-actions"><button data-initial-focus disabled={state.deleting} onClick={() => setModal(null)}>Cancel</button><button className="danger" disabled={state.deleting} onClick={async () => { await editor.removeSelected(); if (!editor.getSnapshot().error) setModal(null); }}>{state.deleting ? 'Deleting…' : selected.source?.kind === 'linked' ? 'Remove cached edits' : 'Delete local copy'}</button></div>
+      <div className="dialog-actions"><button data-initial-focus disabled={state.deleting} onClick={() => setModal(null)}>Cancel</button><button className="danger" disabled={state.deleting} onClick={async () => { await editor.removeSelected(outingImages.map(image => image.id)); if (!editor.getSnapshot().error) setModal(null); }}>{state.deleting ? 'Deleting…' : selected.source?.kind === 'linked' ? 'Remove cached edits' : 'Delete local copy'}</button></div>
     </Dialog>}
     <footer className="app-footer"><span><i className={`status-dot ${!state.health ? 'offline' : ''}`} />{state.health ? 'Local processing. Original files untouched.' : 'Waiting for local service'}</span><span>{state.health?.raw_supported === false ? 'RAW decoder unavailable · JPEG / PNG supported' : '8-bit sRGB export · No cloud'}</span></footer>
   </div>;

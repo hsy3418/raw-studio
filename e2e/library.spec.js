@@ -41,7 +41,7 @@ for (const viewport of [{ width: 1440, height: 800 }, { width: 390, height: 844 
       await page.getByRole('button', { name: 'Hide filmstrip' }).click();
       const mistakenId = await importSource(mistakenName, '#996677');
       await expect(list).toBeVisible();
-      await expect(list.getByRole('button')).toHaveCount(baseline.length + 2);
+      await expect(list.locator('.film-card')).toHaveCount(Math.min(24, baseline.length + 2));
       await expect(page.getByRole('heading', { name: `Library ${baseline.length + 2}`, exact: true })).toBeVisible();
       const first = list.getByRole('button', { name: firstName, exact: true });
       const mistaken = list.getByRole('button', { name: mistakenName, exact: true });
@@ -70,7 +70,7 @@ for (const viewport of [{ width: 1440, height: 800 }, { width: 390, height: 844 
       await page.getByRole('button', { name: 'Hide filmstrip' }).click();
       await page.reload();
       await expect(list).toBeVisible();
-      await expect(list.getByRole('button')).toHaveCount(baseline.length + 1);
+      await expect(list.locator('.film-card')).toHaveCount(Math.min(24, baseline.length + 1));
       await expect(list.getByRole('button', { name: new RegExp(firstName) })).toBeVisible();
       await expect(list.getByRole('button', { name: new RegExp(mistakenName) })).toHaveCount(0);
       expect((await (await request.get('/api/images')).json()).map(image => image.id).sort()).toEqual(remainingIds);

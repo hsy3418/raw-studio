@@ -74,6 +74,9 @@ test('Library selection cannot export the previous Develop photo; explicit openi
     await expect(page.getByRole('button', { name: 'Open in Develop', exact: true })).toBeDisabled();
     await expect(page.getByRole('button', { name: 'Export', exact: true })).toBeDisabled();
     await page.getByRole('button', { name: 'Clear search and filters' }).click();
+    // Query-hidden selections are discarded, not silently resurrected.
+    await expect(page.getByRole('button', { name: 'Open in Develop', exact: true })).toBeDisabled();
+    await page.getByRole('button', { name: b, exact: false }).click();
     await page.getByRole('button', { name: 'Open in Develop', exact: true }).click();
     await expect(page.getByTestId('photo-preview')).toHaveAttribute('alt', `Edited preview of ${b}`);
     await page.getByRole('button', { name: 'Export', exact: true }).click();

@@ -2,18 +2,19 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import './MergeMenu.css';
 
 const modes = [{ id: 'hdr', label: 'HDR merge' }, { id: 'focus', label: 'Focus stack' }, { id: 'noise', label: 'Noise stack' }] as const;
-export function MergeMenu({ disabled, onChoose }: { disabled: boolean; onChoose: (mode: 'hdr' | 'focus' | 'noise') => void }) {
+export function MergeMenu({ disabled, reason, available, onChoose }: { disabled: boolean; reason?: string | null; available?: Record<'hdr' | 'focus' | 'noise', boolean>; onChoose: (mode: 'hdr' | 'focus' | 'noise') => void }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const firstIndex = useRef(0);
   const menuId = useId();
-  const items = () => Array.from(root.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? []);
+  const reasonId = useId();
+  const items = () => Array.from(root.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)') ?? []);
   function close(restore = false) { setOpen(false); if (restore) trigger.current?.focus(); }
   function show(index = 0) { if (!disabled) { firstIndex.current = index; setOpen(true); } }
   useEffect(() => {
     if (disabled) { setOpen(false); return; }
-    if (open) items()[firstIndex.current]?.focus();
+    if (open) items()[Math.min(firstIndex.current, items().length - 1)]?.focus();
   }, [open, disabled]);
   useEffect(() => {
     if (!open) return;
@@ -30,11 +31,12 @@ export function MergeMenu({ disabled, onChoose }: { disabled: boolean; onChoose:
     else if (event.key === 'Tab') close(true);
   }
   return <div className="merge-launcher" ref={root}>
-    <button ref={trigger} disabled={disabled} aria-haspopup="menu" aria-expanded={open && !disabled} aria-controls={menuId}
+    <button ref={trigger} disabled={disabled} aria-describedby={reason ? reasonId : undefined} aria-haspopup="menu" aria-expanded={open && !disabled} aria-controls={menuId}
       onClick={() => open ? close(true) : show()}
       onKeyDown={event => { if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); show(event.key === 'ArrowUp' ? modes.length - 1 : 0); } }}>Merge</button>
+    {reason && <span className="library-query-hint" id={reasonId}>{reason}</span>}
     {open && !disabled && <div id={menuId} className="merge-menu" role="menu" aria-label="Merge photographs" onKeyDown={keyboard}>
-      {modes.map(mode => <button key={mode.id} role="menuitem" tabIndex={-1} onClick={() => { close(true); onChoose(mode.id); }}>{mode.label}</button>)}
+      {modes.map(mode => <button key={mode.id} role="menuitem" disabled={available && !available[mode.id]} title={available && !available[mode.id] ? 'HDR requires 2–7 originals.' : undefined} tabIndex={-1} onClick={() => { if (disabled || (available && !available[mode.id])) return; close(true); onChoose(mode.id); }}>{mode.label}</button>)}
     </div>}
   </div>;
 }

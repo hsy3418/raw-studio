@@ -32,6 +32,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 800
         return { gridHeight: grid.height, cardHeight: card.height, cardBottom: card.bottom, gridBottom: grid.bottom, cardTop: card.top, gridTop: grid.top, hintHeight: hint.height, hit: !!document.elementFromPoint(x, y)?.closest('.library-card'), x, y, overflow: document.documentElement.scrollWidth > innerWidth };
       });
       let bounds = await measure();
+      console.log('LIBRARY_LAYOUT', JSON.stringify({ viewport, ...bounds }));
       await testInfo.attach('initial-layout', { body: JSON.stringify(bounds, null, 2), contentType: 'application/json' });
       expect(bounds.hintHeight, 'Help text must not consume the photo browsing area').toBeLessThan(65);
       expect(bounds.cardBottom, 'First card must fit inside its scroll container').toBeLessThanOrEqual(bounds.gridBottom);

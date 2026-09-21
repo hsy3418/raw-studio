@@ -27,6 +27,12 @@
 }
 
 @layer responsive {
+  /* Keep multi-page navigation beside the strip on laptops, not in another
+     row that reduces the photograph's fitted-height budget. */
+  @media (min-width: 761px) {
+    .develop-filmstrip { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+    .filmstrip-pagination { flex-direction: column; width: 140px; padding-top: 0; }
+  }
   @media (max-width: 480px) {
     .filmstrip-pagination [role="status"] { flex-basis: 100%; order: -1; }
   }

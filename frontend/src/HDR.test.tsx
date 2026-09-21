@@ -11,6 +11,8 @@ const photo = (id: string): ImageRecord => ({ id, filename: `${id}.CR2`, width: 
 const result: ImageRecord = { ...photo('result'), filename: 'result.hdr.tif', kind: 'hdr', is_raw: false, adjustments: defaults('hdr') };
 const job = (patch: Partial<HDRJob> = {}): HDRJob => ({ id: 'job', status: 'queued', progress: 0, stage: 'Queued', result_id: null, error: null, ...patch });
 beforeEach(() => {
+  const storage = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => storage.set(key, value), removeItem: (key: string) => storage.delete(key) });
   sessionStorage.clear();
   vi.spyOn(api, 'list').mockResolvedValue([photo('a'), photo('b')]);
   vi.spyOn(api, 'health').mockResolvedValue({ status: 'ok', raw_supported: true, version: 'test' });
@@ -21,9 +23,18 @@ beforeEach(() => {
 afterEach(() => { sessionStorage.clear(); vi.useRealTimers(); });
 async function open() {
   const user = userEvent.setup(); render(<App />); await screen.findByTestId('photo-preview');
+  await user.click(screen.getByRole('button', { name: 'Library' }));
+  await user.click(screen.getByRole('button', { name: /b.CR2/ }));
+  fireEvent.click(screen.getByRole('button', { name: /a.CR2/ }), { ctrlKey: true });
   await user.click(screen.getByRole('button', { name: 'Merge' }));
   await user.click(screen.getByRole('menuitem', { name: 'HDR merge' }));
-  return { user, dialog: screen.getByRole('dialog', { name: 'HDR merge' }) };
+  const dialog = screen.getByRole('dialog', { name: 'HDR merge' });
+  for (const id of ['a', 'b']) {
+    const input = within(dialog).getByRole('checkbox', { name: `${id}.CR2` });
+    expect(input).toBeChecked();
+    await user.click(input);
+  }
+  return { user, dialog };
 }
 async function selectPair(user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement) {
   await user.click(within(dialog).getByRole('checkbox', { name: 'a.CR2' }));
@@ -77,6 +88,9 @@ it('shows cancellation and failure states and allows closing without starting a 
   await user.click(within(dialog).getByRole('button', { name: 'Merge HDR' }));
   expect(within(dialog).getByRole('alert')).toHaveTextContent('Dimensions do not match');
   await user.click(within(dialog).getByRole('button', { name: 'Close' }));
+  await user.click(screen.getByRole('button', { name: 'Library' }));
+  await user.click(screen.getByRole('button', { name: /b.CR2/ }));
+  fireEvent.click(screen.getByRole('button', { name: /a.CR2/ }), { ctrlKey: true });
   await user.click(screen.getByRole('button', { name: 'Merge' }));
   await user.click(screen.getByRole('menuitem', { name: 'HDR merge' }));
   await user.click(screen.getByRole('button', { name: 'Close dialog' }));

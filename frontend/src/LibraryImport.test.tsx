@@ -1,9 +1,15 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { Library } from './Library';
 import { readLibraryView } from './library-state';
+import { emptySelection } from './library-selection';
 
-const props = () => ({ images: [], totalCount: 0, selectedId: null, onSelect: vi.fn(), onOpen: vi.fn(), busy: false, view: readLibraryView(), onViewChange: vi.fn(), onImport: vi.fn(), onDropFiles: vi.fn() });
+beforeEach(() => {
+  const data = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => data.set(key, value) });
+});
+
+const props = () => ({ images: [], totalCount: 0, selection: emptySelection, onClear: vi.fn(), onSelectAll: vi.fn(), onSelect: vi.fn(), onOpen: vi.fn(), busy: false, view: readLibraryView(), onViewChange: vi.fn(), onImport: vi.fn(), onDropFiles: vi.fn() });
 it('offers an in-context local-copy import action in an empty Library', () => {
   const p = props(); render(<Library {...p} />);
   fireEvent.click(screen.getByRole('button', { name: 'Open photos' }));

@@ -161,7 +161,9 @@ it('disables opening a filtered-out browse selection without replacing the Devel
   await user.click(screen.getByRole('button', { name: 'Library' }));
   expect(screen.getByRole('searchbox', { name: 'Search filenames' })).toHaveValue('a.CR2');
   search('');
-  expect(screen.getByRole('button', { name: /b.CR2/ })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('button', { name: /b.CR2/ })).toHaveAttribute('aria-pressed', 'false');
+  expect(screen.getByRole('button', { name: 'Open in Develop' })).toBeDisabled();
+  await user.click(screen.getByRole('button', { name: /b.CR2/ }));
   expect(screen.getByRole('button', { name: 'Open in Develop' })).toBeEnabled();
 });
 
