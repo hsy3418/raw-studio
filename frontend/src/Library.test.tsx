@@ -26,6 +26,223 @@ beforeEach(() => {
 });
 afterEach(() => { sessionStorage.clear(); });
 
+it('selects multiple Catalog photographs without changing the active edit session', async () => {
+  const fetcher = server([photo('a'), photo('b'), photo('c')]); const user = userEvent.setup(); render(<App />);
+  await screen.findByTestId('photo-preview');
+  await user.click(screen.getByRole('button', { name: 'Library' }));
+  const a = screen.getByRole('button', { name: /a.CR2/ });
+  const b = screen.getByRole('button', { name: /b.CR2/ });
+  const c = screen.getByRole('button', { name: /c.CR2/ });
+  await user.click(a); fireEvent.click(c, { ctrlKey: true });
+  expect(screen.getByLabelText('Selected photographs')).toHaveTextContent('2 selected');
+  expect(a).toHaveAttribute('aria-pressed', 'true'); expect(b).toHaveAttribute('aria-pressed', 'false');
+  fireEvent.click(a, { shiftKey: true });
+  expect(screen.getByLabelText('Selected photographs')).toHaveTextContent('3 selected');
+  fireEvent.click(b, { metaKey: true });
+  expect(screen.getByLabelText('Selected photographs')).toHaveTextContent('2 selected');
+  await user.click(screen.getByRole('button', { name: 'Clear selection' }));
+  expect(screen.getByLabelText('Selected photographs')).toHaveTextContent('0 selected');
+  await user.click(screen.getByRole('button', { name: 'Select all results' }));
+  expect(screen.getByLabelText('Selected photographs')).toHaveTextContent('3 selected');
+  expect(fetcher.mock.calls.filter(([url]) => url.endsWith('/adjustments'))).toHaveLength(0);
+  await user.click(screen.getByRole('button', { name: 'Develop' }));
+  expect(screen.getByTestId('photo-preview')).toHaveAttribute('alt', 'Edited preview of a.CR2');
+  await user.click(screen.getByRole('button', { name: 'Library' }));
+  expect(screen.getByLabelText('Selected photographs')).toHaveTextContent('3 selected');
+});
+
+it('extends selection and visible keyboard focus across pages with grid-only select all', async () => {
+  server(Array.from({ length: 101 }, (_, i) => photo(`photo-${i}`)));
+  const user = userEvent.setup(); render(<App />); await screen.findByTestId('photo-preview');
+  await user.click(screen.getByRole('button', { name: 'Library' }));
+  const card = (i: number) => screen.getByRole('button', { name: new RegExp(`photo-${i}\\.CR2`) });
+  await user.click(card(47)); await user.keyboard('{Shift>}{ArrowRight}{/Shift}');
+  expect(card(48)).toHaveFocus();
+  expect(screen.getByLabelText('Selected photographs')).toHaveTextContent('2 selected');
+  await user.keyboard('{Control>}{ArrowRight}{/Control}');
+  expect(card(49)).toHaveFocus(); expect(card(49)).toHaveAttribute('aria-pressed', 'false');
+  await user.keyboard(' '); expect(card(49)).toHaveAttribute('aria-pressed', 'true');
+  await user.keyboard('{Shift>}{End}{/Shift}'); expect(card(100)).toHaveFocus();
+  expect(screen.getByLabelText('Selected photographs')).toHaveTextContent('52 selected');
+  await user.keyboard('{Escape}'); expect(screen.getByLabelText('Selected photographs')).toHaveTextContent('0 selected');
+  screen.getByRole('searchbox', { name: 'Search filenames' }).focus(); await user.keyboard('{Control>}a{/Control}');
+  expect(screen.getByLabelText('Selected photographs')).toHaveTextContent('0 selected');
+  card(100).focus(); await user.keyboard('{Meta>}a{/Meta}');
+  expect(screen.getByLabelText('Selected photographs')).toHaveTextContent('101 selected');
+  await user.click(screen.getByRole('button', { name: 'Clear selection' }));
+  await user.click(screen.getByRole('button', { name: 'Select all results' }));
+  expect(screen.getByLabelText('Selected photographs')).toHaveTextContent('101 selected');
+});
+
+it('intersects query selections, notifies removal and resets the range anchor on sorting', async () => {
+  server([photo('a'), photo('b'), photo('c')]); const user = userEvent.setup(); render(<App />); await screen.findByTestId('photo-preview');
+  await user.click(screen.getByRole('button', { name: 'Library' }));
+  await user.click(screen.getByRole('button', { name: 'Select all results' }));
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'b.CR2' } });
+  expect(screen.getByLabelText('Selected photographs')).toHaveTextContent('1 selected');
+  expect(screen.getByText(/2 photographs removed from selection/)).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Clear search and filters' }));
+  expect(screen.getByLabelText('Selected photographs')).toHaveTextContent('1 selected');
+  await user.click(screen.getByRole('button', { name: /a.CR2/ }));
+  await user.selectOptions(screen.getByLabelText('Sort by'), 'filename');
+  fireEvent.click(screen.getByRole('button', { name: /c.CR2/ }), { shiftKey: true });
+  expect(screen.getByLabelText('Selected photographs')).toHaveTextContent('1 selected');
+});
+
+it('launches an ordered Catalog-only merge with primary reference and filtered candidates', async () => {
+  const fetcher = server(['trip-a', 'trip-b', 'trip-c', 'hidden'].map((id, i) => ({ ...photo(id), exposure_ev: i })));
+  const user = userEvent.setup(); render(<App />); await screen.findByTestId('photo-preview');
+  expect(screen.queryByRole('button', { name: 'Merge' })).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Library' }));
+  expect(screen.getByRole('button', { name: 'Merge' })).toBeDisabled();
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'trip' } });
+  await user.selectOptions(screen.getByLabelText('Sort by'), 'filename');
+  await user.click(screen.getByRole('button', { name: /trip-a.CR2/ }));
+  fireEvent.click(screen.getByRole('button', { name: /trip-c.CR2/ }), { ctrlKey: true });
+  await user.click(screen.getByRole('button', { name: 'Merge' }));
+  await user.click(screen.getByRole('menuitem', { name: 'HDR merge' }));
+  const dialog = within(screen.getByRole('dialog'));
+  expect(dialog.getByLabelText('trip-a.CR2')).toBeChecked();
+  expect(dialog.getByLabelText('trip-c.CR2')).toBeChecked();
+  expect(dialog.getByLabelText('trip-b.CR2')).not.toBeChecked();
+  expect(dialog.queryByLabelText('hidden.CR2')).not.toBeInTheDocument();
+  expect(dialog.getByLabelText('Reference frame')).toHaveValue('trip-c');
+  expect(Array.from(dialog.getByLabelText('Reference frame').querySelectorAll('option')).map(option => option.value)).toEqual(['', 'trip-c', 'trip-a']);
+  await user.click(dialog.getByRole('button', { name: 'Close' }));
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'trip-b' } });
+  expect(screen.getByRole('button', { name: 'Merge' })).toBeDisabled();
+  expect(fetcher.mock.calls.some(([url]) => url.includes('/jobs'))).toBe(false);
+});
+
+it('rejects derived and mismatched selections and gates each merge count without dropping frames', async () => {
+  server([...Array.from({ length: 13 }, (_, i) => photo(`p-${i}`)), { ...photo('derived'), kind: 'hdr' }, { ...photo('small'), width: 10 }]);
+  const user = userEvent.setup(); render(<App />); await screen.findByTestId('photo-preview');
+  await user.click(screen.getByRole('button', { name: 'Library' }));
+  await user.click(screen.getByRole('button', { name: /p-0.CR2/ }));
+  fireEvent.click(screen.getByRole('button', { name: /derived.CR2/ }), { ctrlKey: true });
+  expect(screen.getByRole('button', { name: 'Merge' })).toBeDisabled();
+  expect(screen.getByText(/Select originals only/)).toBeVisible();
+  await user.click(screen.getByRole('button', { name: /p-0.CR2/ }));
+  fireEvent.click(screen.getByRole('button', { name: /small.CR2/ }), { ctrlKey: true });
+  expect(screen.getByRole('button', { name: 'Merge' })).toBeDisabled();
+  expect(screen.getByText(/matching oriented dimensions/)).toBeVisible();
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'p-' } });
+  await user.click(screen.getByRole('button', { name: 'Select all results' }));
+  expect(screen.getByLabelText('Selected photographs')).toHaveTextContent('13 selected');
+  expect(screen.getByRole('button', { name: 'Merge' })).toBeDisabled();
+  fireEvent.click(screen.getByRole('button', { name: /p-12.CR2/ }), { ctrlKey: true });
+  await user.click(screen.getByRole('button', { name: 'Merge' }));
+  expect(screen.getByRole('menuitem', { name: 'HDR merge' })).toBeDisabled();
+  expect(screen.getByRole('menuitem', { name: 'Focus stack' })).toBeEnabled();
+  expect(screen.getByRole('menuitem', { name: 'Noise stack' })).toBeEnabled();
+  await user.click(screen.getByRole('menuitem', { name: 'Focus stack' }));
+  expect(within(screen.getByRole('dialog')).getAllByRole('checkbox', { checked: true }).filter(input => input.closest('.hdr-frame'))).toHaveLength(12);
+});
+
+it('navigates the full filtered sorted outing with a bounded filmstrip and preserves Library multi-selection', async () => {
+  const fetcher = server([photo('outside'), ...Array.from({ length: 60 }, (_, i) => photo(`trip-${String(i).padStart(2, '0')}`))]);
+  const user = userEvent.setup(); render(<App />); await screen.findByTestId('photo-preview');
+  await user.click(screen.getByRole('button', { name: 'Library' }));
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'trip' } });
+  await user.selectOptions(screen.getByLabelText('Sort by'), 'filename');
+  await user.click(screen.getByRole('button', { name: /trip-59.CR2/ }));
+  fireEvent.click(screen.getByRole('button', { name: /trip-58.CR2/ }), { ctrlKey: true });
+  await user.click(screen.getByRole('button', { name: 'Open in Develop' }));
+  expect(await screen.findByTestId('photo-preview')).toHaveAttribute('alt', 'Edited preview of trip-58.CR2');
+  expect(screen.getByTestId('image-list').querySelectorAll('.film-card')).toHaveLength(24);
+  expect(within(screen.getByTestId('image-list')).queryByRole('button', { name: 'outside.CR2' })).not.toBeInTheDocument();
+  fireEvent.change(screen.getByRole('slider', { name: 'Exposure' }), { target: { value: '2' } });
+  await user.click(screen.getByRole('button', { name: 'Next photograph' }));
+  expect(await screen.findByTestId('photo-preview')).toHaveAttribute('alt', 'Edited preview of trip-57.CR2');
+  expect(fetcher.mock.calls.some(([url, init]) => url === '/api/images/trip-58/adjustments' && JSON.parse(init!.body as string).exposure === 2)).toBe(true);
+  await user.click(screen.getByRole('button', { name: 'Previous photograph' }));
+  await user.click(screen.getByRole('button', { name: 'Previous photograph' }));
+  expect(await screen.findByTestId('photo-preview')).toHaveAttribute('alt', 'Edited preview of trip-59.CR2');
+  expect(screen.getByRole('button', { name: 'Previous photograph' })).toBeDisabled();
+  await user.click(screen.getByRole('button', { name: 'Library' }));
+  expect(screen.getByLabelText('Selected photographs')).toHaveTextContent('2 selected');
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'outside' } });
+  await user.click(screen.getByRole('button', { name: 'Develop' }));
+  expect(screen.getByRole('button', { name: 'Next photograph' })).toBeEnabled();
+  expect(within(screen.getByTestId('image-list')).queryByRole('button', { name: 'outside.CR2' })).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Library' }));
+  await user.dblClick(screen.getByRole('button', { name: /outside.CR2/ }));
+  expect(await screen.findByTestId('photo-preview')).toHaveAttribute('alt', 'Edited preview of outside.CR2');
+  expect(screen.getByRole('button', { name: 'Next photograph' })).toBeDisabled();
+  expect(screen.getByTestId('image-list').querySelectorAll('.film-card')).toHaveLength(1);
+});
+
+it.each([['hdr', 'HDR merge', 'Merge HDR'], ['focus', 'Focus stack', 'Stack focus'], ['noise', 'Noise stack', 'Stack noise']])('opens completed %s results in Develop outside the old query and reopens only progress', async (kind, label, start) => {
+  const images = [photo('a'), photo('b')].map((image, i) => ({ ...image, exposure_ev: i }));
+  const fetcher = server(images); const original = fetcher.getMockImplementation()!;
+  fetcher.mockImplementation(async (url, init) => {
+    if (url.includes(`/${kind}/jobs`)) {
+      images.push({ ...photo('result'), kind: kind as ImageRecord['kind'], exposure_ev: 0 });
+      return new Response(JSON.stringify({ id: 'job', status: 'succeeded', stage: 'Done', progress: 1, result_id: 'result' }));
+    }
+    if (url === '/api/images/result') return new Response(JSON.stringify(images.at(-1)));
+    return original(url, init);
+  });
+  const user = userEvent.setup(); render(<App />); await screen.findByTestId('photo-preview');
+  await user.click(screen.getByRole('button', { name: 'Library' }));
+  await user.click(screen.getByRole('button', { name: 'Select all results' }));
+  await user.click(screen.getByRole('button', { name: 'Merge' })); await user.click(screen.getByRole('menuitem', { name: label }));
+  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: start }));
+  await screen.findByText(/complete. Result selected for editing/);
+  await user.click(screen.getByRole('button', { name: 'Close' }));
+  expect(await screen.findByTestId('photo-preview')).toHaveAttribute('alt', 'Edited preview of result.CR2');
+  expect(screen.getByTestId('image-list').querySelectorAll('.film-card')).toHaveLength(1);
+  await user.click(screen.getByRole('button', { name: 'Stack progress' }));
+  expect(within(screen.getByRole('dialog')).queryByRole('button', { name: start })).not.toBeInTheDocument();
+  expect(within(screen.getByRole('dialog')).queryByRole('checkbox')).not.toBeInTheDocument();
+});
+
+it('keeps a new import reachable after a filtered outing and never persists the full sequence', async () => {
+  const fetcher = server([photo('trip-a'), photo('trip-b')]); const original = fetcher.getMockImplementation()!;
+  fetcher.mockImplementation(async (url, init) => {
+    if (url === '/api/images' && init?.method === 'POST') return new Response(JSON.stringify(photo('new')));
+    return original(url, init);
+  });
+  const user = userEvent.setup(); render(<App />); await screen.findByTestId('photo-preview');
+  await user.click(screen.getByRole('button', { name: 'Library' }));
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'trip' } });
+  await user.dblClick(screen.getByRole('button', { name: /trip-a.CR2/ }));
+  await screen.findByTestId('photo-preview');
+  await user.upload(screen.getByLabelText('Import photographs'), new File(['data'], 'new.CR2'));
+  await waitFor(() => expect(screen.getByTestId('photo-preview')).toHaveAttribute('alt', 'Edited preview of new.CR2'));
+  expect(within(screen.getByTestId('image-list')).getByRole('button', { name: 'new.CR2' })).toHaveAttribute('aria-pressed', 'true');
+  const stored = JSON.parse(localStorage.getItem('raw-studio.library-view')!);
+  expect(stored).not.toHaveProperty('outing'); expect(stored).not.toHaveProperty('ids');
+  expect(stored.query).toBe('trip');
+});
+
+it('reconstructs an empty outing on reload without switching the active edit or recapturing on workspace toggles', async () => {
+  localStorage.setItem('raw-studio.library-view', JSON.stringify({ workspace: 'develop', query: 'missing', developId: 'a' }));
+  server(); const user = userEvent.setup(); render(<App />);
+  expect(await screen.findByTestId('photo-preview')).toHaveAttribute('alt', 'Edited preview of a.CR2');
+  expect(screen.getByTestId('image-list').querySelectorAll('.film-card')).toHaveLength(0);
+  expect(screen.getByRole('button', { name: 'Next photograph' })).toBeDisabled();
+  fireEvent.change(screen.getByRole('slider', { name: 'Exposure' }), { target: { value: '1' } });
+  await user.click(screen.getByRole('button', { name: 'Library' }));
+  await user.click(screen.getByRole('button', { name: 'Clear search and filters' }));
+  await user.click(screen.getByRole('button', { name: 'Develop' }));
+  expect(screen.getByTestId('image-list').querySelectorAll('.film-card')).toHaveLength(0);
+  expect(screen.getByRole('slider', { name: 'Exposure' })).toHaveValue('1');
+});
+
+it.each(['hdr', 'focus', 'noise'])('reopens an expired %s job as an error, never as a new full-catalog action', async kind => {
+  sessionStorage.setItem(`raw-studio.${kind}-job`, 'expired');
+  const fetcher = server(); const original = fetcher.getMockImplementation()!;
+  fetcher.mockImplementation(async (url, init) => url.includes(`/${kind}/jobs/`) ? new Response(JSON.stringify({ detail: 'Missing job' }), { status: 404 }) : original(url, init));
+  const user = userEvent.setup(); render(<App />);
+  expect(await screen.findByRole('alert')).toHaveTextContent('The server may have restarted');
+  await user.click(screen.getByRole('button', { name: 'Close' }));
+  await user.click(screen.getByRole('button', { name: 'Stack progress' }));
+  const dialog = within(screen.getByRole('dialog'));
+  expect(dialog.queryByRole('checkbox')).not.toBeInTheDocument();
+  expect(dialog.getByRole('alert')).toHaveTextContent('The server may have restarted');
+});
+
 it('automatically thumbnails only the current 48-card page with size controls and type badges', async () => {
   const images = Array.from({ length: 101 }, (_, i) => photo(`photo-${i}`));
   images[1].is_raw = false;
@@ -102,7 +319,7 @@ it('validates persisted browsing state and clamps removed selections/pages when 
   localStorage.setItem('raw-studio.library-view', JSON.stringify({ workspace: 'library', page: 9999, size: 'giant', scroll: -20, browseId: 'removed', developId: 'missing', images: ['must not persist'] }));
   server(); const user = userEvent.setup(); render(<App />);
   await screen.findByRole('button', { name: /a.CR2/ });
-  expect(screen.getByRole('status')).toHaveTextContent('Page 1 of 1');
+  expect(within(screen.getByRole('region', { name: 'Photo library' })).getByRole('status')).toHaveTextContent('Page 1 of 1');
   expect(screen.getByLabelText('Thumbnail size')).toHaveValue('medium');
   expect(screen.getByRole('button', { name: 'Open in Develop' })).toBeDisabled();
   expect(screen.getByRole('region', { name: 'Photo library' }).querySelector('.library-grid')!.scrollTop).toBe(0);
@@ -166,12 +383,17 @@ it.each([
     return original(url, init);
   });
   const user = userEvent.setup(); render(<App />); await screen.findByTestId('photo-preview');
+  await user.click(screen.getByRole('button', { name: 'Library' }));
+  await user.click(screen.getByRole('button', { name: /photo-0.CR2/ }));
+  fireEvent.click(screen.getByRole('button', { name: /photo-1.CR2/ }), { ctrlKey: true });
   await user.click(screen.getByRole('button', { name: 'Merge' }));
   await user.click(screen.getByRole('menuitem', { name: label }));
   const dialog = within(screen.getByRole('dialog'));
-  await user.click(dialog.getByLabelText('photo-0.CR2')); await user.click(dialog.getByLabelText('photo-1.CR2'));
+  expect(dialog.getByLabelText('photo-0.CR2')).toBeChecked(); expect(dialog.getByLabelText('photo-1.CR2')).toBeChecked();
   await user.click(dialog.getByRole('button', { name: start }));
   await dialog.findByRole('progressbar');
+  const submitted = fetcher.mock.calls.find(([url, init]) => url === `/api/${kind}/jobs` && init?.method === 'POST')!;
+  expect(JSON.parse(submitted[1]!.body as string)).toMatchObject({ image_ids: ['photo-0', 'photo-1'], reference_id: 'photo-1' });
   await user.click(dialog.getByRole('button', { name: 'Hide progress' }));
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Library' }));
@@ -186,6 +408,8 @@ it.each([
   await waitFor(() => expect(polling).toBeGreaterThan(0), { timeout: 2000 });
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Stack progress' }));
+  expect(within(screen.getByRole('dialog')).queryByRole('checkbox')).not.toBeInTheDocument();
+  expect(fetcher.mock.calls.filter(([url, init]) => url === `/api/${kind}/jobs` && init?.method === 'POST')).toHaveLength(1);
   await user.click(screen.getByRole('button', { name: cancel }));
   await screen.findByText(/cancelled. Originals are unchanged/);
   await user.click(screen.getByRole('button', { name: 'Close' }));

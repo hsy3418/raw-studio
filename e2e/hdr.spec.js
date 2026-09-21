@@ -50,8 +50,7 @@ test('synthetic brackets merge through the UI into a persistent editable float32
     }).toBe(3);
     await expect(page.getByTestId('photo-preview')).toBeVisible();
     const originals = (await (await request.get('/api/images')).json()).filter(r => owned.has(r.id));
-    await expect(page.getByRole('button', { name: 'Merge', exact: true })).toBeVisible();
-    await openMerge(page, 'HDR merge');
+    await openMerge(page, 'HDR merge', names.map(name => originals.find(row => row.filename === name)));
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
     for (const name of names) await dialog.getByRole('checkbox', { name, exact: true }).check();

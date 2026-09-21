@@ -6,7 +6,7 @@ Combine sharp regions from 2–12 photographs focused at different distances int
 
 1. Photograph a static scene from a tripod, with the same camera, resolution, orientation, exposure and white balance. Move focus through the scene; avoid moving the camera.
 2. Import the sequence. The visible Library retains all imports; remove mistaken imports with **Delete selected**.
-3. Open **Focus stack**, select 2–12 originals, and choose a reference frame. Derived HDR/focus results cannot be inputs.
+3. In **Library → Catalog**, select 2–12 originals, open **Merge → Focus stack**, and check or change the preselected reference frame. Derived HDR/focus results cannot be inputs.
 4. Leave alignment enabled for small shifts and modest focus breathing. If alignment fails, disable it only when the source images are already registered. Different dimensions must be corrected at capture/import; the stacker does not silently resize them.
 5. Start stacking. Progress and cooperative cancellation remain available after page reload. A native decode or alignment step may need to finish before cancellation takes effect. Restarting the local server loses job status; completed images remain in the library.
 6. The completed FOCUS image is selected automatically. Use existing adjustments, Before/After and JPEG/PNG export. **Download focus master** saves an unedited float32 linear-sRGB TIFF; it is not display-ready, and current edits are not baked into it.

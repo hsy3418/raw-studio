@@ -15,6 +15,8 @@ const photo = (id: string): ImageRecord => ({ id, filename: `${id}.png`, width: 
 const result: ImageRecord = { ...photo('result'), filename: 'result.noise.tif', kind: 'noise', noise: { warnings: ['Protected areas retain reference noise.'] } };
 const job = (patch: Partial<NoiseJob> = {}): NoiseJob => ({ id: 'job', status: 'queued', progress: 0, stage: 'Queued', result_id: null, error: null, ...patch });
 beforeEach(() => {
+  const storage = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => storage.set(key, value), removeItem: (key: string) => storage.delete(key) });
   sessionStorage.clear();
   vi.spyOn(api, 'list').mockResolvedValue([photo('a'), photo('b'), { ...photo('hdr'), kind: 'hdr' }, result]);
   vi.spyOn(api, 'health').mockResolvedValue({ status: 'ok', raw_supported: true, version: 'test' });
@@ -25,9 +27,18 @@ beforeEach(() => {
 afterEach(() => { sessionStorage.clear(); vi.useRealTimers(); });
 async function open() {
   const user = userEvent.setup(); render(<App />); await screen.findByTestId('photo-preview');
+  await user.click(screen.getByRole('button', { name: 'Library' }));
+  await user.click(screen.getByRole('button', { name: /b.png/ }));
+  fireEvent.click(screen.getByRole('button', { name: /a.png/ }), { ctrlKey: true });
   await user.click(screen.getByRole('button', { name: 'Merge' }));
   await user.click(screen.getByRole('menuitem', { name: 'Noise stack' }));
-  return { user, dialog: screen.getByRole('dialog', { name: 'Noise stack' }) };
+  const dialog = screen.getByRole('dialog', { name: 'Noise stack' });
+  for (const id of ['a', 'b']) {
+    const input = within(dialog).getByRole('checkbox', { name: `${id}.png` });
+    expect(input).toBeChecked();
+    await user.click(input);
+  }
+  return { user, dialog };
 }
 async function selectPair(user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement) {
   await user.click(within(dialog).getByRole('checkbox', { name: 'a.png' }));
@@ -39,14 +50,21 @@ it('disables single-photo detail controls during stack processing without applyi
   fireEvent.click(screen.getByText('Noise & sharpening', { selector: 'summary' }));
   const save = vi.spyOn(api, 'save').mockImplementation(async (id, adjustments) => ({ ...photo(id), adjustments }));
   fireEvent.change(screen.getByRole('slider', { name: 'Sharpening' }), { target: { value: '65' } });
+  await user.click(screen.getByRole('button', { name: 'Library' }));
+  await user.click(screen.getByRole('button', { name: /b.png/ }));
+  fireEvent.click(screen.getByRole('button', { name: /a.png/ }), { ctrlKey: true });
   await user.click(screen.getByRole('button', { name: 'Merge' }));
   await user.click(screen.getByRole('menuitem', { name: 'Noise stack' }));
   const dialog = screen.getByRole('dialog', { name: 'Noise stack' });
-  await selectPair(user, dialog);
+  expect(within(dialog).getByRole('checkbox', { name: 'a.png' })).toBeChecked();
+  expect(within(dialog).getByRole('checkbox', { name: 'b.png' })).toBeChecked();
   await user.click(within(dialog).getByRole('button', { name: 'Stack noise' }));
   await waitFor(() => expect(api.startNoise).toHaveBeenCalledOnce());
   expect(save).toHaveBeenCalledWith('a', expect.objectContaining({ detail: { luminance: 0, color: 0, sharpening: 65 } }));
   expect(api.startNoise).toHaveBeenCalledExactlyOnceWith({ image_ids: ['a', 'b'], reference_id: 'a', align: true });
+  await user.click(within(dialog).getByRole('button', { name: 'Hide progress' }));
+  await user.click(screen.getByRole('button', { name: 'Develop' }));
+  fireEvent.click(screen.getByText('Noise & sharpening', { selector: 'summary' }));
   for (const label of ['Luminance noise reduction', 'Color noise reduction', 'Sharpening']) {
     expect(screen.getByRole('slider', { name: label })).toBeDisabled();
     expect(screen.getByRole('spinbutton', { name: `${label} value` })).toBeDisabled();
@@ -81,7 +99,7 @@ it('explains a missing remembered job even if the status response is immediate',
 
 it('selects only originals, stacks with explicit options, and edits/downloads the resulting noise master', async () => {
   const { user, dialog } = await open();
-  expect(screen.getByTestId('image-list')).toBeVisible();
+  expect(screen.getByRole('region', { name: 'Photo library' })).toBeVisible();
   expect(within(dialog).getByRole('button', { name: 'Stack noise' })).toBeDisabled();
   expect(within(dialog).queryByRole('checkbox', { name: result.filename })).not.toBeInTheDocument();
   expect(within(dialog).queryByRole('checkbox', { name: 'hdr.png' })).not.toBeInTheDocument();
@@ -152,7 +170,7 @@ it('surfaces submission errors without hiding originals and permits retry', asyn
   const { user, dialog } = await open(); await selectPair(user, dialog);
   await user.click(within(dialog).getByRole('button', { name: 'Stack noise' }));
   expect(within(dialog).getByRole('alert')).toHaveTextContent('Another stack job is active');
-  expect(screen.getByTestId('image-list').children).toHaveLength(4);
+  expect(screen.getByRole('region', { name: 'Photo library' }).querySelectorAll('.library-card')).toHaveLength(4);
   vi.mocked(api.startNoise).mockResolvedValue(job({ status: 'failed', error: 'Insufficient overlap' }));
   await user.click(within(dialog).getByRole('button', { name: 'Stack noise' }));
   expect(within(dialog).getByRole('alert')).toHaveTextContent('Insufficient overlap');
@@ -161,6 +179,9 @@ it('surfaces submission errors without hiding originals and permits retry', asyn
 
 it.each(['HDR merge', 'Focus stack'])('also hides noise results from the %s source picker', async label => {
   const user = userEvent.setup(); render(<App />); await screen.findByTestId('photo-preview');
+  await user.click(screen.getByRole('button', { name: 'Library' }));
+  await user.click(screen.getByRole('button', { name: /b.png/ }));
+  fireEvent.click(screen.getByRole('button', { name: /a.png/ }), { ctrlKey: true });
   await user.click(screen.getByRole('button', { name: 'Merge' }));
   await user.click(screen.getByRole('menuitem', { name: label }));
   const dialog = screen.getByRole('dialog', { name: label });
@@ -184,7 +205,7 @@ it.each([
 
 it('selects repeated originals with explicit reference/alignment options and capture advice', async () => {
   const { user, dialog } = await open();
-  expect(screen.getByTestId('image-list')).toBeVisible();
+  expect(screen.getByRole('region', { name: 'Photo library' })).toBeVisible();
   expect(within(dialog).getByRole('button', { name: 'Stack noise' })).toBeDisabled();
   expect(within(dialog).queryByRole('checkbox', { name: result.filename })).not.toBeInTheDocument();
   expect(within(dialog).queryByRole('checkbox', { name: 'hdr.png' })).not.toBeInTheDocument();

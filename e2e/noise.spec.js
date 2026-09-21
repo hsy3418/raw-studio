@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openMerge } from './ui.js';
+import { openMerge, selectMergeSources } from './ui.js';
 import fs from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -28,12 +28,12 @@ async function importBurst(page, request, buffers, owned) {
     const rows = (await (await request.get('/api/images')).json()).filter(r => names.includes(r.filename));
     rows.forEach(r => owned.add(r.id)); return rows.length;
   }, { timeout: 60_000 }).toBe(buffers.length);
-  await expect(page.getByRole('button', { name: 'Merge', exact: true })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Import', exact: true })).toBeEnabled();
   const rows = await (await request.get('/api/images')).json();
   return names.map(name => rows.find(r => r.filename === name));
 }
 async function choose(page, originals, align = false) {
-  await openMerge(page, 'Noise stack');
+  await openMerge(page, 'Noise stack', originals);
   const dialog = page.getByRole('dialog', { name: 'Noise stack', exact: true });
   for (const row of originals) await dialog.getByRole('checkbox', { name: row.filename, exact: true }).check();
   await dialog.getByLabel('Reference frame', { exact: true }).selectOption(originals[0].id);
@@ -173,7 +173,8 @@ test('real noise cancellation survives reload before library requests and exclud
     expect((await (await request.get(`/api/noise/jobs/${job.id}`)).json()).status).toBe('cancelled');
     expect(await page.evaluate(() => sessionStorage.getItem('raw-studio.noise-job'))).toBeNull();
     expect((await (await request.get('/api/images')).json()).filter(r => owned.has(r.id))).toHaveLength(8);
-    await expect(page.getByRole('button', { name: 'Merge', exact: true })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Import', exact: true })).toBeEnabled();
+    await selectMergeSources(page, originals);
     await expect(page.getByRole('button', { name: 'Merge', exact: true })).toBeEnabled();
   } finally { await clean(request, owned, jobId); }
 });
@@ -191,9 +192,10 @@ test('real noise alignment failure is honest and restores library and editing', 
     await expect(dialog.getByRole('alert')).toContainText(/align|confidence|texture|overlap/i);
     expect((await (await request.get(`/api/noise/jobs/${job.id}`)).json()).result_id).toBeNull();
     await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+    await page.getByRole('button', { name: 'Develop', exact: true }).click();
     await expect(page.getByTestId('image-list')).toBeVisible();
     await expect(page.getByTestId('photo-preview')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Merge', exact: true })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Import', exact: true })).toBeEnabled();
     await page.getByRole('slider', { name: 'Exposure', exact: true }).fill('0.5');
     await expect(page.getByTestId('save-status')).toHaveText('Saved locally');
   } finally { await clean(request, owned, jobId); }

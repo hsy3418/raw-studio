@@ -14,7 +14,7 @@ Disclosure state survives ordinary adjustment/photo updates while the workspace 
 
 ## Merge photographs
 
-**Merge** opens HDR merge, Focus stack and Noise stack. Arrow keys move through the menu; Enter/Space activate the focused item. Escape closes the menu and restores focus to Merge. The existing processing dialogs, source validation, cancellation and master downloads are unchanged. **Stack progress** remains independently accessible, even when a job's dialog was hidden.
+In **Library → Catalog**, select compatible originals, then **Merge** opens HDR merge, Focus stack and Noise stack with those sources and the primary reference. It is absent from Develop and Browse folders. Arrow keys move through the menu; Enter/Space activate the focused item. Escape closes the menu and restores focus to Merge. The existing processing dialogs, source validation, cancellation and master downloads are unchanged. **Stack progress** remains independently accessible, even when a job's dialog was hidden.
 
 ## Cached filmstrip
 
@@ -22,7 +22,7 @@ The Develop filmstrip opens by default. Every visible card requests the same sav
 
 At most **24 cards** are mounted per page. Larger catalogs show **Previous photos**, **Next photos** and the visible range/total. Single-page libraries omit unused pagination to preserve photograph space; the Library heading still shows the total. Paging alone does not change the active edit. ArrowLeft/ArrowRight/Home/End select across pages, and selection/refresh reveals the active card without scrolling the whole document. Autosave refreshes the image URL without remounting the focused card.
 
-The metadata API still loads the full catalog. This bounds filmstrip DOM/thumbnail traffic, not metadata memory. Following Library's filtered/sorted sequence in Develop remains part of #3, not this slice.
+The metadata API still loads the full catalog. This bounds filmstrip DOM/thumbnail traffic, not metadata memory. Catalog opens now carry the filtered/sorted outing sequence into Develop previous/next and this filmstrip; see the [Library guide](LIBRARY.md).
 
 ## Verification and observations
 

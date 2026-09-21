@@ -5,7 +5,7 @@ Combine 2–12 repeated photographs into a new editable image with less random n
 ## Use
 
 1. Capture a short burst of a static scene from a tripod, using the same camera, resolution, orientation, shutter speed, aperture, ISO, focus and white balance. Avoid clipping. A high-ISO burst is useful for testing noise reduction.
-2. Import the original sequence and open **Noise stack**. Select 2–12 originals; derived results are not valid inputs.
+2. Import the original sequence. In **Library → Catalog**, select 2–12 originals, then open **Merge → Noise stack**. Sources and the primary reference are preselected; derived results are not valid inputs.
 3. Choose a reference frame with the subject position you want to retain. Motion-protected regions keep reference pixels and therefore retain reference noise.
 4. Enable alignment for small camera shifts. Alignment is bounded; it does not support arbitrary handheld rotation, perspective or moving stars. Disable it only for already registered frames. An alignment rejection can mean insufficient texture/confidence, not necessarily different scenes.
 5. Choose **Stack noise**. Progress and cooperative cancellation remain available after browser reload. A native decoding/alignment step may need to finish before cancellation takes effect. Server restarts lose active job status, but completed images remain in the library.

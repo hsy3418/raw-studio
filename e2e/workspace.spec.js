@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { selectMergeSources } from './ui.js';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -105,6 +106,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
 
   test(`disclosure and Merge keyboard flow retain edits and visible photograph at ${viewport.width}px`, async ({ page, request }, testInfo) => {
     await page.setViewportSize(viewport);
+    const peer = await importPhoto(request, `workspace-edit-${viewport.width}-peer.png`);
     const image = await importPhoto(request, `workspace-edit-${viewport.width}.png`);
     try {
       await page.goto('/');
@@ -130,6 +132,8 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await disclosure(page, 'Levels').click(); await disclosure(page, 'Curves').click();
       const expanded = await measurements(); expect(expanded.enabledVisibleControls).toBeGreaterThan(collapsed.enabledVisibleControls);
       await testInfo.attach('workspace-measurements', { body: JSON.stringify({ viewport, collapsed, expanded, platform: 'Linux Chromium, synthetic photo; not Mac speed evidence' }, null, 2), contentType: 'application/json' });
+      await expect(page.getByRole('button', { name: 'Merge', exact: true })).toHaveCount(0);
+      await selectMergeSources(page, [image, peer]);
       const merge = page.getByRole('button', { name: 'Merge', exact: true });
       await merge.focus(); await page.keyboard.press('ArrowDown');
       const hdr = page.getByRole('menuitem', { name: 'HDR merge', exact: true });
@@ -138,18 +142,21 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await expect(page.getByRole('menuitem', { name: 'Focus stack', exact: true })).toBeFocused();
       await page.keyboard.press('Escape'); await expect(merge).toBeFocused();
       await merge.press('ArrowDown'); await page.keyboard.press('Tab');
-      await expect(page.getByRole('button', { name: 'Export', exact: true })).toBeFocused();
+      await expect(page.getByRole('menuitem')).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Select all results', exact: true })).toBeFocused();
       await merge.focus(); await merge.press('ArrowDown'); await page.keyboard.press('Shift+Tab');
-      await expect(page.getByRole('button', { name: 'Import', exact: true })).toBeFocused();
+      await expect(page.getByRole('menuitem')).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Open in Develop', exact: true })).toBeFocused();
       await merge.focus(); await page.keyboard.press('Space'); await expect(hdr).toBeFocused();
       await page.keyboard.press('Enter');
       const dialog = page.getByRole('dialog'); await expect(dialog).toBeVisible();
       await dialog.getByRole('button', { name: 'Close dialog', exact: true }).click();
       await expect(merge).toBeFocused();
+      await page.getByRole('button', { name: 'Develop', exact: true }).click();
       await page.reload();
       await disclosure(page, 'Color').click();
       await expect(page.getByRole('slider', { name: 'Warmth', exact: true })).toHaveValue('17');
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    } finally { await page.goto('about:blank'); expect((await request.delete(`/api/images/${image.id}`)).status()).toBe(204); }
+    } finally { await page.goto('about:blank'); expect((await request.delete(`/api/images/${image.id}`)).status()).toBe(204); expect((await request.delete(`/api/images/${peer.id}`)).status()).toBe(204); }
   });
 }

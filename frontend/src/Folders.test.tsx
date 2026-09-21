@@ -154,6 +154,34 @@ it('keeps registration and listing failures explicit and retryable', async () =>
   await waitFor(() => expect(screen.queryByText('Drive unavailable; no cached listing')).not.toBeInTheDocument());
 });
 
+it('keeps folder browsing single-file and resets the Catalog outing only after a successful explicit folder open', async () => {
+  const linked = { ...photo('linked'), source: { kind: 'linked', folder_id: root.id, relative_path: 'linked.CR2' } };
+  const fetchMock = server([root], [image('linked.CR2'), image('other.CR2')]); const original = fetchMock.getMockImplementation()!;
+  fetchMock.mockImplementation(async (url, init) => {
+    if (url === '/api/images') return new Response(JSON.stringify([photo('trip-a'), photo('trip-b')]));
+    if (url.endsWith('/open')) return new Response(JSON.stringify(linked));
+    return original(url, init);
+  });
+  render(<App />); await screen.findByTestId('photo-preview');
+  fireEvent.click(screen.getByRole('button', { name: 'Library' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Select all results' }));
+  fireEvent.doubleClick(screen.getByRole('button', { name: /trip-a.CR2/ }));
+  await screen.findByTestId('photo-preview');
+  expect(screen.getByRole('button', { name: 'Next photograph' })).toBeEnabled();
+  await browse(); await screen.findByRole('button', { name: 'linked.CR2' });
+  expect(screen.queryByRole('button', { name: 'Merge' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Select all results' })).not.toBeInTheDocument();
+  expect(fetchMock.mock.calls.filter(([url]) => url.endsWith('/open'))).toHaveLength(0);
+  fireEvent.click(screen.getByRole('button', { name: 'Catalog' }));
+  expect(screen.getByLabelText('Selected photographs')).toHaveTextContent('2 selected');
+  await browse(); fireEvent.doubleClick(await screen.findByRole('button', { name: 'linked.CR2' }));
+  await waitFor(() => expect(screen.getByTestId('photo-preview')).toHaveAttribute('alt', 'Edited preview of linked.CR2'));
+  expect(screen.getByRole('button', { name: 'Next photograph' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Previous photograph' })).toBeDisabled();
+  expect(within(screen.getByTestId('image-list')).getAllByRole('button')).toHaveLength(1);
+  expect(fetchMock.mock.calls.filter(([url]) => url.endsWith('/open'))).toHaveLength(1);
+});
+
 it.each(['double-click', 'action'])('opens a selected folder file in Develop via %s without importing or resetting saved edits', async method => {
   const linked = { ...photo('b'), source: { kind: 'linked', folder_id: root.id, relative_path: 'b.CR2' }, adjustments: { ...defaults(), exposure: -1 } };
   const fetchMock = server([root], [image('b.CR2')]); const original = fetchMock.getMockImplementation()!;
