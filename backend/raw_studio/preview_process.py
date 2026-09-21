@@ -1,6 +1,7 @@
 """Finite IPC for a disposable browsing decoder; no image parser in this process."""
 
 import asyncio
+import errno
 import json
 import os
 import select
@@ -117,6 +118,10 @@ def _run_preview(fd, format_name, deadline):
             os.killpg(child.pid, signal.SIGKILL)
         except ProcessLookupError:
             pass
+        except PermissionError as exc:
+            if (sys.platform != "darwin" or exc.errno != errno.EPERM
+                    or not _darwin_exited_group_leader(child.pid)):
+                raise
         finally:
             returncode = child.wait()
             child.stdout.close()
@@ -130,6 +135,39 @@ def _run_preview(fd, format_name, deadline):
     if stat_identity(after) != stat_identity(info):
         raise changed_source()
     return parse_output(output, returncode)
+
+
+def _darwin_exited_group_leader(pid):
+    """Prove this still-owned group contains only its exited, unreaped leader."""
+    # XNU killpg1 skips zombies, returning EPERM even for signal 0. Neither
+    # that probe nor the leader's NOTE_EXIT excludes inaccessible descendants.
+    # Unlike kill(pid, 0), Darwin getpgid uses proc_find without a zombie lookup.
+    try:
+        os.getpgid(pid)
+    except ProcessLookupError:
+        pass
+    except OSError:
+        return False
+    else:
+        return False
+
+    # Query AFTER proving exit: the leader cannot fork between proof and list.
+    # proc_listpids includes zombies and all users under the process-list lock.
+    # Two entries suffice: require exactly our retained leader, never accept a
+    # truncated list, an empty/error result, or even an additional zombie.
+    import ctypes
+
+    try:
+        listpids = ctypes.CDLL("/usr/lib/libproc.dylib", use_errno=True).proc_listpids
+        listpids.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_void_p, ctypes.c_int]
+        listpids.restype = ctypes.c_int
+        members = (ctypes.c_int * 2)()
+        ctypes.set_errno(0)
+        size = listpids(2, pid, members, ctypes.sizeof(members))  # PROC_PGRP_ONLY
+        return (ctypes.get_errno() == 0 and size == ctypes.sizeof(ctypes.c_int)
+                and members[0] == pid)
+    except (OSError, AttributeError):
+        return False
 
 
 def _has_exit_observer():

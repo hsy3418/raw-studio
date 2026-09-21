@@ -134,7 +134,7 @@ def test_deadline_and_floods_kill_and_reap_child(
         preview_process.run_preview(held.fileno(), "PNG")
     assert time.monotonic() - start < 1
     assert len(children) == 1
-    assert children[0].returncode is not None
+    assert children[0].returncode == -9
     with pytest.raises(ChildProcessError):
         os.waitpid(children[0].pid, os.WNOHANG)
     assert children[0].stdout.closed and children[0].stderr.closed
@@ -346,8 +346,9 @@ def test_success_at_maximum_output_and_stderr_limits(tmp_path, fake_node):
         assert preview_process.run_preview(held.fileno(), "PNG") == body
 
 
-def test_owned_process_group_is_killed_when_descendant_holds_pipe(
-    tmp_path, monkeypatch, fake_node, observer_backend,
+@pytest.mark.parametrize("holds_pipe", [True, False])
+def test_owned_process_group_kills_live_descendant_of_exited_leader(
+    tmp_path, monkeypatch, fake_node, observer_backend, holds_pipe,
 ):
     import signal
 
@@ -355,18 +356,30 @@ def test_owned_process_group_is_killed_when_descendant_holds_pipe(
 
     source = tmp_path / "source"
     source.touch()
-    fake_node("import os, time\nif os.fork() == 0: time.sleep(2)\nelse: os._exit(0)")
+    descendant = tmp_path / "descendant.pid"
+    close_pipes = "" if holds_pipe else "    os.close(1); os.close(2)\n"
+    fake_node("import os, time\nif os.fork() == 0:\n"
+              "    with open(" + repr(str(descendant)) + ", 'w') as f: f.write(str(os.getpid()))\n"
+              + close_pipes + "    time.sleep(2)\nelse:\n"
+              "    os.write(1, " + repr(frame()) + ")\n    os._exit(0)")
     monkeypatch.setattr(preview_process, "WALL_SECONDS", 0.15)
     killed = []
     original = os.killpg
     def kill_group(pid, sig):
+        # Leader exit alone cannot justify waiving a denied group kill.
+        assert not preview_process._darwin_exited_group_leader(pid)
         killed.append((pid, sig))
         return original(pid, sig)
     monkeypatch.setattr(preview_process.os, "killpg", kill_group)
-    with source.open("rb") as held, pytest.raises(HTTPException):
-        preview_process.run_preview(held.fileno(), "PNG")
+    with source.open("rb") as held:
+        if holds_pipe:
+            with pytest.raises(HTTPException):
+                preview_process.run_preview(held.fileno(), "PNG")
+        else:
+            assert preview_process.run_preview(held.fileno(), "PNG") == b"\xff\xd8\xff\xd9"
     assert len(killed) == 1 and killed[0][1] == signal.SIGKILL
     assert killed[0][0] != os.getpgrp()
+    assert_not_running(int(descendant.read_text()))
     with pytest.raises(ChildProcessError):
         os.waitpid(killed[0][0], os.WNOHANG)
 
@@ -607,7 +620,53 @@ def darwin_observer(monkeypatch):
 
     queues = []
     if sys.platform != "darwin":
+        import ctypes
+        import errno
+
         waitid = os.waitid
+        killpg, getpgid, cdll = os.killpg, os.getpgid, ctypes.CDLL
+
+        def group_members(pgid):
+            members = []
+            for path in Path("/proc").glob("[0-9]*/stat"):
+                try:
+                    fields = path.read_text().rsplit(")", 1)[1].split()
+                except FileNotFoundError:
+                    continue
+                if int(fields[2]) == pgid:
+                    members.append((int(path.parent.name), fields[0]))
+            return members
+
+        def darwin_killpg(pgid, sig):
+            members = group_members(pgid)
+            if members and all(state == "Z" for _, state in members):
+                # XNU killpg1 filters SZOMB even for signal 0, then returns EPERM.
+                raise PermissionError(errno.EPERM, "no signalable group member")
+            return killpg(pgid, sig)
+
+        def darwin_getpgid(pid):
+            pgid = getpgid(pid)
+            if (pid, "Z") in group_members(pgid):
+                raise ProcessLookupError(errno.ESRCH, "exited process")
+            return pgid
+
+        class ListPids:
+            def __call__(self, kind, pgid, buffer, size):
+                assert kind == 2  # PROC_PGRP_ONLY
+                members = group_members(pgid)[:size // ctypes.sizeof(ctypes.c_int)]
+                for index, (pid, _) in enumerate(members):
+                    buffer[index] = pid
+                return len(members) * ctypes.sizeof(ctypes.c_int)
+
+        def darwin_cdll(name, **kwargs):
+            if name == "/usr/lib/libproc.dylib":
+                assert kwargs == {"use_errno": True}
+                return SimpleNamespace(proc_listpids=ListPids())
+            return cdll(name, **kwargs)
+
+        monkeypatch.setattr(os, "killpg", darwin_killpg)
+        monkeypatch.setattr(os, "getpgid", darwin_getpgid)
+        monkeypatch.setattr(ctypes, "CDLL", darwin_cdll)
 
         class Queue:
             def __init__(self):
@@ -835,6 +894,7 @@ def test_darwin_child_exits_before_observer_registration(
 ):
     import posix
     import select
+    from contextlib import closing
 
     from raw_studio import preview_process
 
@@ -848,7 +908,7 @@ def test_darwin_child_exits_before_observer_registration(
             posix.waitid(posix.P_PID, child.pid, posix.WEXITED | posix.WNOWAIT)
         else:
             # Native Darwin integration: await NOTE_EXIT without consuming wait status.
-            with select.kqueue() as queue:
+            with closing(select.kqueue()) as queue:
                 event = select.kevent(child.pid, filter=select.KQ_FILTER_PROC,
                                       flags=select.KQ_EV_ADD, fflags=select.KQ_NOTE_EXIT)
                 try:
@@ -873,6 +933,182 @@ def test_darwin_child_exits_before_observer_registration(
             assert preview_process.run_preview(held.fileno(), "PNG") == b"\xff\xd8\xff\xd9"
     assert children[0].returncode == exitcode
     assert all(queue.closed for queue in darwin_observer)
+
+
+def assert_not_running(pid):
+    import subprocess
+    import time
+
+    deadline = time.monotonic() + 1
+    while True:
+        result = subprocess.run(["ps", "-o", "stat=", "-p", str(pid)],
+                                capture_output=True, text=True, check=False)
+        assert result.returncode in (0, 1)
+        if not result.stdout.strip() or result.stdout.lstrip().startswith("Z"):
+            return
+        assert time.monotonic() < deadline, "live descendant survived group cleanup"
+        time.sleep(0.01)
+
+
+@pytest.mark.parametrize("failure", ["observer", "io", "cancel", "deadline"])
+def test_exited_child_cleanup_preserves_failure_and_holds_admission(
+    tmp_path, monkeypatch, fake_node, darwin_observer, failure,
+):
+    import asyncio
+    import errno
+    import threading
+    import time
+    from contextlib import contextmanager
+
+    from raw_studio import preview_process
+
+    source = tmp_path / "source"
+    source.touch()
+    fake_node("import os\nos.write(1, " + repr(frame()) + ")")
+    observer = preview_process._exit_observer
+    popen, killpg = preview_process.subprocess.Popen, os.killpg
+    slots = threading.BoundedSemaphore(1)
+    children, events = [], []
+    monkeypatch.setattr(preview_process, "_PROCESS_SLOTS", slots)
+
+    def await_exit(pid):
+        with observer(pid) as exited:
+            deadline = time.monotonic() + 2
+            while not exited():
+                assert time.monotonic() < deadline
+                time.sleep(0.01)
+
+    def observed(*args, **kwargs):
+        child = popen(*args, **kwargs)
+        children.append(child)
+        wait = child.wait
+        def checked_wait(*args, **kwargs):
+            assert events == ["kill"]
+            assert not slots.acquire(blocking=False), "admission released before reap"
+            result = wait(*args, **kwargs)
+            events.append("reap")
+            return result
+        child.wait = checked_wait
+        return child
+
+    def checked_kill(pid, sig):
+        assert children[0].returncode is None
+        events.append("kill")
+        return killpg(pid, sig)
+
+    @contextmanager
+    def failed_observer(pid):
+        await_exit(pid)
+        raise OSError(errno.EIO, "private observer failure")
+        yield  # pragma: no cover
+
+    def failed_collect(child, deadline, exited):
+        await_exit(child.pid)
+        if failure == "cancel":
+            raise asyncio.CancelledError()
+        if failure == "deadline":
+            return collect(child, time.monotonic() - 1, exited)
+        raise OSError(errno.EIO, "private collection failure")
+
+    collect = preview_process._collect
+    monkeypatch.setattr(preview_process.subprocess, "Popen", observed)
+    monkeypatch.setattr(preview_process.os, "killpg", checked_kill)
+    if failure == "observer":
+        monkeypatch.setattr(preview_process, "_exit_observer", failed_observer)
+    else:
+        monkeypatch.setattr(preview_process, "_collect", failed_collect)
+    expected = asyncio.CancelledError if failure == "cancel" else HTTPException
+    with source.open("rb") as held, pytest.raises(expected) as error:
+        preview_process.run_preview(held.fileno(), "PNG")
+    if failure != "cancel":
+        assert error.value.status_code == (422 if failure == "deadline" else 503)
+        assert "private" not in error.value.detail
+    assert events == ["kill", "reap"]
+    assert children[0].returncode == 0
+    assert children[0].stdout.closed and children[0].stderr.closed
+    with pytest.raises(ChildProcessError):
+        os.waitpid(children[0].pid, os.WNOHANG)
+    assert slots.acquire(blocking=False)
+    slots.release()
+
+
+@pytest.mark.parametrize("platform,code,proof", [
+    ("linux", 1, True), ("darwin", 13, True), ("darwin", 1, False),
+])
+def test_cleanup_permission_errors_are_not_blanket_ignored(
+    tmp_path, monkeypatch, fake_node, platform, code, proof,
+):
+    from types import SimpleNamespace
+
+    from raw_studio import preview_process
+
+    source = tmp_path / "source"
+    source.touch()
+    fake_node("import os\nos.write(1, " + repr(frame()) + ")")
+    # Only the cleanup platform gate is under test; retain the real native observer.
+    monkeypatch.setattr(preview_process, "sys", SimpleNamespace(
+        platform=sys.platform, executable=sys.executable))
+    probes = []
+    def group_proof(pid):
+        probes.append(pid)
+        return proof
+    def denied(pid, sig):
+        preview_process.sys.platform = platform
+        raise PermissionError(code, "group inaccessible")
+    monkeypatch.setattr(preview_process, "_darwin_exited_group_leader", group_proof)
+    monkeypatch.setattr(os, "killpg", denied)
+    with source.open("rb") as held, pytest.raises(PermissionError) as error:
+        preview_process.run_preview(held.fileno(), "PNG")
+    assert error.value.errno == code
+    assert bool(probes) == (platform == "darwin" and code == 1)
+
+
+@pytest.mark.parametrize("case", [
+    "live-leader", "getpgid-denied", "library-error", "missing-symbol", "list-denied",
+    "empty", "wrong-pid", "descendant", "truncated", "partial", "negative", "exited-leader",
+])
+def test_darwin_group_proof_requires_only_exited_owned_leader(monkeypatch, case):
+    import ctypes
+    import errno
+    from types import SimpleNamespace
+
+    from raw_studio import preview_process
+
+    pid = 123
+    calls = []
+    def getpgid(target):
+        assert target == pid
+        calls.append("getpgid")
+        if case == "live-leader":
+            return pid
+        if case == "getpgid-denied":
+            raise PermissionError(errno.EPERM, "denied")
+        raise ProcessLookupError(errno.ESRCH, "exited")
+
+    class ListPids:
+        def __call__(self, kind, group, members, size):
+            assert (kind, group, size) == (2, pid, 2 * ctypes.sizeof(ctypes.c_int))
+            assert calls == ["getpgid", "library"]
+            members[0] = 456 if case == "wrong-pid" else pid
+            members[1] = 789
+            if case == "list-denied":
+                ctypes.set_errno(errno.EPERM)
+            return {"empty": 0, "descendant": 8, "truncated": 8,
+                    "partial": 3, "negative": -1}.get(case, 4)
+
+    def library(name, **kwargs):
+        assert name == "/usr/lib/libproc.dylib" and kwargs == {"use_errno": True}
+        calls.append("library")
+        if case == "library-error":
+            raise OSError("unavailable")
+        return SimpleNamespace() if case == "missing-symbol" else SimpleNamespace(
+            proc_listpids=ListPids())
+
+    monkeypatch.setattr(os, "getpgid", getpgid)
+    monkeypatch.setattr(ctypes, "CDLL", library)
+    assert preview_process._darwin_exited_group_leader(pid) == (case == "exited-leader")
+    if case in {"live-leader", "getpgid-denied"}:
+        assert calls == ["getpgid"]
 
 
 def frame(header=None, body=b"\xff\xd8\xff\xd9"):
