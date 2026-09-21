@@ -55,7 +55,7 @@ uv run uvicorn raw_studio.app:app --host 127.0.0.1 --port 8000
 
 Open **http://127.0.0.1:8000** in your browser. Keep that Terminal session running. Stop with Ctrl-C. Initial dependencies require internet; core image editing then runs locally. No Rust compiler is needed for this first version. Python uses rawpy's bundled native LibRaw library; we can replace performance-critical code later based on measurements.
 
-Use a **single server worker**; the image-processing memory lock is process-local.
+Use a **single server worker**; the image-processing memory lock is process-local. Keep Node 22 available on the service’s PATH: uncached folder previews use a fresh capped WASM decoder process, not an in-process image parser. The frontend dependency installation above is required at runtime, not only for building the UI. Missing worker dependencies produce an actionable preview error; there is no in-process fallback. See [decoder limits and dependency notices](frontend/preview-worker/README.md).
 
 The program is currently exercised on Linux, including your original CR2, not yet on your MacBook. Apple Silicon/Intel installation, Safari, and visual/color accuracy still need verification. Do not expose this unauthenticated prototype on a public IP or bind it to `0.0.0.0`.
 
@@ -63,7 +63,7 @@ Development UI: keep the API command running in one terminal; run `npm --prefix 
 
 ## Browse internal or external photo folders
 
-Use **Library → Browse folders → Add folder**, then paste an absolute local path such as `/Users/yourname/Pictures/Outing` or `/Volumes/PhotoSSD/Outing`. Browse subfolders and open photographs in place; originals are not copied or modified. Roots and edits are remembered, and prepared thumbnails/listings remain available as cached derivatives when a drive disconnects. Rescan after reconnecting. See [folder guide and safety limits](docs/FOLDERS.md). This first version uses a path field, not a native folder picker.
+Use **Library → Browse folders → Add folder** to navigate Home, Pictures and available drive locations in a web folder chooser, then **Use this folder**. Select multiple photos and **Add selected**; progress, cancellation and per-file errors are explicit. **Develop added photos** opens the successful set together in the filmstrip. Originals stay in place. Browsing uses quick embedded camera previews without silently preparing every RAW or adding it to Catalog. **Advanced path** remains a fallback. The chooser browses the computer running the local service, not a remote browser’s disk; it is not a native Finder dialog. See [folder guide, measured preview timings and safety limits](docs/FOLDERS.md).
 
 ## Upload your test CR2 files
 

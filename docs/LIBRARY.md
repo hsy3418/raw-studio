@@ -33,7 +33,7 @@ In **Library → Catalog**:
 - **Merge** is available only here, not in Develop or Browse folders. Select compatible originals: HDR accepts 2–7; focus/noise accepts 2–12. Derived results, mismatched oriented dimensions and oversized sets are rejected rather than silently trimmed. Scene/exposure compatibility still requires the existing dialog and processing checks.
 - A merge dialog receives an ordered selection snapshot and initially uses the primary photograph as reference (or the first selected photograph). You can change the reference, source checkboxes and options; only originals from the current result snapshot are offered. Reopening job progress does not seed or start a new job.
 
-Already indexed disk-linked originals participate in Catalog selection without copying their originals. **Browse folders** remains a lazy single-file browser; this release does not scan/index an entire directory for multi-selection.
+Indexed disk-linked originals participate in Catalog selection without copying originals. **Browse folders** now has its own direct folder chooser and explicit multi-photo addition: previews do not auto-index a directory, and **Develop added photos** carries the successful added set into navigation. Folder Shift ranges apply within a page, unlike Catalog’s full-result ranges. See the [folder workflow guide](FOLDERS.md).
 
 ## Develop an outing
 

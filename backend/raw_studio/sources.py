@@ -31,6 +31,13 @@ def relative_parts(value, *, directory=False):
 MAX_SOURCE_BYTES = 64 * 1024 * 1024
 
 
+def filesystem_failure(exc):
+    if exc.errno in {errno.ENOENT, errno.ENODEV, errno.ENXIO, errno.EACCES, errno.EPERM,
+                     errno.ESTALE}:
+        return HTTPException(409, "Folder disconnected or unavailable")
+    return HTTPException(503, "Source I/O failed; retry shortly")
+
+
 def changed_source():
     return HTTPException(
         409,
@@ -148,7 +155,7 @@ def linked_file(storage, source):
         except OSError as exc:
             if exc.errno == errno.ELOOP:
                 raise HTTPException(400, "Symlink source rejected") from None
-            raise HTTPException(409, "Folder disconnected or unavailable") from None
+            raise filesystem_failure(exc) from None
         finally:
             if fd is not None:
                 os.close(fd)
@@ -169,7 +176,7 @@ def directory_handle(root, relative=""):
     except OSError as exc:
         if exc.errno in {errno.ELOOP, errno.ENOTDIR}:
             raise HTTPException(400, "Symlink or non-directory source component rejected") from None
-        raise HTTPException(409, "Folder disconnected or unavailable") from None
+        raise filesystem_failure(exc) from None
     finally:
         if fd is not None:
             os.close(fd)

@@ -227,6 +227,35 @@ class FolderRegistry:
         with REGISTRY_LOCK:
             return [self.public(root) for root in self.roots()]
 
+    def register_confined(self, base, relative):
+        # Unlike the legacy manual path API, never resolve any requested child.
+        parts = relative_parts(relative, directory=True)
+        canonical = Path(base).joinpath(*parts)
+        with directory_handle(base, relative) as held, REGISTRY_LOCK:
+            identity = os.fstat(held)
+            roots = self.roots()
+
+            def revalidate():
+                with directory_handle(base, relative) as current:
+                    info = os.fstat(current)
+                    if (info.st_dev, info.st_ino) != (identity.st_dev, identity.st_ino):
+                        raise HTTPException(409, "Selected folder changed; choose it again")
+
+            revalidate()
+            for root in roots:
+                if root["path"] == str(canonical):
+                    return {**root, "status": "online"}
+            if len(roots) >= MAX_ROOTS:
+                raise HTTPException(413, "Registered folder limit reached (128)")
+            root = {"id": str(uuid4()), "name": canonical.name or "/", "path": str(canonical)}
+            try:
+                atomic_json(self.path, [*roots, root])
+                revalidate()
+            except BaseException:
+                atomic_json(self.path, roots)
+                raise
+            return {**root, "status": "online"}
+
     def register(self, path):
         if not Path(path).is_absolute() or "\x00" in path:
             raise HTTPException(400, "Use an absolute local folder path")

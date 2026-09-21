@@ -16,6 +16,20 @@ it('uses encoded relative paths and bounded pages for listing, thumbnails and la
   await expect(api.folderEntries('root/a', '', 0)).rejects.toThrow('Folder disconnected or unavailable');
 });
 
+it('uses frozen chooser JSON and abort signals without treating places as registered roots', async () => {
+  const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(new Response('{}')));
+  vi.stubGlobal('fetch', fetchMock);
+  const signal = new AbortController().signal;
+  await api.folderPlaces(signal);
+  await api.folderBrowserEntries('home', 'Pictures/街 & #', 48, signal);
+  await api.registerFolder('home', 'Pictures/街 & #', signal);
+  expect(fetchMock.mock.calls).toEqual([
+    ['/api/folder-browser/places', { method: 'GET', signal }],
+    ['/api/folder-browser/entries', { method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ place_id: 'home', directory: 'Pictures/街 & #', offset: 48, limit: 48 }) }],
+    ['/api/folder-browser/register', { method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ place_id: 'home', directory: 'Pictures/街 & #' }) }],
+  ]);
+});
+
 it('registers and retrieves persisted disk roots through the typed local API', async () => {
   const root = { id: 'disk', name: 'Photos', path: '/Volumes/Drive/Photos', status: 'online' };
   const fetchMock = vi.fn().mockResolvedValueOnce(new Response(JSON.stringify(root))).mockResolvedValueOnce(new Response(JSON.stringify([root])));

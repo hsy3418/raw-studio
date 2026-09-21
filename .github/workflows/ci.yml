@@ -20,12 +20,21 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
       - run: uv sync --locked
+      - run: npm ci
+        working-directory: frontend
+      - run: npm run test:preview-worker
+        working-directory: frontend
       - name: Verify native disk source access on macOS
-        run: uv run pytest backend/tests/test_folders.py backend/tests/test_folder_security.py backend/tests/test_folder_raw.py backend/tests/test_folder_review.py -q
+        run: uv run pytest backend/tests/test_folders.py backend/tests/test_folder_security.py backend/tests/test_folder_raw.py backend/tests/test_folder_review.py backend/tests/test_folder_browser.py backend/tests/test_browsing_previews.py backend/tests/test_browsing_races.py backend/tests/test_browsing_render.py backend/tests/test_browsing_orientation.py backend/tests/test_browsing_read_bounds.py backend/tests/test_preview_process.py -q
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -40,9 +49,11 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: uv sync --locked
-      - run: uv run pytest
       - run: npm ci
         working-directory: frontend
+      - run: npm run test:preview-worker
+        working-directory: frontend
+      - run: uv run pytest
       - run: npm test -- --run
         working-directory: frontend
       - run: npm run build

@@ -1,6 +1,6 @@
 # RAW Studio v0.1 contract
 
-Local-first browser UI with a FastAPI service; no cloud, login, AI or remote image URLs. Disk access requires explicit registration of a local folder root; subsequent operations accept only confined relative paths, not arbitrary raw-file reads. Default server binds 127.0.0.1:8000. Frontend dev server 127.0.0.1:5173 proxies /api. Production frontend/dist is served by FastAPI when present. Repository root is resolved relative to source, not cwd. State lives in RAW_STUDIO_DATA_DIR (default .local-data/ at repo root), never committed. Backend package: backend/raw_studio; factory raw_studio.app.create_app(data_dir=None); ASGI raw_studio.app:app.
+Local-first browser UI with a FastAPI service; no cloud, login, AI or remote image URLs. Image access requires explicit registration of a local folder root; subsequent operations accept only confined relative paths, not arbitrary raw-file reads. The folder chooser may enumerate directory names beneath trusted server-known places before registration, without reading image contents. Default server binds 127.0.0.1:8000. Frontend dev server 127.0.0.1:5173 proxies /api. Production frontend/dist is served by FastAPI when present. Repository root is resolved relative to source, not cwd. State lives in RAW_STUDIO_DATA_DIR (default .local-data/ at repo root), never committed. Backend package: backend/raw_studio; factory raw_studio.app.create_app(data_dir=None); ASGI raw_studio.app:app.
 
 ## Models
 
@@ -26,7 +26,14 @@ ImageRecord: {id:UUID string,filename:string,width:int,height:int,is_raw:bool,cr
 
 ## Disk-folder extension
 
-`GET/POST /api/folders` list/register persistent local roots. `GET /api/folders/{id}/entries` browses one relative directory with bounded pagination; `GET /api/folders/{id}/thumbnail` prepares a cached derivative lazily; `POST /api/folders/{id}/open` indexes/opens a linked source without an imported-original copy. Full shapes, constraints, offline and changed-source errors are in [folder contract](FOLDERS-CONTRACT.md). `ImageRecord.source` optionally identifies a linked root/relative path. Deleting a linked record removes only app-managed cached edits, never its disk source. Cached thumbnail labels are conservative; fresh processing verifies the source.
+`GET/POST /api/folders` list/register persistent local roots. `GET /api/folders/{id}/entries` browses one relative directory with bounded pagination; `POST /api/folders/{id}/open` explicitly prepares a linked source without an imported-original copy. The browser's multi-add queue calls this endpoint sequentially for its immutable selected set (at most 200); progress/cancellation is client-session state, not a new persistent server job. Full source constraints and errors remain in the [folder contract](FOLDERS-CONTRACT.md); the new [workflow contract](FOLDER-WORKFLOW-CONTRACT.md) defines chooser/addition behavior.
+
+- `GET /api/folder-browser/places` -> `{places:[{id,name,path}]}` for available trusted Home/Pictures/drive locations on the service computer.
+- `POST /api/folder-browser/entries` with `{place_id,directory,offset:0,limit:48}` -> `{place,directory,entries:[{name,directory}],total,truncated,skipped_unsupported_names}`. Strict confined relative directory, limit 1..100, at most 5,000 examined entries; only subdirectories, no symlinks or hidden dot-directories. No registration or image reads.
+- `POST /api/folder-browser/register` with `{place_id,directory}` -> FolderRoot, status 201, with confined no-follow validation and existing deduplication/root budget.
+- `GET /api/folders/{id}/thumbnail?path=<relative>` returns JPEG without implicitly creating a Catalog record. Unindexed sources use a bounded, session-only browsing cache (256 entries/64 MiB), at most two preview workers, and a bounded embedded-JPEG path for RAW. Indexed sources retain saved-edit rendering and source-generation verification. Headers: `Cache-Control: no-store`, `X-Source-Status: online|offline`, `X-Thumbnail-Kind: browsing-preview|saved-edits`. Missing/unsupported previews return 422; oversized input/preview/work budgets return 413. Unsafe, changed and failed-I/O sources must not be converted into offline-cache success.
+
+`ImageRecord.source` identifies a linked root/relative path. Deleting a linked record removes only app-managed cached edits, never its disk source. Cached thumbnail labels remain conservative; fresh processing verifies the source. Unindexed browsing previews disappear on service restart; persistent roots, manifests and indexed edits remain.
 
 ## API
 - GET /api/health -> {status:'ok',raw_supported:bool,version:'0.1.0'}

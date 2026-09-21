@@ -135,8 +135,10 @@ def test_folder_thumbnail_holds_source_validation_through_render(tmp_path, monke
 
     app_module = importlib.import_module("raw_studio.app")
     client, _storage, photo, url = linked_image(tmp_path)
+    # Saved-edit cold/warm caches require an explicitly indexed catalog record.
+    assert client.post(url + "/open", json={"path": photo.name}).status_code == 200
     if warm:
-        assert client.post(url + "/open", json={"path": photo.name}).status_code == 200
+        assert client.get(url + "/thumbnail", params={"path": photo.name}).status_code == 200
     render = app_module.get_thumbnail
 
     def changed_during_render(folder):

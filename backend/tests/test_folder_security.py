@@ -189,7 +189,7 @@ def test_permissions_offline_preserve_cached_listing(tmp_path, monkeypatch):
 
     def deny(path, *args, **kwargs):
         if path == "Drive":
-            raise PermissionError("simulated missing volume permission")
+            raise PermissionError(13, "simulated missing volume permission")
         return real(path, *args, **kwargs)
 
     monkeypatch.setattr(os, "open", deny)

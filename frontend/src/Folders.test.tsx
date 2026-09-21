@@ -26,6 +26,7 @@ function server(roots: FolderRoot[] = [], entries: FolderEntry[] = []) {
     let value: unknown;
     if (url === '/api/health') value = { status: 'ok', raw_supported: true };
     else if (url === '/api/images') value = [];
+    else if (url === '/api/folder-browser/places') value = { places: [] };
     else if (url === '/api/folders') value = init?.method === 'POST' ? root : roots;
     else if (url.startsWith('/api/folders/disk/entries')) value = { folder: root, directory: '', entries, total: entries.length, truncated: false };
     else if (url.endsWith('/preview')) value = preview;
@@ -35,6 +36,260 @@ function server(roots: FolderRoot[] = [], entries: FolderEntry[] = []) {
   vi.stubGlobal('fetch', fetchMock);
   return fetchMock;
 }
+it('chooses a disk folder from Home without a pasted path or registration while browsing', async () => {
+  const fetchMock = server([], [image('coast.CR2')]); const original = fetchMock.getMockImplementation()!;
+  const home = { id: 'home', name: 'Home', path: '/home/user' };
+  fetchMock.mockImplementation(async (url, init) => {
+    if (url === '/api/folder-browser/places') return new Response(JSON.stringify({ places: [home, { id: 'drives', name: 'Drives', path: '/Volumes' }] }));
+    if (url === '/api/folder-browser/entries') {
+      const { directory } = JSON.parse(init!.body as string);
+      return new Response(JSON.stringify({ place: home, directory, entries: directory ? [] : [{ name: 'Pictures', directory: 'Pictures' }], total: directory ? 0 : 1, truncated: false, skipped_unsupported_names: 0 }));
+    }
+    if (url === '/api/folder-browser/register') return new Response(JSON.stringify(root));
+    return original(url, init);
+  });
+  render(<App />); await browse();
+  fireEvent.click(screen.getByRole('button', { name: 'Add folder' }));
+  const dialog = screen.getByRole('dialog', { name: 'Choose disk folder' });
+  expect(dialog).toHaveTextContent('computer running the local service');
+  expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus();
+  fireEvent.click(await within(dialog).findByRole('button', { name: 'Open folder Pictures' }));
+  await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Use this folder' })).toBeEnabled());
+  expect(within(dialog).getByRole('button', { name: 'Parent folder' })).toBeEnabled();
+  expect(fetchMock.mock.calls.some(([url]) => url.endsWith('/register'))).toBe(false);
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Use this folder' }));
+  await screen.findByRole('button', { name: 'coast.CR2' });
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(fetchMock.mock.calls).toContainEqual(['/api/folder-browser/register', expect.objectContaining({ body: JSON.stringify({ place_id: 'home', directory: 'Pictures' }) })]);
+});
+
+it('selects ordered folder photos with modifiers and keyboard, preserving other pages but clearing on directory change', async () => {
+  const fetchMock = server([root]); const original = fetchMock.getMockImplementation()!;
+  fetchMock.mockImplementation(async (url, init) => {
+    if (!url.includes('/entries?')) return original(url, init);
+    const offset = Number(new URL(url, 'http://local').searchParams.get('offset'));
+    return new Response(JSON.stringify({ folder: root, directory: '', total: 50, truncated: false, entries: offset ? [image('next.CR2'), image('last.CR2')] : [image('a.CR2'), { name: 'Sub', relative_path: 'Sub', kind: 'directory', image_id: null }, image('b.CR2'), image('c.CR2')] }));
+  });
+  render(<App />); await browse();
+  fireEvent.click(await screen.findByRole('button', { name: 'a.CR2' }));
+  fireEvent.click(screen.getByRole('button', { name: 'c.CR2' }), { shiftKey: true });
+  expect(screen.getByLabelText('Selected folder photographs')).toHaveTextContent('3 selected');
+  expect(screen.getByRole('button', { name: 'Open folder Sub' })).not.toHaveAttribute('aria-pressed');
+  fireEvent.keyDown(screen.getByRole('button', { name: 'b.CR2' }), { key: ' ' });
+  expect(screen.getByLabelText('Selected folder photographs')).toHaveTextContent('2 selected');
+  fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'last.CR2' }), { shiftKey: true, ctrlKey: true });
+  expect(screen.getByLabelText('Selected folder photographs')).toHaveTextContent('3 selected');
+  fireEvent.click(screen.getByRole('button', { name: 'Select page' }));
+  expect(screen.getByLabelText('Selected folder photographs')).toHaveTextContent('4 selected');
+  fireEvent.click(screen.getByRole('button', { name: 'Previous page' }));
+  expect(await screen.findByRole('button', { name: 'a.CR2' })).toHaveAttribute('aria-pressed', 'true');
+  fireEvent.click(screen.getByRole('button', { name: 'Clear selection' }));
+  expect(screen.getByLabelText('Selected folder photographs')).toHaveTextContent('0 selected');
+  fireEvent.click(screen.getByRole('button', { name: 'Select page' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Open folder Sub' }));
+  expect(screen.getByLabelText('Selected folder photographs')).toHaveTextContent('0 selected');
+});
+
+it('keeps adding across FolderBrowser unmount without activating, then explicitly develops the complete added outing', async () => {
+  const fetchMock = server([root], [image('b.CR2'), image('c.CR2')]); const original = fetchMock.getMockImplementation()!;
+  let finish!: (response: Response) => void;
+  fetchMock.mockImplementation(async (url, init) => {
+    if (url === '/api/images') return new Response(JSON.stringify([photo('a')]));
+    if (url.endsWith('/open')) {
+      const { path } = JSON.parse(init!.body as string);
+      if (path === 'b.CR2') return new Promise(resolve => { finish = resolve; });
+      return new Response(JSON.stringify(photo('c')));
+    }
+    return original(url, init);
+  });
+  render(<App />); await screen.findByTestId('photo-preview'); await browse();
+  fireEvent.click(await screen.findByRole('button', { name: 'b.CR2' }));
+  fireEvent.click(screen.getByRole('button', { name: 'c.CR2' }), { metaKey: true });
+  fireEvent.click(screen.getByRole('button', { name: 'Add selected' }));
+  expect(screen.getByRole('button', { name: 'Import' })).toBeDisabled();
+  expect(screen.getByRole('region', { name: 'Adding folder photographs' })).toHaveTextContent('b.CR2');
+  fireEvent.click(screen.getByRole('button', { name: 'Catalog' }));
+  await act(async () => { finish(new Response(JSON.stringify(photo('b')))); });
+  expect(screen.getByRole('region', { name: 'Adding folder photographs' })).toHaveTextContent('2 completed · 0 failed · 0 skipped');
+  expect(screen.getByRole('button', { name: 'Library' })).toHaveAttribute('aria-pressed', 'true');
+  expect(fetchMock.mock.calls.filter(([url]) => url === '/api/images')).toHaveLength(1);
+  expect(screen.getByRole('button', { name: /b.CR2/ })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Develop added photos' }));
+  await waitFor(() => expect(screen.getByTestId('photo-preview')).toHaveAttribute('alt', 'Edited preview of b.CR2'));
+  expect(within(screen.getByTestId('image-list')).getAllByRole('button')).toHaveLength(2);
+  fireEvent.click(screen.getByRole('button', { name: 'Next photograph' }));
+  await waitFor(() => expect(screen.getByTestId('photo-preview')).toHaveAttribute('alt', 'Edited preview of c.CR2'));
+});
+
+it('caps cross-page folder selection at 200 and discloses the nonrecursive limit', async () => {
+  const fetchMock = server([root]); const original = fetchMock.getMockImplementation()!;
+  fetchMock.mockImplementation(async (url, init) => {
+    if (!url.includes('/entries?')) return original(url, init);
+    const offset = Number(new URL(url, 'http://local').searchParams.get('offset'));
+    return new Response(JSON.stringify({ folder: root, directory: '', total: 201, truncated: false, entries: Array.from({ length: Math.min(48, 201 - offset) }, (_, i) => image(`${offset + i}.CR2`)) }));
+  });
+  render(<App />); await browse();
+  for (let page = 0; page < 5; page++) {
+    await screen.findByRole('button', { name: `${page * 48}.CR2` });
+    fireEvent.click(screen.getByRole('button', { name: 'Select page' }));
+    if (page < 4) fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
+  }
+  expect(screen.getByLabelText('Selected folder photographs')).toHaveTextContent('200 selected');
+  expect(screen.getByText(/At most 200/)).toHaveTextContent('No subfolders are added recursively');
+  fireEvent.click(screen.getByRole('button', { name: '200.CR2' }), { ctrlKey: true });
+  expect(screen.getByLabelText('Selected folder photographs')).toHaveTextContent('200 selected');
+  expect(screen.getByRole('button', { name: '200.CR2' })).toHaveAttribute('aria-pressed', 'false');
+  fireEvent.click(screen.getByRole('button', { name: '200.CR2' }));
+  expect(screen.getByLabelText('Selected folder photographs')).toHaveTextContent('1 selected');
+});
+
+it('keeps unrelated page preview URLs unchanged after additions and offers an honest preview fallback', async () => {
+  const fetchMock = server([root]); const original = fetchMock.getMockImplementation()!;
+  fetchMock.mockImplementation(async (url, init) => {
+    if (url.endsWith('/open')) return new Response(JSON.stringify(photo('added')));
+    if (!url.includes('/entries?')) return original(url, init);
+    const offset = Number(new URL(url, 'http://local').searchParams.get('offset'));
+    return new Response(JSON.stringify({ folder: root, directory: '', total: 49, truncated: false, entries: [image(offset ? 'last.CR2' : 'first.CR2')] }));
+  });
+  render(<App />); await browse(); await screen.findByRole('button', { name: 'first.CR2' });
+  fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
+  const last = await screen.findByRole('button', { name: 'last.CR2' });
+  const oldURL = last.querySelector('img')!.getAttribute('src');
+  fireEvent.error(last.querySelector('img')!);
+  expect(last).toHaveTextContent('Preview unavailable · add photo to generate one');
+  fireEvent.click(screen.getByRole('button', { name: 'Previous page' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'first.CR2' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Add selected' }));
+  await waitFor(() => expect(screen.getByRole('region', { name: 'Adding folder photographs' })).toHaveTextContent('Adding complete'));
+  fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
+  const refreshed = await screen.findByRole('button', { name: 'last.CR2' });
+  expect(refreshed.querySelector('img')).toHaveAttribute('src', oldURL);
+});
+
+it.each(['root', 'directory'])('refreshes only each successful source during multi-add, never retrying unrelated failed previews, and retains revisions across %s navigation', async destination => {
+  const otherRoot = { ...root, id: 'other', name: 'Other photos' };
+  const entries = ['a.CR2', 'bad.CR2', 'c.CR2', 'untouched.CR2', 'failed.CR2'].map(image);
+  const fetchMock = server([root, otherRoot], [...entries, { name: 'Sub', relative_path: 'Sub', kind: 'directory', image_id: null }]); const original = fetchMock.getMockImplementation()!;
+  const pending = new Map<string, (response: Response) => void>();
+  fetchMock.mockImplementation(async (url, init) => {
+    if (url.endsWith('/open')) return new Promise(resolve => { pending.set(JSON.parse(init!.body as string).path, resolve); });
+    if (url.startsWith('/api/folders/disk/entries') && new URL(url, 'http://local').searchParams.get('directory') === 'Sub') return new Response(JSON.stringify({ folder: root, directory: 'Sub', entries: entries.map(entry => ({ ...entry, relative_path: `Sub/${entry.name}` })), total: entries.length, truncated: false }));
+    if (url.startsWith('/api/folders/other/entries')) return new Response(JSON.stringify({ folder: otherRoot, directory: '', entries, total: entries.length, truncated: false }));
+    return original(url, init);
+  });
+  const card = (name: string) => screen.getByRole('button', { name });
+  const url = (name: string) => card(name).querySelector('img')!.getAttribute('src');
+  render(<App />); await browse(); await screen.findByRole('button', { name: 'a.CR2' });
+  const before = Object.fromEntries(entries.map(entry => [entry.name, url(entry.name)]));
+  fireEvent.error(card('failed.CR2').querySelector('img')!);
+  fireEvent.error(card('a.CR2').querySelector('img')!);
+  fireEvent.click(card('a.CR2'));
+  fireEvent.click(card('bad.CR2'), { ctrlKey: true });
+  fireEvent.click(card('c.CR2'), { ctrlKey: true });
+  fireEvent.click(card('Add selected'));
+  await waitFor(() => expect(pending.has('a.CR2')).toBe(true));
+  await act(async () => { pending.get('a.CR2')!(new Response(JSON.stringify(photo('a')))); });
+  expect(url('a.CR2')).not.toBe(before['a.CR2']);
+  const addedA = url('a.CR2');
+  for (const name of ['bad.CR2', 'c.CR2', 'untouched.CR2']) expect(url(name)).toBe(before[name]);
+  expect(card('failed.CR2').querySelector('img')).toBeNull();
+  expect(card('failed.CR2')).toHaveTextContent('Preview unavailable · add photo to generate one');
+  await act(async () => { pending.get('bad.CR2')!(new Response(JSON.stringify({ detail: 'Source changed' }), { status: 409 })); });
+  expect(url('a.CR2')).toBe(addedA);
+  for (const name of ['bad.CR2', 'c.CR2', 'untouched.CR2']) expect(url(name)).toBe(before[name]);
+  expect(card('failed.CR2').querySelector('img')).toBeNull();
+
+  fireEvent.click(card(destination === 'root' ? 'Other photos' : 'Open folder Sub'));
+  await waitFor(() => expect(url('c.CR2')).toContain(destination === 'root' ? '/other/thumbnail' : 'path=Sub%2Fc.CR2'));
+  const otherURLs = Object.fromEntries(entries.map(entry => [entry.name, url(entry.name)]));
+  fireEvent.error(card('failed.CR2').querySelector('img')!);
+  await act(async () => { pending.get('c.CR2')!(new Response(JSON.stringify(photo('c')))); });
+  for (const name of ['a.CR2', 'bad.CR2', 'c.CR2', 'untouched.CR2']) expect(url(name)).toBe(otherURLs[name]);
+  expect(card('failed.CR2').querySelector('img')).toBeNull();
+  expect(screen.getByRole('region', { name: 'Adding folder photographs' })).toHaveTextContent('2 completed · 1 failed · 0 skipped');
+
+  // Unmount and return: the Editor, not the ephemeral browser, owns revisions.
+  fireEvent.click(card('Catalog'));
+  fireEvent.click(card('Browse folders'));
+  fireEvent.click(await within(screen.getByRole('navigation', { name: 'Registered folders' })).findByRole('button', { name: 'Photos' }));
+  await waitFor(() => expect(url('c.CR2')).toContain('/disk/thumbnail'));
+  expect(new URL(url('a.CR2')!, 'http://local').searchParams.get('added')).toBe('1');
+  expect(new URL(url('c.CR2')!, 'http://local').searchParams.get('added')).toBe('1');
+  for (const name of ['bad.CR2', 'untouched.CR2', 'failed.CR2']) expect(new URL(url(name)!, 'http://local').searchParams.has('added')).toBe(false);
+});
+
+it('extends keyboard ranges within the current photo page and never selects directory cards', async () => {
+  server([root], [image('a.CR2'), { name: 'Sub', relative_path: 'Sub', kind: 'directory', image_id: null }, image('b.CR2'), image('c.CR2')]);
+  render(<App />); await browse();
+  const first = await screen.findByRole('button', { name: 'a.CR2' });
+  first.focus(); fireEvent.click(first);
+  fireEvent.keyDown(first, { key: 'ArrowRight', shiftKey: true });
+  const second = screen.getByRole('button', { name: 'b.CR2' });
+  expect(second).toHaveFocus();
+  expect(screen.getByLabelText('Selected folder photographs')).toHaveTextContent('2 selected');
+  fireEvent.keyDown(second, { key: 'End', ctrlKey: true });
+  const last = screen.getByRole('button', { name: 'c.CR2' });
+  expect(last).toHaveFocus();
+  expect(screen.getByLabelText('Selected folder photographs')).toHaveTextContent('2 selected');
+  fireEvent.keyDown(last, { key: ' ', shiftKey: true, metaKey: true });
+  expect(screen.getByLabelText('Selected folder photographs')).toHaveTextContent('3 selected');
+  fireEvent.keyDown(last, { key: 'Escape' });
+  expect(screen.getByLabelText('Selected folder photographs')).toHaveTextContent('0 selected');
+});
+
+it('reports failed and skipped files honestly, finishes the in-flight add on cancellation, and develops only completed photos', async () => {
+  const fetchMock = server([root], [image('bad.CR2'), image('good.CR2'), image('skipped.CR2')]); const original = fetchMock.getMockImplementation()!;
+  let finish!: (response: Response) => void;
+  fetchMock.mockImplementation(async (url, init) => {
+    if (!url.endsWith('/open')) return original(url, init);
+    const { path } = JSON.parse(init!.body as string);
+    if (path === 'bad.CR2') return new Response(JSON.stringify({ detail: 'Source changed. Rescan the folder.' }), { status: 409 });
+    return new Promise(resolve => { finish = resolve; });
+  });
+  render(<App />); await browse(); await screen.findByRole('button', { name: 'good.CR2' });
+  fireEvent.click(screen.getByRole('button', { name: 'Select page' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Add selected' }));
+  await waitFor(() => expect(screen.getByRole('region', { name: 'Adding folder photographs' })).toHaveTextContent('Adding 2 of 3 · good.CR2'));
+  fireEvent.click(screen.getByRole('button', { name: 'Clear selection' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel adding' }));
+  expect(screen.getByText('Stopping after the current photograph finishes.')).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Cancel adding' })).toBeDisabled();
+  await act(async () => { finish(new Response(JSON.stringify(photo('good')))); });
+  const report = screen.getByRole('region', { name: 'Adding folder photographs' });
+  expect(report).toHaveTextContent('Adding cancelled');
+  expect(report).toHaveTextContent('1 completed · 1 failed · 1 skipped');
+  fireEvent.click(within(report).getByText('1 failed photographs'));
+  expect(within(report).getByText('bad.CR2: Source changed. Rescan the folder.')).toBeVisible();
+  expect(fetchMock.mock.calls.filter(([url]) => url.endsWith('/open'))).toHaveLength(2);
+  fireEvent.click(screen.getByRole('button', { name: 'Develop added photos' }));
+  await waitFor(() => expect(screen.getByTestId('photo-preview')).toHaveAttribute('alt', 'Edited preview of good.CR2'));
+  expect(within(screen.getByTestId('image-list')).getAllByRole('button')).toHaveLength(1);
+});
+
+it.each(['Catalog', 'Develop', 'root', 'directory'])('does not let explicit added-photo activation hijack newer %s navigation', async navigation => {
+  const fetchMock = server([root], [image('b.CR2'), { name: 'Sub', relative_path: 'Sub', kind: 'directory', image_id: null }]); const original = fetchMock.getMockImplementation()!;
+  let finish!: (response: Response) => void;
+  fetchMock.mockImplementation(async (url, init) => {
+    if (url === '/api/images') return new Response(JSON.stringify([photo('a')]));
+    if (url.endsWith('/open')) return new Response(JSON.stringify(photo('b')));
+    if (url === '/api/images/b/preview') return new Promise(resolve => { finish = resolve; });
+    return original(url, init);
+  });
+  render(<App />); await screen.findByTestId('photo-preview'); await browse();
+  fireEvent.click(await screen.findByRole('button', { name: 'b.CR2' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Add selected' }));
+  await waitFor(() => expect(screen.getByRole('region', { name: 'Adding folder photographs' })).toHaveTextContent('Adding complete'));
+  fireEvent.click(screen.getByRole('button', { name: 'Develop added photos' }));
+  await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => url === '/api/images/b/preview')).toBe(true));
+  const target = navigation === 'root' ? within(screen.getByRole('navigation', { name: 'Registered folders' })).getByRole('button', { name: root.name }) : screen.getByRole('button', { name: navigation === 'directory' ? 'Open folder Sub' : navigation });
+  fireEvent.click(target);
+  await act(async () => { finish(new Response(JSON.stringify(preview))); });
+  expect(screen.getByRole('button', { name: navigation === 'Develop' ? 'Develop' : 'Library' })).toHaveAttribute('aria-pressed', 'true');
+  fireEvent.click(screen.getByRole('button', { name: 'Develop' }));
+  expect(screen.getByTestId('photo-preview')).toHaveAttribute('alt', 'Edited preview of a.CR2');
+});
+
 it('navigates subdirectories and bounded 48-entry pages, rescans and clamps a shortened listing', async () => {
   const fetchMock = server([root]); const original = fetchMock.getMockImplementation()!;
   let total = 50;
@@ -69,8 +324,8 @@ it('labels online folder thumbnails conservatively even when the drive disconnec
   const card = await screen.findByRole('button', { name: 'cached.CR2' });
   // A plain lazy img cannot observe the endpoint's X-Source-Status header.
   fireEvent.load(card.querySelector('img')!);
-  expect(card).toHaveAccessibleDescription('Cached derivative · source checked on open');
-  expect(within(card).getByText('Cached derivative · source checked on open')).toBeVisible();
+  expect(card).toHaveAccessibleDescription('Browsing preview · source checked when added/opened');
+  expect(within(card).getByText('Browsing preview · source checked when added/opened')).toBeVisible();
   expect(card.querySelector('img')).toHaveAttribute('loading', 'lazy');
 });
 
@@ -122,6 +377,7 @@ it('keeps a newly registered root when older root discovery resolves last', asyn
   render(<App />); await browse();
   await waitFor(() => expect(screen.getByRole('button', { name: 'Add folder' })).toBeEnabled());
   fireEvent.click(screen.getByRole('button', { name: 'Add folder' }));
+  fireEvent.click(screen.getByText('Advanced path'));
   fireEvent.change(screen.getByLabelText('Folder path'), { target: { value: root.path } });
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Add folder' }));
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -340,6 +596,7 @@ it('explains empty roots and empty subfolders instead of presenting an unexplain
   render(<App />); await browse();
   expect(await screen.findByText('No disk folders registered')).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: 'Add folder' }));
+  fireEvent.click(screen.getByText('Advanced path'));
   fireEvent.change(screen.getByLabelText('Folder path'), { target: { value: root.path } });
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Add folder' }));
   expect(await screen.findByText('No supported images or subfolders in this folder')).toBeVisible();
@@ -355,7 +612,8 @@ it('adds an explicitly entered local path and browses the server listing without
   render(<App />);
   await browse();
   fireEvent.click(await screen.findByRole('button', { name: 'Add folder' }));
-  const dialog = screen.getByRole('dialog', { name: 'Add disk folder' });
+  const dialog = screen.getByRole('dialog', { name: 'Choose disk folder' });
+  fireEvent.click(within(dialog).getByText('Advanced path'));
   expect(dialog).toHaveTextContent('local service');
   expect(dialog).toHaveTextContent('/Volumes/Drive/Photos');
   fireEvent.change(within(dialog).getByRole('textbox', { name: 'Folder path' }), { target: { value: root.path } });

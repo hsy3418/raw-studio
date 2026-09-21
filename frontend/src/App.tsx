@@ -60,9 +60,10 @@ export default function App() {
   const [notice, setNotice] = useState('');
   const [dragging, setDragging] = useState(false);
   const [filmstripOpen, setFilmstripOpen] = useState(true);
+  const [folderBatchExpanded, setFolderBatchExpanded] = useState(true);
   const [outing, setOuting] = useState<string[] | 'catalog' | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
-  const busy = state.noiseBusy || state.focusBusy || state.hdrBusy || state.switching || !!state.importing || state.deleting || state.exporting;
+  const busy = state.folderBatch?.status === 'running' || state.noiseBusy || state.focusBusy || state.hdrBusy || state.switching || !!state.importing || state.deleting || state.exporting;
   const selected = state.images.find((image) => image.id === state.selectedId);
   const output = selected ? frameDimensions(selected.width, selected.height, state.adjustments?.frame) : null;
   const results = useMemo(() => queryCatalog(state.images, view), [state.images, view.query, view.sort, view.direction, view.kinds, view.editedOnly]);
@@ -175,7 +176,7 @@ export default function App() {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     setNotice(`Export ready · ${result.filename}`); setModal(null);
   }
-  return <div className="app-shell">
+  return <div className={`app-shell${state.folderBatch && folderBatchExpanded ? ' has-folder-batch' : ''}`}>
     <header className="app-header">
       <div className="brand"><span className="brand-symbol" aria-hidden="true">◉</span><h1>RAW<span>STUDIO</span></h1><span className="version">LOCAL / 01</span></div>
       <nav aria-label="Workspace" className="workspace-nav">
@@ -183,14 +184,28 @@ export default function App() {
         <button aria-pressed={workspace === 'develop'} onClick={() => setWorkspace('develop')}>Develop</button>
       </nav>
       <div className="header-actions">
+        {state.folderBatch && !folderBatchExpanded && <button onClick={() => setFolderBatchExpanded(true)}>Addition results</button>}
         {trackedStack && <button onClick={() => { setProgressOnly(true); setModal(trackedStack); }}>Stack progress</button>}
         <input ref={fileInput} className="visually-hidden" type="file" multiple aria-label="Import photographs" accept=".cr2,.dng,.nef,.arw,.raf,.rw2,.orf,.pef,.jpg,.jpeg,.png,.webp,.tif,.tiff" onChange={(event) => { importFiles(event.target.files); event.target.value = ''; }} />
         <button disabled={busy || state.loading} onClick={() => fileInput.current?.click()}>Import</button>
         <button className="primary" disabled={workspace !== 'develop' || !selected || busy} aria-describedby={workspace === 'library' ? 'library-export-help' : undefined} onClick={() => setModal('export')}>Export</button>
       </div>
     </header>
+    {state.folderBatch && folderBatchExpanded && <section className="folder-batch" aria-label="Adding folder photographs">
+      <div role="status" aria-live="polite">{state.folderBatch.status === 'running' ? `Adding ${state.folderBatch.completed + state.folderBatch.errors.length + 1} of ${state.folderBatch.total} · ${state.folderBatch.currentPath}` : state.folderBatch.status === 'cancelled' ? 'Adding cancelled' : 'Adding complete'}
+        <span> · {state.folderBatch.completed} completed · {state.folderBatch.errors.length} failed · {state.folderBatch.status === 'running' ? 0 : state.folderBatch.total - state.folderBatch.completed - state.folderBatch.errors.length} skipped</span>
+      </div>
+      <p>Originals stay on disk. Added photographs are linked in Catalog; existing edits are preserved.</p>
+      {state.folderBatch.status === 'running' ? <><progress aria-label="Folder addition progress" max={state.folderBatch.total} value={state.folderBatch.completed + state.folderBatch.errors.length} /><button disabled={state.folderBatch.cancelling} onClick={() => editor.cancelFolderBatch()}>Cancel adding</button><span>{state.folderBatch.cancelling ? 'Stopping after the current photograph finishes.' : 'Cancellation finishes the current photograph; completed additions remain.'}</span></> : <button disabled={busy || !state.folderBatch.addedIds.length} onClick={async () => {
+        const epoch = ++folderOpenEpoch.current;
+        const ids = await editor.developFolderBatch();
+        if (ids && epoch === folderOpenEpoch.current) { setOuting(ids); setFilmstripOpen(true); setFolderBatchExpanded(false); setWorkspace('develop'); }
+      }}>Develop added photos</button>}
+      <button onClick={() => setFolderBatchExpanded(false)}>Hide addition details</button>
+      {!!state.folderBatch.errors.length && <details><summary>{state.folderBatch.errors.length} failed photographs</summary><ul>{state.folderBatch.errors.map(error => <li key={error.path}>{error.path}: {error.message}</li>)}</ul></details>}
+    </section>}
     {workspace === 'library' ? <div className="library-workspace"><nav aria-label="Library source" className="library-source"><button aria-pressed={!folders} onClick={() => setFolders(false)}>Catalog</button><button aria-pressed={folders} onClick={() => setFolders(true)}>Browse folders</button></nav>
-    {folders ? <FolderBrowser view={folderView} onViewChange={patch => { cancelFolderOpen(); setFolderView(current => ({ ...current, ...patch })); }} busy={busy || state.loading} onOpen={async (folderId, path) => { const epoch = ++folderOpenEpoch.current; const id = await editor.openFolder(folderId, path); if (id && epoch === folderOpenEpoch.current) { setOuting([id]); setWorkspace('develop'); } }} /> : <Library actions={<MergeMenu disabled={busy || state.loading || !!eligibility.reason} reason={busy || state.loading ? 'Wait for the current operation before merging.' : eligibility.reason} available={eligibility} onChoose={launchMerge} />} images={results} totalCount={state.images.length} view={view} onViewChange={updateView} selection={safeSelection} onSelect={selectBrowse} onClear={() => { setSelection(emptySelection); updateView({ browseId: null }); }} onSelectAll={() => setSelection({ ids: [...resultIds], primaryId: safeSelection.primaryId ?? resultIds[0] ?? null, anchorId: null })} onOpen={id => void openInDevelop(id)} busy={busy || state.loading} onImport={() => fileInput.current?.click()} onDropFiles={importFiles} />}</div> : <div className={`workspace ${!selected ? 'empty' : ''}`}>
+    {folders ? <FolderBrowser sourceRevisions={state.folderRevisions} onAdd={(folderId, paths) => { setFolderBatchExpanded(true); void editor.addFolderPhotos(folderId, paths); }} view={folderView} onViewChange={patch => { cancelFolderOpen(); setFolderView(current => ({ ...current, ...patch })); }} busy={busy || state.loading} onOpen={async (folderId, path) => { const epoch = ++folderOpenEpoch.current; const id = await editor.openFolder(folderId, path); if (id && epoch === folderOpenEpoch.current) { setOuting([id]); setWorkspace('develop'); } }} /> : <Library actions={<MergeMenu disabled={busy || state.loading || !!eligibility.reason} reason={busy || state.loading ? 'Wait for the current operation before merging.' : eligibility.reason} available={eligibility} onChoose={launchMerge} />} images={results} totalCount={state.images.length} view={view} onViewChange={updateView} selection={safeSelection} onSelect={selectBrowse} onClear={() => { setSelection(emptySelection); updateView({ browseId: null }); }} onSelectAll={() => setSelection({ ids: [...resultIds], primaryId: safeSelection.primaryId ?? resultIds[0] ?? null, anchorId: null })} onOpen={id => void openInDevelop(id)} busy={busy || state.loading} onImport={() => fileInput.current?.click()} onDropFiles={importFiles} />}</div> : <div className={`workspace ${!selected ? 'empty' : ''}`}>
       <main className="main-pane">
         <div className="image-toolbar"><div className="file-heading"><span className="eyebrow">DEVELOP <span aria-hidden="true">/</span></span><strong title={selected?.filename}>{selected?.filename ?? 'Untitled workspace'}</strong></div><div className="save-indicator"><span data-testid="save-status" role="status" aria-live="polite">{state.saveStatus}</span>{state.saveStatus === 'Save failed' && <button onClick={() => { editor.dismissError(); void editor.flush(); }}>Retry save</button>}</div>
         <nav className="photograph-navigation" aria-label="Outing navigation">

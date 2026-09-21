@@ -16,7 +16,8 @@ test('registered disk folder browses originals in place and reopens saved edits'
     const browse=page.getByRole('button',{name:'Browse folders',exact:true});
     await expect(browse).toBeVisible({timeout:2000});await browse.click();
     await page.getByRole('button',{name:'Add folder',exact:true}).click();
-    const dialog=page.getByRole('dialog',{name:'Add disk folder',exact:true});
+    const dialog=page.getByRole('dialog',{name:'Choose disk folder',exact:true});
+    await dialog.locator('summary').filter({hasText:'Advanced path'}).click();
     await dialog.getByRole('textbox',{name:'Folder path',exact:true}).fill(disk);
     await dialog.getByRole('button',{name:'Add folder',exact:true}).click();
     await expect(dialog).toHaveCount(0);
@@ -47,7 +48,8 @@ async function addFolder(page,disk){
   await page.goto('/');await page.getByRole('button',{name:'Library',exact:true}).click();
   await page.getByRole('button',{name:'Browse folders',exact:true}).click();
   await page.getByRole('button',{name:'Add folder',exact:true}).click();
-  const dialog=page.getByRole('dialog',{name:'Add disk folder'});
+  const dialog=page.getByRole('dialog',{name:'Choose disk folder'});
+  await dialog.locator('summary').filter({hasText:'Advanced path'}).click();
   await dialog.getByRole('textbox',{name:'Folder path'}).fill(disk);
   await dialog.getByRole('button',{name:'Add folder',exact:true}).click();await expect(dialog).toHaveCount(0);
 }
@@ -80,7 +82,10 @@ for(const viewport of [{width:1280,height:720},{width:1280,height:500},{width:39
       expect(measured.cardBottom).toBeLessThanOrEqual(measured.gridBottom);
       expect(measured.gridBottom).toBeLessThanOrEqual(measured.pageTop);
       await expect.poll(()=>grid.locator('img').first().evaluate(im=>im.complete&&im.naturalWidth>0)).toBe(true);
-      expect(traffic.length).toBeLessThanOrEqual(48);expect(new Set(traffic).size).toBeLessThanOrEqual(48);
+      // A remembered/initial folder can load while the chooser is opened.
+      // Bound raw and unique traffic for this newly selected directory, not two pages combined.
+      const folderTraffic = traffic.filter(url => new URL(url).pathname === `/api/folders/${registered.id}/thumbnail`);
+      expect(folderTraffic.length).toBeLessThanOrEqual(48);expect(new Set(folderTraffic).size).toBeLessThanOrEqual(48);
       await page.getByRole('button',{name:'Open folder sub',exact:true}).click();await expect(grid.locator('.library-card')).toHaveCount(1);
       await expect(page.getByRole('button',{name:'nested.png',exact:true})).toBeVisible();
       await page.getByRole('button',{name:'Parent folder',exact:true}).click();await page.getByRole('button',{name:'Next page',exact:true}).click();

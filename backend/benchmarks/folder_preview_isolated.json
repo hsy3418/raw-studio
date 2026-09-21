@@ -1,0 +1,258 @@
+{
+  "cold": {
+    "page_s": 0.9643912729807198,
+    "requests": [
+      {
+        "name": "1.CR2",
+        "seconds": 0.48123064398532733,
+        "bytes": 12428,
+        "size": [
+          320,
+          213
+        ],
+        "kind": "browsing-preview",
+        "source_status": "online"
+      },
+      {
+        "name": "2.CR2",
+        "seconds": 0.4889527619816363,
+        "bytes": 12428,
+        "size": [
+          320,
+          213
+        ],
+        "kind": "browsing-preview",
+        "source_status": "online"
+      },
+      {
+        "name": "3.CR2",
+        "seconds": 0.9631835750187747,
+        "bytes": 12428,
+        "size": [
+          320,
+          213
+        ],
+        "kind": "browsing-preview",
+        "source_status": "online"
+      }
+    ],
+    "counts": {
+      "worker_launch": 3,
+      "open_file": 0,
+      "extract_thumb": 0,
+      "unpack_thumb": 0,
+      "dcraw_make_mem_thumb": 0,
+      "unpack": 0,
+      "postprocess": 0,
+      "prepare": 0,
+      "hash": 6
+    },
+    "catalog_count": 0,
+    "cache_bytes": 37284,
+    "cache_entries": 3
+  },
+  "warm": {
+    "page_s": 0.06501350499456748,
+    "requests": [
+      {
+        "name": "1.CR2",
+        "seconds": 0.03310728399083018,
+        "bytes": 12428,
+        "size": [
+          320,
+          213
+        ],
+        "kind": "browsing-preview",
+        "source_status": "online"
+      },
+      {
+        "name": "2.CR2",
+        "seconds": 0.033385818998795,
+        "bytes": 12428,
+        "size": [
+          320,
+          213
+        ],
+        "kind": "browsing-preview",
+        "source_status": "online"
+      },
+      {
+        "name": "3.CR2",
+        "seconds": 0.0642421969678253,
+        "bytes": 12428,
+        "size": [
+          320,
+          213
+        ],
+        "kind": "browsing-preview",
+        "source_status": "online"
+      }
+    ],
+    "counts": {
+      "worker_launch": 0,
+      "open_file": 0,
+      "extract_thumb": 0,
+      "unpack_thumb": 0,
+      "dcraw_make_mem_thumb": 0,
+      "unpack": 0,
+      "postprocess": 0,
+      "prepare": 0,
+      "hash": 6
+    },
+    "catalog_count": 0,
+    "cache_bytes": 37284,
+    "cache_entries": 3
+  },
+  "platform": "Linux-7.0.0-1012-aws-aarch64-with-glibc2.39",
+  "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+  "rawpy": "0.27.1",
+  "libraw": [
+    0,
+    22,
+    1
+  ],
+  "pillow": "12.3.0",
+  "fixture_sha256": "1d788858f1840677d0f9a194c1bb2d9f10b34201a0096e85c9064b36bf2bba4c",
+  "fixture_bytes": 24130245,
+  "scope": "In-process HTTP / fresh isolated Node-WASM decoder; three copies of one CR2; OS caches not flushed; cold includes child/engine startup",
+  "memory_scope": "WASM linear memory max 256 MiB; bounded source/IPC buffers plus V8/engine/runtime overhead, NOT a total RSS limit or OS sandbox",
+  "cache_policy": "Session-only immutable JPEG LRU, max 256 entries / 64 MiB",
+  "baseline": {
+    "platform": "Linux-7.0.0-1012-aws-aarch64-with-glibc2.39",
+    "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+    "rawpy": "0.27.1",
+    "pillow": "12.3.0",
+    "fixture_bytes": 24130245,
+    "cold": {
+      "page_s": 3.952505060005933,
+      "requests": [
+        {
+          "path": "1.CR2",
+          "status": 200,
+          "latency_s": 1.376402568013873,
+          "bytes": 13113,
+          "source_status": "online",
+          "dimensions": [
+            320,
+            214
+          ]
+        },
+        {
+          "path": "2.CR2",
+          "status": 200,
+          "latency_s": 2.6668642480508424,
+          "bytes": 13113,
+          "source_status": "online",
+          "dimensions": [
+            320,
+            214
+          ]
+        },
+        {
+          "path": "3.CR2",
+          "status": 200,
+          "latency_s": 3.951621900021564,
+          "bytes": 13113,
+          "source_status": "online",
+          "dimensions": [
+            320,
+            214
+          ]
+        }
+      ],
+      "catalog_count": 3,
+      "instrumentation": {
+        "heavy.acquire": {
+          "count": 3,
+          "total_s": 7.762922905385494e-06
+        },
+        "heavy.hold": {
+          "count": 3,
+          "total_s": 3.623799225082621
+        },
+        "native.open_file": {
+          "count": 3,
+          "total_s": 0.0007146539282985032
+        },
+        "native.postprocess": {
+          "count": 3,
+          "total_s": 0.8513761020149104
+        },
+        "native.unpack": {
+          "count": 3,
+          "total_s": 1.2850230429903604
+        },
+        "raw_studio.folders.capture_metadata": {
+          "count": 3,
+          "total_s": 0.02523517800727859
+        },
+        "raw_studio.folders.decode": {
+          "count": 3,
+          "total_s": 2.2980879639508203
+        },
+        "raw_studio.folders.downsample": {
+          "count": 3,
+          "total_s": 1.1200613229884766
+        },
+        "raw_studio.sources.fingerprint_fd": {
+          "count": 12,
+          "total_s": 0.18374469398986548
+        },
+        "raw_studio.thumbnails.render_thumbnail": {
+          "count": 3,
+          "total_s": 0.21768838801654056
+        }
+      }
+    },
+    "warm": {
+      "page_s": 0.09724103199550882,
+      "requests": [
+        {
+          "path": "1.CR2",
+          "status": 200,
+          "latency_s": 0.03278837096877396,
+          "bytes": 13113,
+          "source_status": "online",
+          "dimensions": [
+            320,
+            214
+          ]
+        },
+        {
+          "path": "2.CR2",
+          "status": 200,
+          "latency_s": 0.06430558604188263,
+          "bytes": 13113,
+          "source_status": "online",
+          "dimensions": [
+            320,
+            214
+          ]
+        },
+        {
+          "path": "3.CR2",
+          "status": 200,
+          "latency_s": 0.09646605997113511,
+          "bytes": 13113,
+          "source_status": "online",
+          "dimensions": [
+            320,
+            214
+          ]
+        }
+      ],
+      "catalog_count": 3,
+      "instrumentation": {
+        "raw_studio.sources.fingerprint_fd": {
+          "count": 6,
+          "total_s": 0.09248793398728594
+        }
+      }
+    },
+    "provenance": "Read-only pre-change probe, e8d60c4; /tmp/raw-studio-thumbnail-investigation-anpu0pbr/run-17znx528/results.json"
+  },
+  "baseline_over_current_page_ratio": {
+    "cold": 4.09844548653952,
+    "warm": 1.4957051154776881
+  }
+}

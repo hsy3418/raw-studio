@@ -1,37 +1,59 @@
-# Browse disk folders in place
+# Browse folders and add photographs in place
 
-Raw Studio's **local companion service** can browse photo folders on internal storage and connected external HDDs/SSDs. No per-file import is needed and original files are not copied into the catalog.
+Raw Studio's **local companion service** browses internal storage and connected external HDDs/SSDs. Folder photos are linked, not copied or moved; edits and full Develop previews stay in app-managed storage.
 
-## Use it
+## Choose a folder without finding its path
 
-1. Start the service on the computer connected to the disk and open **Library → Browse folders → Add folder**.
-2. Paste an **absolute folder path**, for example `/Users/yourname/Pictures/Outing` or `/Volumes/PhotoSSD/Outing`, then confirm **Add folder**. In Finder, Option-right-click the folder and use **Copy … as Pathname**. Paths refer to the service's computer, not a remote browser device. `~` shortcuts and remote URLs are not accepted.
-3. Open subfolders, browse thumbnails, and use the page controls. Double-click a photo or select it and choose **Open in Develop**.
-4. Edit and export normally. Edits and derived previews remain in app-managed storage; the disk original stays untouched.
+1. Open **Library → Browse folders → Add folder**.
+2. In **Choose disk folder**, start from **Home**, **Pictures**, or the available **Drives/Mounts** location. Open directory buttons, use breadcrumbs or **Parent folder**, then choose **Use this folder**.
+3. Browse subfolders and their preview grid. No path entry is required for this normal flow.
 
-**Catalog** switches back to the existing library of imported copies and photos indexed while browsing. **Rescan folder** refreshes the current directory. Registered roots survive service restarts; bounded folder/page navigation is remembered in the browser. Opening the same registered path preserves its image ID and edits. Registering a parent and child separately creates distinct logical roots; there is no content-wide duplicate-photo reconciliation.
+The chooser is part of the web interface, **not a native Finder dialog**. It browses the computer running the local service—not a different computer merely viewing the webpage. Start the service on the Mac connected to your photos. Hidden dot-directories are omitted; inaccessible locations show an error/retry. Cancel before confirmation does not register a root; once registration is submitted, wait for it to finish.
 
-The first version uses a path field, **not a native macOS folder chooser**. It browses directories on demand, not a recursive background watcher. Newly added files appear after rescan; thumbnail preparation happens lazily. A file does not need a permanent imported original copy to become editable.
+**Advanced path** retains manual absolute-path registration for locations outside the offered places, for example `/Users/yourname/Pictures/Outing` or `/Volumes/PhotoSSD/Outing`. `~` shortcuts and remote URLs are not accepted.
+
+## Add multiple photos together
+
+- Click a photo for an exclusive selection; Ctrl/Cmd-click toggles it. Shift-click selects a range within the current page. Space toggles a focused photo; Shift with arrows/Home/End extends a page range. **Select page** and **Clear selection** provide pointer alternatives.
+- Selections can span pages within the same directory. Changing root or subdirectory clears selection; changing page resets the range anchor. Directory entries are never added recursively. An operation is limited to **200 photographs**.
+- Choose **Add selected**. The service prepares selected photos sequentially and adds linked records to **Catalog**. Progress shows the current filename and completed/failed/skipped counts. Browsing alone does not add records.
+- **Cancel adding** stops after the current photo finishes; already completed additions remain. It does not promise to interrupt native decoding or roll back added photos.
+- On completion, **Develop added photos** explicitly opens the successful set: one active editing canvas, with the added set in the filmstrip and previous/next navigation. A failed save blocks activation rather than discarding existing edits. Batch completion itself never changes the active photo. Addition details hide after successful activation to preserve photo space; **Addition results** reopens them, and **Hide addition details** does not cancel work or remove records.
+- Partial failures name the failed files and retain successful additions. Choosing **Develop added photos** then uses only the disclosed successful set. A new addition does not reset existing edits or create another copy of an already indexed linked photo.
+
+Double-click or **Open in Develop** remains available for a single selected photo. Batch progress is browser-session state: completed records persist, but an unfinished queue is not resumed after a reload. A currently running server preparation may still finish.
+
+**Rescan folder** refreshes the directory. Registered roots and edits survive service restarts; folder/page navigation is remembered in the browser. Registering parent and child directories separately creates distinct logical roots; there is no content-wide duplicate-photo reconciliation.
+
+## Faster browsing previews
+
+An unindexed RAW uses bounded embedded-JPEG discovery rather than native thumbnail extraction, a full RAW decode or Develop preparation. Source reads, JPEG bytes, dimensions and parsing work are bounded before pixel decoding. RAW source orientation uses only bounded TIFF IFD0 entries; bitmap-only and unsupported JPEG preview formats fail closed with a placeholder. JPEG/PNG/TIFF/WebP metadata and pixel decoding run in a disposable Node/WASM process, never through Pillow in the service’s browsing path. These small browsing previews may differ in crop/color from the editable image and do not establish full-resolution quality. The UI labels them **Browsing preview · source checked when added/opened**.
+
+If no embedded preview is available or the source cannot be read, a placeholder explains that adding the photo can generate its Develop preview. There is no silent full-RAW decode fallback for every visible thumbnail. Indexed photos keep the existing saved-edit thumbnail path, including source/generation validation.
+
+The decoder has a **256 MiB WASM linear-memory maximum**, separately bounded input/IPC buffers, V8 heap flags, CPU limits and a 15-second wall deadline. These are not a total-RSS ceiling or an OS filesystem/network sandbox. Node 22 and `npm --prefix frontend ci` are runtime prerequisites; missing dependencies fail closed. See [worker contract](PREVIEW-WORKER-CONTRACT.md) and [implementation/third-party notices](../frontend/preview-worker/README.md).
+
+Quick previews have an independent two-worker limit and a **session-only cache capped at 256 entries and 64 MiB**. Restart loses unindexed browsing previews; registered folders, directory manifests and indexed edits/previews persist. Source fingerprints and no-follow revalidation remain enabled on cold and warm preview reads.
+
+The earlier in-process prototype’s **0.168 s cold / 0.065 s warm** measurements do not describe the isolated decoder now used here. The original full-preparation baseline was **3.953 s cold / 0.097 s warm** for three copies of the supplied Canon CR2. The final isolated-path measurement is **0.964 s cold / 0.065 s warm**, including fresh child/engine startup. Cold launched three children; warm launched none. Each phase performed six source hashes, zero native RAW opens/unpacks/preparations, and created zero Catalog records. Three cached JPEGs occupied 37,284 bytes. This run overlapped backend verification on the same host; OS caches were not flushed. These are not browser-paint, external-drive or target-Mac benchmarks. Reproduce with:
+
+```sh
+.venv/bin/python backend/benchmarks/folder_previews.py
+```
 
 ## Offline and changed files
 
-If a drive/folder is unavailable, a retained directory listing and prepared thumbnails can still be displayed as cached derivatives. These are not proof that the source is currently available. Fresh opening, preview generation, full-resolution detail, export and stacking require the registered source and valid identity. Reconnect the unchanged source at its original path and rescan to recover. A different mount path requires a new registration; automatic drive relocation is not implemented.
+Unavailable folders can show retained listings and previously validated cached previews with an offline/cached disclosure. This does not prove that the original is currently available. Unindexed offline previews are available only while their browsing-cache session survives. Fresh Develop, detail, export and stacking require the registered source and valid identity.
 
-A changed file is not silently accepted with old edits. Processing reports a recoverable conflict and preserves old edit metadata. If replacement was intentional, remove its cached catalog entry, then reopen it to create a fresh unedited entry. **Removing cached edits is irreversible**; preserve wanted settings/backups first. Rescan does not silently reset or reinterpret edits.
+Reconnect an unchanged source at its original path and rescan. A different mount path requires registration again; automatic drive relocation is not implemented. An indexed file changed on disk is rejected rather than silently applying old edits to different pixels. If replacement was intentional, remove its cached Catalog entry and reopen/add it. **Removing cached edits is irreversible**; preserve wanted settings first.
 
-For linked images, **Delete selected** opens **Remove linked photograph?**. **Remove cached edits** deletes only this app's derived caches and edit metadata, never the disk photograph or containing folder. Existing uploaded photos keep their original “delete local copy” behavior. Removing an indexed entry does not hide the physical file from folder browsing; it can be indexed again. Forget/remove-root and automatic file relocation are not included yet.
+For linked images, **Delete selected → Remove linked photograph? → Remove cached edits** removes only app caches and edit metadata, never the disk photograph or containing folder. The physical file remains visible in folder browsing. Uploaded copies retain the existing delete-local-copy behavior. Root removal and recursive watching are not included.
 
-## Safety and limits
+## Safety, bounds and verification
 
-- Explicit registration is required before relative-path access. Existing loopback/Host/Origin restrictions remain; do not expose this unauthenticated local service publicly.
-- Relative paths cannot escape roots. Symlink components and special files are rejected; unsupported image formats are omitted. Native filenames outside the strict UTF-8/path contract are skipped with an omission count, not allowed to break the entire listing.
-- Source readers use held read-only descriptors, with content fingerprint checks around processing. Native readers need offset-zero handling on descriptor-backed paths. Path substitution cannot redirect a held reader; another process can still write to the same inode, so checks detect ordinary changes rather than promise globally atomic filesystem snapshots.
-- Roots are capped at128. Each directory scan examines at most5,000 directory entries **before filtering**; a truncation notice means the listing is partial. The UI shows48 entries per page. The latest128 directory manifests are cached. Unsupported files can consume the scan budget.
-- Source size and decode pixel limits remain64MiB and50 million pixels. Native preparation is coordinated with existing heavy processing; retry when busy. Processing uses one server process/worker.
-- Only metadata and derived caches are stored. Total indexed preview storage still grows with browsed photos; this is not a fixed-size disk cache or archival catalog. Keep originals backed up independently.
-
-## Verification boundary
-
-Automated tests exercise temporary internal-folder and disconnected-drive simulations, nested directories, page/request bounds, traversal/symlink protections, read-only originals, source replacement, publication races, edits/export/detail and existing stack workers. The supplied Canon CR2 is exercised as a linked original. Real browser geometry checks ensure thumbnail cards fit inside their scroller and pagination does not overlap them.
-
-Linux temporary-folder tests do not prove physical removable-drive behavior or macOS permission prompts. A dedicated macOS CI smoke job exercises native descriptor access and folder/RAW tests; its actual result is reported on the PR. Finder permissions, removable-volume remount/rename behavior on the user's Mac, Safari and large-library performance still need target-device validation. See [contract](FOLDERS-CONTRACT.md) and [verification](VERIFICATION.md).
+- The chooser lists only directories within trusted server-known places. It does not register or read image contents until the explicit confirmation/opening boundary. Registered roots authorize image access; loopback/Host/Origin restrictions remain required. Do not expose this unauthenticated local service publicly.
+- Relative paths cannot escape roots; symlink components and special files are rejected. Unrepresentable native filenames are omitted with a count. Source readers hold read-only descriptors, hash content before/after use and rewalk the pathname before publication. These detect ordinary changes, not globally atomic filesystem snapshots against simultaneous external writes.
+- At most 128 registered roots, 5,000 examined directory entries per scan, 48 displayed entries per page, and 128 retained folder manifests. Unsupported files consume the scan budget. Source limits remain 64 MiB and 50 million pixels; native Develop preparation still has its own time/memory cost. Use one server worker.
+- Only the disposable quick-preview cache has the fixed bound above. Indexed Develop previews and edit storage grow with explicitly added photos; this is not an archival catalog. Keep independent original backups.
+- Automated tests cover real temporary-directory navigation without pasted paths, selection, addition/cancel/partial errors, source preservation, no implicit indexing, cache/registration races, and the supplied Canon CR2. macOS CI covers native descriptor, chooser and preview tests. Exact results are recorded in the PR and [verification history](VERIFICATION.md).
+- Physical drive behavior, Finder/macOS permissions, Safari and target-Mac performance still need device testing. See the [workflow contract](FOLDER-WORKFLOW-CONTRACT.md) and [original source-safety contract](FOLDERS-CONTRACT.md).

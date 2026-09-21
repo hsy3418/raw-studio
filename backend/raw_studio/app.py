@@ -15,9 +15,11 @@ from fastapi import FastAPI, HTTPException, Query, Request, Response, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, StreamingResponse
 
+from .browsing_previews import BrowsingPreviewCache
 from .detail import DetailNoStoreMiddleware, detail_payload, effective_adjustments
 from .exposure import capture_metadata
 from .focus_jobs import FocusJobs
+from .folder_browser import BrowserEntries, BrowserPath, FolderNavigator, trusted_places
 from .folders import FolderPath, FolderRegistry
 from .hdr_jobs import HDRJobs
 from .imaging import decode, downsample, export_image, preview_payload
@@ -32,6 +34,7 @@ from .models import (
     WhiteBalanceRequest,
 )
 from .noise_jobs import NoiseJobs
+from .preview_process import cancellation_scope
 from .security import LocalOnlyMiddleware
 from .source_cache import SourceCache
 from .sources import relative_parts, source_context
@@ -46,7 +49,7 @@ RAW_EXTENSIONS = {".cr2", ".dng", ".nef", ".arw", ".raf", ".rw2", ".orf", ".pef"
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff"}
 
 
-def create_app(data_dir=None):
+def create_app(data_dir=None, *, places_factory=trusted_places):
     app = FastAPI(title="RAW Studio", version="0.1.0")
     app.add_middleware(LocalOnlyMiddleware)
     # Outermost user middleware: security rejections are no-store too.
@@ -90,6 +93,21 @@ def create_app(data_dir=None):
 
     folders = FolderRegistry(storage)
     folders.recover(HEAVY_LOCK)
+    navigator = FolderNavigator(folders, places_factory)
+
+    @app.get("/api/folder-browser/places")
+    def folder_places():
+        return {"places": navigator.places()}
+
+    @app.post("/api/folder-browser/entries")
+    async def browser_entries(request: BrowserEntries):
+        return await anyio.to_thread.run_sync(
+            navigator.entries, request, limiter=metadata_limiter)
+
+    @app.post("/api/folder-browser/register", status_code=201)
+    async def browser_register(request: BrowserPath):
+        return await anyio.to_thread.run_sync(
+            navigator.register, request, limiter=metadata_limiter)
 
     @app.get('/api/folders')
     def list_folders():
@@ -106,21 +124,32 @@ def create_app(data_dir=None):
             folders.entries, folder_id, directory, offset, limit, limiter=metadata_limiter)
 
     folder_limiter = anyio.CapacityLimiter(1)
+    browsing_limiter = anyio.CapacityLimiter(2)
+    browsing_cache = BrowsingPreviewCache(storage)
+    app.state.browsing_cache = browsing_cache
+
+    def prepare_folder_image(folder_id, path):
+        browsing_cache.discard(folder_id, path)
+        record = folders.prepare(folder_id, path, HEAVY_LOCK)
+        browsing_cache.discard(folder_id, path)
+        return record
 
     @app.post('/api/folders/{folder_id}/open')
     async def open_folder_image(folder_id: UUID, request: FolderPath):
         return await anyio.to_thread.run_sync(
-            folders.prepare, folder_id, request.path, HEAVY_LOCK, limiter=folder_limiter)
+            prepare_folder_image, folder_id, request.path, limiter=folder_limiter)
 
     def validated_thumbnail(folder):
         record = load_record(folder)
         linked = record.get('source', {}).get('kind') == 'linked'
+        entered = False
         try:
             with source_context(folder, record):
+                entered = True
                 content = get_thumbnail(folder)
             return content, 'online' if linked else None
         except HTTPException as exc:
-            if not linked or exc.status_code != 409 or (
+            if entered or not linked or exc.status_code != 409 or (
                 exc.detail != 'Folder disconnected or unavailable'
             ):
                 raise
@@ -132,16 +161,40 @@ def create_app(data_dir=None):
         relative_parts(path)
         folders.get(folder_id)
         folder = storage / folders.image_id(folder_id, path)
-        if not (folder / 'metadata.json').exists():
-            folders.prepare(folder_id, path, HEAVY_LOCK)
-        return validated_thumbnail(folder)
+        if (folder / 'metadata.json').exists():
+            return (*validated_thumbnail(folder), 'saved-edits')
+        # No publication stripe here: prepare holds those through full RAW work.
+        # Explicit open invalidates in-flight browsing tokens; recheck the atomic
+        # metadata publication so a concurrently indexed record wins this route.
+        try:
+            content = browsing_cache.get(folder_id, path)
+        except HTTPException as exc:
+            # A cold isolated preview can outlive an explicit Add. Only the
+            # invalidated-generation signal may select the newly published,
+            # independently source-validated saved derivative; never hide a
+            # decoder/source failure or revive the discarded browsing entry.
+            if (exc.status_code == 503
+                    and exc.detail == 'Preview generation changed; retry shortly'
+                    and (folder / 'metadata.json').exists()):
+                return (*validated_thumbnail(folder), 'saved-edits')
+            raise
+        if (folder / 'metadata.json').exists():
+            browsing_cache.discard(folder_id, path)
+            return (*validated_thumbnail(folder), 'saved-edits')
+        return (*content, 'browsing-preview')
 
     @app.get('/api/folders/{folder_id}/thumbnail')
     async def folder_thumbnail(folder_id: UUID, path: str):
-        content, status = await anyio.to_thread.run_sync(
-            prepare_folder_thumbnail, folder_id, path, limiter=folder_limiter)
+        with cancellation_scope():
+            # Retain the async worker slot until its source scope/child cleanup
+            # completes, even if raw Task.cancel() interrupts the HTTP caller.
+            work = asyncio.create_task(anyio.to_thread.run_sync(
+                prepare_folder_thumbnail, folder_id, path, limiter=browsing_limiter))
+            work.add_done_callback(lambda done: None if done.cancelled() else done.exception())
+            content, status, kind = await asyncio.shield(work)
         return Response(content, media_type='image/jpeg',
-                        headers={'Cache-Control': 'no-store', 'X-Source-Status': status})
+                        headers={'Cache-Control': 'no-store', 'X-Source-Status': status,
+                                 'X-Thumbnail-Kind': kind})
 
     @app.post("/api/images", status_code=201)
     def import_image(file: UploadFile):
@@ -219,6 +272,7 @@ def create_app(data_dir=None):
         headers = {
             "Cache-Control": "private, no-cache, must-revalidate",
             "ETag": etag,
+            "X-Thumbnail-Kind": "saved-edits",
             "Cross-Origin-Resource-Policy": "same-origin",
             "X-Content-Type-Options": "nosniff",
         }
