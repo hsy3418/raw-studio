@@ -56,7 +56,32 @@ def test_old_thumbnail_cannot_publish_after_same_id_delete_reindex(tmp_path, mon
     assert fresh.status_code == 200, fresh.text
     assert fresh.content != old_pixels[0], "Old generation poisoned the replacement cache"
     assert new["source"]["generation"] != old["source"]["generation"]
-    assert fresh.content == render(storage / new["id"], new)
+    # ICC profile creation timestamps can differ across render calls. Force
+    # that boundary deterministically rather than relying on wall-clock timing.
+    from io import BytesIO
+
+    import numpy as np
+    from PIL import Image, ImageCms
+
+    profile_bytes = ImageCms.ImageCmsProfile.tobytes
+
+    def different_profile_timestamp(profile):
+        content = bytearray(profile_bytes(profile))
+        content[24:26] = (2000).to_bytes(2, "big")
+        return bytes(content)
+
+    monkeypatch.setattr(ImageCms.ImageCmsProfile, "tobytes", different_profile_timestamp)
+    expected = render(storage / new["id"], new)
+    assert fresh.content != expected, "Fixture must exercise different ICC timestamps"
+    with Image.open(BytesIO(fresh.content)) as actual_image, \
+            Image.open(BytesIO(expected)) as expected_image, \
+            Image.open(BytesIO(old_pixels[0])) as old_image:
+        np.testing.assert_array_equal(np.asarray(actual_image), np.asarray(expected_image))
+        assert not np.array_equal(np.asarray(actual_image), np.asarray(old_image))
+        actual_icc = actual_image.info["icc_profile"]
+        expected_icc = expected_image.info["icc_profile"]
+        # Preserve exact profile assertions except the declared creation date.
+        assert actual_icc[:24] + actual_icc[36:] == expected_icc[:24] + expected_icc[36:]
 
 
 @pytest.mark.parametrize("consumer", ["metadata", "lens", "wb", "decode"])
