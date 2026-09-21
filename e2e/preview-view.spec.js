@@ -54,11 +54,21 @@ test('zoom is bounded, pan cannot lose the photo, and switching images resets fi
 test('laptop preview uses the workspace and supports zoom, pan, and fit', async ({ page, request }, testInfo) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1440, height: 800 });
+  // Force pagination independently of retained test storage: photo area must
+  // remain usable with a multi-page outing, not only a nearly empty catalog.
+  const seeded = [];
+  try {
+  const baseline = await (await request.get('/api/images')).json();
+  const tiny = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8z8DAwMDAxMDAwMDAAAANHQEDasKb6QAAAABJRU5ErkJggg==', 'base64');
+  for (let i = baseline.length; i < 24; i++) {
+    const response = await request.post('/api/images', { multipart: { file: { name: `preview-budget-${Date.now()}-${i}.png`, mimeType: 'image/png', buffer: tiny } } });
+    expect(response.status()).toBe(201); seeded.push((await response.json()).id);
+  }
   await page.goto('/');
   const imported = page.waitForResponse(r => r.url().endsWith('/api/images') && r.request().method() === 'POST');
   await page.locator('input[type=file]').setInputFiles(fileURLToPath(new URL('../test-data/cr2/single/1P5A4470.CR2', import.meta.url)));
   const record = await (await imported).json();
-  try {
+  seeded.push(record.id);
     const image = page.getByTestId('photo-preview');
     await expect(image).toBeVisible();
     await expect.poll(() => image.evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
@@ -71,6 +81,7 @@ test('laptop preview uses the workspace and supports zoom, pan, and fit', async 
     // Default-open library trades one bounded row for discoverable imports.
     await expect(page.getByTestId('image-list')).toBeVisible();
     expect((await page.getByTestId('image-list').boundingBox()).height).toBeLessThanOrEqual(120);
+    await expect(page.getByRole('button', { name: 'Next photos', exact: true })).toBeVisible();
     expect(fittedHeight).toBeGreaterThan(400);
     await page.screenshot({ path: testInfo.outputPath('laptop-preview.png') });
     const oldSource = await image.getAttribute('src');
@@ -107,6 +118,7 @@ test('laptop preview uses the workspace and supports zoom, pan, and fit', async 
     await expect(viewLabel).toBeVisible();
     expect((await viewLabel.boundingBox()).height).toBeLessThan(50);
   } finally {
-    await request.delete(`/api/images/${record.id}`);
+    await page.goto('about:blank');
+    for (const id of seeded) expect((await request.delete(`/api/images/${id}`, { timeout: 120000 })).status()).toBe(204);
   }
 });
