@@ -99,7 +99,9 @@ def test_worker_errors_use_static_messages(code, status):
 
 
 @pytest.mark.parametrize("behavior", ["hang", "closed-pipes-hang", "stdout", "stderr", "crash"])
-def test_deadline_and_floods_kill_and_reap_child(tmp_path, monkeypatch, fake_node, behavior):
+def test_deadline_and_floods_kill_and_reap_child(
+    tmp_path, monkeypatch, fake_node, behavior, observer_backend,
+):
     import time
 
     from raw_studio import preview_process
@@ -240,7 +242,9 @@ def test_bad_protocol_is_killed_without_waiting_for_deadline(tmp_path, fake_node
     assert time.monotonic() - started < 1
 
 
-def test_cancelled_worker_thread_reaps_process_before_return(tmp_path, monkeypatch, fake_node):
+def test_cancelled_worker_thread_reaps_process_before_return(
+    tmp_path, monkeypatch, fake_node, observer_backend,
+):
     import threading
 
     import anyio
@@ -309,7 +313,9 @@ def test_parent_pipe_io_error_is_controlled_and_reaps(tmp_path, monkeypatch, fak
 
 
 @pytest.mark.parametrize("exitcode", [0, 1, -9])
-def test_complete_fragmented_frame_still_requires_clean_exit(tmp_path, fake_node, exitcode):
+def test_complete_fragmented_frame_still_requires_clean_exit(
+    tmp_path, fake_node, exitcode, observer_backend,
+):
     from raw_studio import preview_process
 
     source = tmp_path / "source"
@@ -340,7 +346,9 @@ def test_success_at_maximum_output_and_stderr_limits(tmp_path, fake_node):
         assert preview_process.run_preview(held.fileno(), "PNG") == body
 
 
-def test_owned_process_group_is_killed_when_descendant_holds_pipe(tmp_path, monkeypatch, fake_node):
+def test_owned_process_group_is_killed_when_descendant_holds_pipe(
+    tmp_path, monkeypatch, fake_node, observer_backend,
+):
     import signal
 
     from raw_studio import preview_process
@@ -363,22 +371,35 @@ def test_owned_process_group_is_killed_when_descendant_holds_pipe(tmp_path, monk
         os.waitpid(killed[0][0], os.WNOHANG)
 
 
-def test_group_leader_is_not_reaped_until_after_group_kill(tmp_path, monkeypatch, fake_node):
+def test_group_leader_is_not_reaped_until_after_group_kill(
+    tmp_path, monkeypatch, fake_node, observer_backend,
+):
     from raw_studio import preview_process
 
     source = tmp_path / "source"
     source.touch()
     fake_node("import os\nos.write(1, " + repr(frame()) + ")")
-    original = os.killpg
+    killpg, waitpid = os.killpg, os.waitpid
+    killed, reaped = [], []
+
     def checked_kill(pid, sig):
-        # Keep the zombie leader owned until killpg: its PID/PGID cannot be
-        # recycled into an unrelated process group between wait and cleanup.
-        result = os.waitid(os.P_PID, pid, os.WEXITED | os.WNOHANG | os.WNOWAIT)
-        assert result is not None and result.si_pid == pid
-        return original(pid, sig)
+        killed.append(pid)
+        return killpg(pid, sig)
+
+    def checked_wait(pid, options):
+        assert pid in killed, "leader reaped before killing its owned group"
+        result = waitpid(pid, options)
+        assert result[0] == pid
+        reaped.append(pid)
+        return result
+
     monkeypatch.setattr(preview_process.os, "killpg", checked_kill)
+    monkeypatch.setattr(preview_process.os, "waitpid", checked_wait)
     with source.open("rb") as held:
         assert preview_process.run_preview(held.fileno(), "PNG") == b"\xff\xd8\xff\xd9"
+    # A real waitpid AFTER killpg must still return the owned leader on Darwin
+    # too. Popen's cached returncode or ECHILD fallback cannot satisfy this.
+    assert len(killed) == 1 and reaped == killed
 
 
 def test_non_allowlisted_format_is_rejected_before_exec(tmp_path, monkeypatch, fake_node):
@@ -465,7 +486,9 @@ def test_post_worker_source_disconnection_keeps_source_error_semantics(tmp_path,
     assert len(calls) == 2
 
 
-def test_asyncio_request_cancellation_terminates_and_reaps_worker(tmp_path, monkeypatch, fake_node):
+def test_asyncio_request_cancellation_terminates_and_reaps_worker(
+    tmp_path, monkeypatch, fake_node, observer_backend,
+):
     import asyncio
     import threading
 
@@ -505,7 +528,9 @@ def test_asyncio_request_cancellation_terminates_and_reaps_worker(tmp_path, monk
     anyio.run(scenario)
 
 
-def test_cancelled_requests_hold_process_slots_through_reaping(tmp_path, monkeypatch, fake_node):
+def test_cancelled_requests_hold_process_slots_through_reaping(
+    tmp_path, monkeypatch, fake_node, observer_backend,
+):
     import asyncio
     import threading
 
@@ -570,6 +595,284 @@ def test_cancelled_requests_hold_process_slots_through_reaping(tmp_path, monkeyp
             assert not thread_leaked, "cancellation must not abandon the bounded source-worker pool"
     anyio.run(scenario)
     assert len(children) == 3 and all(child.returncode is not None for child in children)
+
+
+@pytest.fixture
+def darwin_observer(monkeypatch):
+    """Use native kqueue on macOS; emulate only its syscall seam on Linux."""
+    import select
+    from types import SimpleNamespace
+
+    from raw_studio import preview_process
+
+    queues = []
+    if sys.platform != "darwin":
+        waitid = os.waitid
+
+        class Queue:
+            def __init__(self):
+                self.closed = False
+                self.pid = 0
+                queues.append(self)
+
+            def control(self, changes, count, timeout=0):
+                assert timeout == 0
+                if changes:
+                    assert count == 0
+                    event, = changes
+                    assert event.filter == -5 and event.fflags == 0x80000000
+                    self.pid = event.ident
+                    status = waitid(os.P_PID, self.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT)
+                    if status is not None:
+                        import errno
+                        raise ProcessLookupError(errno.ESRCH, "already exited")
+                    return []
+                assert count == 1
+                status = waitid(os.P_PID, self.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT)
+                return ([SimpleNamespace(ident=self.pid, filter=-5, flags=0,
+                                         fflags=0x80000000, data=0)] if status else [])
+
+            def close(self):
+                self.closed = True
+
+        select = SimpleNamespace(kqueue=Queue, kevent=lambda ident, **kw: SimpleNamespace(
+            ident=ident, **kw), KQ_FILTER_PROC=-5, KQ_NOTE_EXIT=0x80000000,
+            KQ_EV_ADD=1, KQ_EV_ONESHOT=16, KQ_EV_ERROR=0x4000)
+    if sys.platform == "darwin":
+        native_queue = select.kqueue
+        def tracked_queue():
+            queue = native_queue()
+            queues.append(queue)
+            return queue
+        select = SimpleNamespace(**{name: getattr(select, name) for name in (
+            "kevent", "KQ_FILTER_PROC", "KQ_NOTE_EXIT", "KQ_EV_ADD", "KQ_EV_ONESHOT",
+            "KQ_EV_ERROR")}, kqueue=tracked_queue)
+    monkeypatch.setattr(preview_process, "select", select, raising=False)
+    monkeypatch.setattr(preview_process, "sys", SimpleNamespace(
+        platform="darwin", executable=sys.executable))
+    monkeypatch.delattr(os, "waitid", raising=False)
+    yield queues
+    assert all(queue.closed for queue in queues)
+
+
+@pytest.fixture(params=["native", "darwin"])
+def observer_backend(request):
+    if request.param == "darwin":
+        request.getfixturevalue("darwin_observer")
+
+
+def test_missing_waitid_uses_non_reaping_darwin_observer(tmp_path, fake_node, darwin_observer):
+    from raw_studio import preview_process
+
+    source = tmp_path / "source"
+    source.touch()
+    fake_node("import os\nos.write(1, " + repr(frame()) + ")")
+    with source.open("rb") as held:
+        assert preview_process.run_preview(held.fileno(), "PNG") == b"\xff\xd8\xff\xd9"
+    assert all(queue.closed for queue in darwin_observer)
+
+
+@pytest.mark.parametrize("stage", ["create", "register", "poll", "poll-esrch", "close"])
+def test_darwin_observer_io_errors_kill_reap_close_and_release_slot(
+    tmp_path, monkeypatch, fake_node, darwin_observer, stage,
+):
+    import errno
+    import threading
+
+    from raw_studio import preview_process
+
+    queue_factory = preview_process.select.kqueue
+    popen, killpg = preview_process.subprocess.Popen, os.killpg
+    children, killed = [], []
+    slots = threading.BoundedSemaphore(1)
+    monkeypatch.setattr(preview_process, "_PROCESS_SLOTS", slots)
+
+    class FailingQueue:
+        def __init__(self):
+            if stage == "create":
+                raise OSError(errno.EMFILE, "private diagnostics")
+            self.queue = queue_factory()
+
+        def control(self, changes, count, timeout):
+            if stage == ("register" if changes else "poll"):
+                raise OSError(errno.EIO, "private diagnostics")
+            if not changes and stage == "poll-esrch":
+                raise ProcessLookupError(errno.ESRCH, "private diagnostics")
+            return self.queue.control(changes, count, timeout)
+
+        def close(self):
+            self.queue.close()
+            if stage == "close":
+                raise OSError(errno.EIO, "private diagnostics")
+
+    def observed(*args, **kwargs):
+        child = popen(*args, **kwargs)
+        children.append(child)
+        wait = child.wait
+        def checked_wait(*args, **kwargs):
+            assert child.pid in killed
+            assert not slots.acquire(blocking=False), "slot released before reap"
+            return wait(*args, **kwargs)
+        child.wait = checked_wait
+        return child
+
+    def checked_kill(pid, sig):
+        assert children[0].returncode is None
+        killed.append(pid)
+        return killpg(pid, sig)
+
+    monkeypatch.setattr(preview_process.select, "kqueue", FailingQueue)
+    monkeypatch.setattr(preview_process.subprocess, "Popen", observed)
+    monkeypatch.setattr(preview_process.os, "killpg", checked_kill)
+    code = "import os\nos.write(1, " + repr(frame()) + ")"
+    if stage != "close":
+        code += "\nimport time\nos.close(1); os.close(2); time.sleep(2)"
+    fake_node(code)
+    source = tmp_path / "source"
+    source.touch()
+    with source.open("rb") as held, pytest.raises(HTTPException) as error:
+        preview_process.run_preview(held.fileno(), "PNG")
+    assert error.value.status_code == 503
+    assert "private" not in error.value.detail
+    assert killed == [children[0].pid]
+    assert children[0].returncode is not None
+    assert children[0].stdout.closed and children[0].stderr.closed
+    with pytest.raises(ChildProcessError):
+        os.waitpid(children[0].pid, os.WNOHANG)
+    assert slots.acquire(blocking=False)
+    slots.release()
+
+
+def test_cancellation_while_observing_closed_pipes_reaps_promptly(
+    tmp_path, monkeypatch, fake_node, observer_backend,
+):
+    import asyncio
+    import time
+    from contextlib import contextmanager
+
+    from raw_studio import preview_process
+
+    original_observer = preview_process._exit_observer
+    popen = preview_process.subprocess.Popen
+    children = []
+
+    @contextmanager
+    def cancel_during_observation(pid):
+        with original_observer(pid) as original_exited:
+            def exited():
+                cancellation = preview_process._CANCELLATION.get()
+                assert cancellation is not None
+                cancellation.set()
+                return original_exited()
+            yield exited
+
+    def observed(*args, **kwargs):
+        child = popen(*args, **kwargs)
+        children.append(child)
+        return child
+
+    monkeypatch.setattr(preview_process, "_exit_observer", cancel_during_observation)
+    monkeypatch.setattr(preview_process.subprocess, "Popen", observed)
+    fake_node("import os, time\nos.close(1); os.close(2); time.sleep(2)")
+    source = tmp_path / "source"
+    source.touch()
+    started = time.monotonic()
+    with (preview_process.cancellation_scope(), source.open("rb") as held,
+          pytest.raises(asyncio.CancelledError)):
+        preview_process.run_preview(held.fileno(), "PNG")
+    assert time.monotonic() - started < 1
+    assert children[0].returncode is not None
+    assert children[0].stdout.closed and children[0].stderr.closed
+    with pytest.raises(ChildProcessError):
+        os.waitpid(children[0].pid, os.WNOHANG)
+
+
+def test_missing_non_reaping_observer_fails_before_spawn(tmp_path, monkeypatch, fake_node):
+    from types import SimpleNamespace
+
+    from raw_studio import preview_process
+
+    monkeypatch.delattr(os, "waitid", raising=False)
+    monkeypatch.setattr(preview_process, "sys", SimpleNamespace(platform="unsupported-posix"))
+    monkeypatch.setattr(preview_process.subprocess, "Popen", lambda *a, **k: pytest.fail("spawn"))
+    source = tmp_path / "source"
+    source.touch()
+    with source.open("rb") as held, pytest.raises(HTTPException) as error:
+        preview_process.run_preview(held.fileno(), "PNG")
+    assert error.value.status_code == 503
+
+
+@pytest.mark.parametrize("kind", ["error", "wrong-pid", "wrong-filter", "not-exit"])
+def test_darwin_observer_rejects_unexpected_events(monkeypatch, darwin_observer, kind):
+    import errno
+    from types import SimpleNamespace
+
+    from raw_studio import preview_process
+
+    event = SimpleNamespace(ident=123, filter=preview_process.select.KQ_FILTER_PROC,
+                            flags=0, fflags=preview_process.select.KQ_NOTE_EXIT, data=0)
+    if kind == "error":
+        event.flags = preview_process.select.KQ_EV_ERROR
+        event.data = errno.EIO
+    elif kind == "wrong-pid":
+        event.ident = 456
+    elif kind == "wrong-filter":
+        event.filter = 999
+    else:
+        event.fflags = 0
+    closed = []
+    queue = SimpleNamespace(control=lambda changes, count, timeout: [] if changes else [event],
+                            close=lambda: closed.append(True))
+    monkeypatch.setattr(preview_process.select, "kqueue", lambda: queue)
+    with pytest.raises(OSError), preview_process._exit_observer(123) as exited:
+        exited()
+    assert closed == [True]
+
+
+@pytest.mark.parametrize("exitcode", [0, 7, -9])
+def test_darwin_child_exits_before_observer_registration(
+    tmp_path, monkeypatch, fake_node, darwin_observer, exitcode,
+):
+    import posix
+    import select
+
+    from raw_studio import preview_process
+
+    popen = preview_process.subprocess.Popen
+    children = []
+
+    def already_exited(*args, **kwargs):
+        child = popen(*args, **kwargs)
+        children.append(child)
+        if hasattr(posix, "waitid"):
+            posix.waitid(posix.P_PID, child.pid, posix.WEXITED | posix.WNOWAIT)
+        else:
+            # Native Darwin integration: await NOTE_EXIT without consuming wait status.
+            with select.kqueue() as queue:
+                event = select.kevent(child.pid, filter=select.KQ_FILTER_PROC,
+                                      flags=select.KQ_EV_ADD, fflags=select.KQ_NOTE_EXIT)
+                try:
+                    queue.control([event], 0, 0)
+                except ProcessLookupError:
+                    pass
+                else:
+                    assert queue.control(None, 1, 2), "test child did not exit"
+        return child
+
+    monkeypatch.setattr(preview_process.subprocess, "Popen", already_exited)
+    source = tmp_path / "source"
+    source.touch()
+    end = "os.kill(os.getpid(), 9)" if exitcode < 0 else f"os._exit({exitcode})"
+    fake_node("import os\nos.write(1, " + repr(frame()) + ")\n" + end)
+    with source.open("rb") as held:
+        if exitcode:
+            with pytest.raises(HTTPException) as error:
+                preview_process.run_preview(held.fileno(), "PNG")
+            assert error.value.status_code == 422
+        else:
+            assert preview_process.run_preview(held.fileno(), "PNG") == b"\xff\xd8\xff\xd9"
+    assert children[0].returncode == exitcode
+    assert all(queue.closed for queue in darwin_observer)
 
 
 def frame(header=None, body=b"\xff\xd8\xff\xd9"):

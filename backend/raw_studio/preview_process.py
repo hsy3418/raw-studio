@@ -3,6 +3,7 @@
 import asyncio
 import json
 import os
+import select
 import selectors
 import shutil
 import signal
@@ -82,7 +83,7 @@ def run_preview(fd, format_name):
 def _run_preview(fd, format_name, deadline):
     if format_name not in {"JPEG", "PNG", "TIFF", "WEBP", "RAW"}:
         raise HTTPException(415, "Unsupported preview format")
-    if (os.name != "posix" or not hasattr(os, "waitid") or not hasattr(os, "WNOWAIT")
+    if (os.name != "posix" or not _has_exit_observer()
             or not LAUNCHER_PATH.is_file() or not WORKER_PATH.is_file()):
         raise unavailable_worker()
     try:
@@ -105,16 +106,8 @@ def _run_preview(fd, format_name, deadline):
     except (OSError, ValueError) as exc:
         raise unavailable_worker() from exc
     try:
-        output, returncode = _collect(child, deadline)
-        try:
-            after = os.fstat(fd)
-        except OSError as exc:
-            raise filesystem_failure(exc) from exc
-        if after.st_size > MAX_SOURCE_BYTES:
-            raise HTTPException(413, "File exceeds the 64 MiB source limit")
-        if stat_identity(after) != stat_identity(info):
-            raise changed_source()
-        return parse_output(output, returncode)
+        with _exit_observer(child.pid) as exited:
+            output = _collect(child, deadline, exited)
     except OSError as exc:
         raise HTTPException(503, "Preview worker I/O failed; retry shortly") from exc
     finally:
@@ -125,9 +118,57 @@ def _run_preview(fd, format_name, deadline):
         except ProcessLookupError:
             pass
         finally:
-            child.wait()
+            returncode = child.wait()
             child.stdout.close()
             child.stderr.close()
+    try:
+        after = os.fstat(fd)
+    except OSError as exc:
+        raise filesystem_failure(exc) from exc
+    if after.st_size > MAX_SOURCE_BYTES:
+        raise HTTPException(413, "File exceeds the 64 MiB source limit")
+    if stat_identity(after) != stat_identity(info):
+        raise changed_source()
+    return parse_output(output, returncode)
+
+
+def _has_exit_observer():
+    return ((hasattr(os, "waitid") and hasattr(os, "WNOWAIT"))
+            or (sys.platform == "darwin" and hasattr(select, "kqueue")))
+
+
+@contextmanager
+def _exit_observer(pid):
+    """Observe only: the caller retains the leader until killpg, then wait()."""
+    if hasattr(os, "waitid") and hasattr(os, "WNOWAIT"):
+        def exited():
+            return os.waitid(os.P_PID, pid, os.WEXITED | os.WNOHANG | os.WNOWAIT) is not None
+        yield exited
+    else:
+        queue = select.kqueue()
+        try:
+            event = select.kevent(pid, filter=select.KQ_FILTER_PROC,
+                                 flags=select.KQ_EV_ADD | select.KQ_EV_ONESHOT,
+                                 fflags=select.KQ_NOTE_EXIT)
+            try:
+                queue.control([event], 0, 0)
+            except ProcessLookupError:
+                # Darwin's proc filter cannot attach to an already-exited
+                # child (ESRCH). We still own its unreaped PID/PGID. Do not
+                # infer success: only wait(), AFTER killpg, supplies status.
+                yield lambda: True
+            else:
+                def exited():
+                    events = queue.control(None, 1, 0)
+                    for event in events:
+                        if (event.flags & select.KQ_EV_ERROR or event.ident != pid
+                                or event.filter != select.KQ_FILTER_PROC
+                                or not event.fflags & select.KQ_NOTE_EXIT):
+                            raise OSError("Unexpected preview process event")
+                    return bool(events)
+                yield exited
+        finally:
+            queue.close()
 
 
 def _check_cancelled():
@@ -141,7 +182,7 @@ def _check_cancelled():
         pass
 
 
-def _collect(child, deadline):
+def _collect(child, deadline, exited):
     output = bytearray()
     stderr_bytes = 0
     expected = None
@@ -185,14 +226,12 @@ def _collect(child, deadline):
                 raise invalid_preview()
             # Observe without reaping: retaining the leader reserves its PID /
             # PGID until the finally block kills the owned group, then reaps it.
-            status = os.waitid(os.P_PID, child.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT)
-            if status is not None:
-                returncode = status.si_status if status.si_code == os.CLD_EXITED else -status.si_status
+            if exited():
                 break
             time.sleep(min(remaining, 0.01))
     if time.monotonic() > deadline:
         raise invalid_preview()
-    return output, returncode
+    return output
 
 
 def invalid_preview():
