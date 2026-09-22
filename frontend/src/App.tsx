@@ -1,8 +1,11 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { emptySelection, mergeEligibility, reconcileSelection, selectPhotograph, type LibrarySelection, type SelectionGesture } from './library-selection';
 import { queryCatalog } from './library-query';
-import { Editor } from './editor';
+import { Editor, type EditorState } from './editor';
 import { Library, PAGE_SIZE } from './Library';
+import { Comparison } from './Comparison';
+import { isComparisonEscape } from './comparison-keyboard';
+import type { ComparisonItem } from './comparison-types';
 import { FolderBrowser } from './FolderBrowser';
 import { readFolderView, saveFolderView } from './folder-state';
 import { readLibraryView, saveLibraryView, type LibraryView } from './library-state';
@@ -21,11 +24,26 @@ import { NoiseDialog } from './NoiseDialog';
 import { NoiseProvenance } from './NoiseProvenance';
 import { NumberInput } from './NumberInput';
 import { PhotoViewer } from './PhotoViewer';
-import { defaults, type ReviewPatch } from './types';
+import { defaults, type ImageRecord, type ReviewPatch } from './types';
 import { api } from './api';
 import { FrameDialog } from './FrameDialog';
 import { WhiteBalanceDialog } from './WhiteBalanceDialog';
 import { frameDimensions } from './frame';
+
+// Identity excludes saved adjustments/review: saving the same original is not replacement.
+function comparisonIdentity(image: ImageRecord) {
+  return JSON.stringify([image.id, image.source, image.kind, image.created_at, image.filename, image.width, image.height, image.is_raw, image.hdr, image.focus, image.noise]);
+}
+function comparisonInvalidReason(items: readonly ComparisonItem[], state: EditorState, activating: boolean) {
+  if (state.loading) return 'Comparison closed while the Catalog reloads. Select two photographs again to compare current sources.';
+  if (state.hdrBusy || state.focusBusy || state.noiseBusy || state.folderBatch?.status === 'running' || state.reviewBatch?.running
+    || state.importing || state.exporting || state.deleting || (state.switching && !activating)) return 'Comparison closed for the current operation. Return to Catalog when it finishes to compare again.';
+  if (items.some(item => {
+    const image = state.images.find(image => image.id === item.image.id);
+    return !image || comparisonIdentity(image) !== comparisonIdentity(item.image);
+  })) return 'Comparison closed because a photograph was removed or its source changed. Select two current photographs again.';
+  return null;
+}
 
 export default function App() {
   // User interactions invalidate pending auto-advance, including leaving and
@@ -33,7 +51,7 @@ export default function App() {
   const cullingEpoch = useRef(0);
   const [folderView, setFolderView] = useState(readFolderView);
   const folders = folderView.mode === 'folders';
-  const setFolders = (folders: boolean) => { cancelFolderOpen(); setFolderView(current => ({ ...current, mode: folders ? 'folders' : 'catalog' })); };
+  const setFolders = (folders: boolean) => { closeComparison(false); cancelFolderOpen(); setFolderView(current => ({ ...current, mode: folders ? 'folders' : 'catalog' })); };
   useEffect(() => { saveFolderView(folderView); }, [folderView]);
   const [view, setView] = useState(readLibraryView);
   const [editor] = useState(() => new Editor(view.developId));
@@ -44,7 +62,7 @@ export default function App() {
     if (Object.keys(patch).some(key => key !== 'scroll')) ++cullingEpoch.current;
     setView(current => ({ ...current, ...patch }));
   };
-  const setWorkspace = (workspace: LibraryView['workspace']) => { cancelFolderOpen(); updateView({ workspace }); };
+  const setWorkspace = (workspace: LibraryView['workspace']) => { closeComparison(workspace === 'library'); cancelFolderOpen(); updateView({ workspace }); };
   const [selection, setSelection] = useState<LibrarySelection>(() => ({ ids: browseId ? [browseId] : [], primaryId: browseId, anchorId: browseId }));
   function selectBrowse(id: string, gesture?: SelectionGesture) {
     setSelection(current => selectPhotograph(reconcileSelection(current, resultIds, queryChanged), resultIds, id, gesture));
@@ -71,6 +89,39 @@ export default function App() {
   const [filmstripOpen, setFilmstripOpen] = useState(true);
   const [folderBatchExpanded, setFolderBatchExpanded] = useState(true);
   const [outing, setOuting] = useState<string[] | 'catalog' | null>(null);
+  const [comparison, setComparison] = useState<readonly [ComparisonItem, ComparisonItem] | null>(null);
+  useLayoutEffect(() => {
+    if (!comparison) return;
+    const resume = editor.pausePreview();
+    // A closed comparison resumes Develop; unmounting the whole App must not.
+    return () => resume(comparisonActive.current === null);
+  }, [editor, comparison]);
+  const compareButton = useRef<HTMLButtonElement>(null);
+  const comparisonActive = useRef<typeof comparison>(null);
+  const comparisonEpoch = useRef(0);
+  const comparisonActivation = useRef(false);
+  const [comparisonEditing, setComparisonEditing] = useState(false);
+  const [comparisonError, setComparisonError] = useState<string | null>(null);
+  const comparisonReturn = useRef<{ primaryId: string | null; x: number; y: number } | null>(null);
+  const restoreComparisonFocus = useRef(false);
+  function closeComparison(restore = true) {
+    if (!comparisonActive.current) return;
+    comparisonActive.current = null;
+    ++comparisonEpoch.current;
+    comparisonActivation.current = false;
+    setComparisonEditing(false);
+    restoreComparisonFocus.current = restore;
+    setComparison(null);
+  }
+  useLayoutEffect(() => {
+    if (comparison || !restoreComparisonFocus.current) return;
+    restoreComparisonFocus.current = false;
+    const destination = comparisonReturn.current;
+    if (workspace !== 'library' || folders || !destination) return;
+    if (compareButton.current && !compareButton.current.disabled) compareButton.current.focus({ preventScroll: true });
+    else if (destination.primaryId) setCullingFocus(destination.primaryId);
+    if (window.scrollX !== destination.x || window.scrollY !== destination.y) window.scrollTo(destination.x, destination.y);
+  }, [comparison, workspace, folders]);
   const fileInput = useRef<HTMLInputElement>(null);
   const busy = state.folderBatch?.status === 'running' || state.noiseBusy || state.focusBusy || state.hdrBusy || state.switching || !!state.importing || state.deleting || state.exporting;
   const selected = state.images.find((image) => image.id === state.selectedId);
@@ -92,23 +143,75 @@ export default function App() {
   const queryChanged = selectionContext.queryKey !== queryKey;
   const safeSelection = reconcileSelection(selection, resultIds, queryChanged);
   const eligibility = mergeEligibility(safeSelection.ids, results);
+  const comparisonInvalid = comparison ? comparisonInvalidReason(comparison, state, comparisonActivation.current) : null;
+  useLayoutEffect(() => {
+    if (!comparisonInvalid) return;
+    setNotice(comparisonInvalid);
+    closeComparison();
+  }, [comparisonInvalid]);
+  const comparisonReason = busy || state.loading || modal || state.reviewBatch?.running
+    ? 'Wait for the current operation before comparing.'
+    : safeSelection.ids.length !== 2 ? 'Select exactly two photographs in the current Catalog results.' : null;
+  function compareSelected() {
+    if (comparison || workspace !== 'library' || folders || comparisonReason) return;
+    const order = queryCatalog(editor.getSnapshot().images, view).map(image => image.id);
+    const ids = order.filter(id => safeSelection.ids.includes(id));
+    if (ids.length !== 2 || ids.length !== safeSelection.ids.length) return;
+    const items = editor.comparisonSnapshot(ids);
+    if (!items || comparisonInvalidReason(items, editor.getSnapshot(), false)) return;
+    ++cullingEpoch.current;
+    comparisonReturn.current = { primaryId: safeSelection.primaryId, x: window.scrollX, y: window.scrollY };
+    comparisonActive.current = items;
+    ++comparisonEpoch.current;
+    setComparisonError(null);
+    setComparison(items);
+  }
+  async function editComparison(id: string): Promise<boolean> {
+    const pair = comparisonActive.current;
+    const live = editor.getSnapshot();
+    if (!pair || pair !== comparison || comparisonActivation.current || busy || comparisonInvalidReason(pair, live, false) || !pair.some(item => item.image.id === id)) return false;
+    const epoch = comparisonEpoch.current;
+    const current = () => comparisonActive.current === pair && epoch === comparisonEpoch.current
+      && !comparisonInvalidReason(pair, editor.getSnapshot(), true);
+    comparisonActivation.current = true;
+    setComparisonEditing(true);
+    setComparisonError(null);
+    try {
+      await editor.select(id, undefined, current);
+      if (!current()) return false;
+      if (editor.getSnapshot().selectedId !== id) {
+        setComparisonError(editor.getSnapshot().error ?? 'The photograph could not be opened. Save pending edits and try again.');
+        return false;
+      }
+      const sequence = queryCatalog(editor.getSnapshot().images, view).map(image => image.id);
+      setOuting(sequence.includes(id) ? sequence : [id]);
+      closeComparison(false);
+      setWorkspace('develop');
+      return true;
+    } catch (error) {
+      if (current()) setComparisonError(error instanceof Error ? error.message : 'The photograph could not be opened. Try again.');
+      return false;
+    } finally {
+      if (current()) { comparisonActivation.current = false; setComparisonEditing(false); }
+    }
+  }
   // Reconcile before committing children, not only in an effect after actions become reachable.
-  if (!state.loading && (queryChanged || selectionContext.results !== results)) {
+  if (!comparison && !state.loading && (queryChanged || selectionContext.results !== results)) {
     setSelectionContext({ queryKey, results });
     setSelection(safeSelection);
     const removed = selection.ids.length - safeSelection.ids.length;
     if (removed > 0) setNotice(`${removed} photographs removed from selection by the current results.`);
   }
-  useEffect(() => { saveLibraryView({ ...view, developId: state.selectedId ?? view.developId }); }, [view, state.selectedId]);
+  useEffect(() => { if (!comparison) saveLibraryView({ ...view, developId: state.selectedId ?? view.developId }); }, [view, state.selectedId, comparison]);
   useEffect(() => {
-    if (state.loading) return;
+    if (state.loading || comparison) return;
     setView(current => {
       const page = Math.min(current.page, Math.max(0, Math.ceil(results.length / PAGE_SIZE) - 1));
       const browseId = state.images.some(image => image.id === current.browseId) ? current.browseId : null;
       if (page === current.page && browseId === current.browseId) return current;
       return { ...current, page, browseId, scroll: page === current.page ? current.scroll : 0 };
     });
-  }, [state.loading, state.images, results.length]);
+  }, [state.loading, state.images, results.length, comparison]);
   useEffect(() => {
     void editor.load();
     const leaving = (event: BeforeUnloadEvent) => {
@@ -117,11 +220,17 @@ export default function App() {
     const visibility = () => { if (document.visibilityState === 'hidden') void editor.flush(); };
     window.addEventListener('beforeunload', leaving);
     document.addEventListener('visibilitychange', visibility);
-    return () => { window.removeEventListener('beforeunload', leaving); document.removeEventListener('visibilitychange', visibility); editor.dispose(); };
+    return () => { comparisonActive.current = null; ++comparisonEpoch.current; window.removeEventListener('beforeunload', leaving); document.removeEventListener('visibilitychange', visibility); editor.dispose(); };
   }, [editor]);
   useEffect(() => {
     const keyboard = (event: KeyboardEvent) => {
       const target = event.target;
+      if (comparison) {
+        if (!modal && !comparisonActivation.current && isComparisonEscape(event)) {
+          event.preventDefault(); closeComparison();
+        }
+        return;
+      }
       if (workspace !== 'develop' || modal || busy || (target instanceof HTMLElement && (target.matches('input, textarea, select') || target.isContentEditable))) return;
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z' && !state.before) {
         event.preventDefault(); if (event.shiftKey) editor.redo(); else editor.undo();
@@ -131,7 +240,7 @@ export default function App() {
     };
     document.addEventListener('keydown', keyboard);
     return () => document.removeEventListener('keydown', keyboard);
-  }, [editor, busy, modal, state.before, workspace]);
+  }, [editor, busy, modal, state.before, workspace, comparison]);
   useEffect(() => {
     for (const kind of ['hdr', 'focus', 'noise'] as const) {
       const job = state[`${kind}Job`];
@@ -149,13 +258,13 @@ export default function App() {
     if (workspace === 'library' && state.loading && (state.hdrBusy || state.focusBusy || state.noiseBusy)) void editor.loadLibraryForBrowsing();
   }, [editor, workspace, state.loading, state.hdrBusy, state.focusBusy, state.noiseBusy]);
   const importFiles = (files: FileList | null) => {
-    if (!files?.length || busy) return;
+    if (!files?.length || busy || comparison) return;
     setFilmstripOpen(true);
     setOuting('catalog');
     void editor.importFiles(Array.from(files));
   };
   async function openInDevelop(id: string) {
-    if (busy || state.loading) return;
+    if (busy || state.loading || comparison) return;
     const sequence = queryCatalog(editor.getSnapshot().images, view).map(image => image.id);
     if (folders || !sequence.includes(id)) return;
     await editor.select(id);
@@ -165,7 +274,7 @@ export default function App() {
     }
   }
   async function classify(patch: ReviewPatch) {
-    if (workspace !== 'library' || folders || modal || busy || state.loading) return;
+    if (comparison || workspace !== 'library' || folders || modal || busy || state.loading) return;
     const order = queryCatalog(editor.getSnapshot().images, view).map(image => image.id);
     const ids = order.filter(id => safeSelection.ids.includes(id));
     if (!ids.length || ids.length > 200 || editor.getSnapshot().reviewBatch?.running) return;
@@ -190,7 +299,7 @@ export default function App() {
   }
   function launchMerge(mode: 'hdr' | 'focus' | 'noise') {
     const live = editor.getSnapshot();
-    if (workspace !== 'library' || folders || busy || live.loading || live.hdrBusy || live.focusBusy || live.noiseBusy) return;
+    if (comparison || workspace !== 'library' || folders || busy || live.loading || live.hdrBusy || live.focusBusy || live.noiseBusy) return;
     const candidates = queryCatalog(live.images, view).map(image => image.id);
     const current = reconcileSelection(selection, candidates);
     if (!mergeEligibility(current.ids, live.images)[mode]) return;
@@ -200,6 +309,7 @@ export default function App() {
     setModal(mode);
   }
   async function download(master = false) {
+    if (comparison || workspace !== 'develop' || busy || state.loading) return;
     const result = master ? (selected?.kind === 'noise' ? await editor.exportNoiseMaster() : selected?.kind === 'focus' ? await editor.exportFocusMaster() : await editor.exportHDRMaster()) : await editor.exportImage(format, quality);
     if (!result) return;
     const url = URL.createObjectURL(result.blob);
@@ -222,10 +332,10 @@ export default function App() {
       <div className="header-actions">
         {state.reviewBatch && !reviewExpanded && <button onClick={() => setReviewExpanded(true)}>Classification results</button>}
         {state.folderBatch && !folderBatchExpanded && <button onClick={() => setFolderBatchExpanded(true)}>Addition results</button>}
-        {trackedStack && <button onClick={() => { setProgressOnly(true); setModal(trackedStack); }}>Stack progress</button>}
+        {trackedStack && <button onClick={() => { closeComparison(false); setProgressOnly(true); setModal(trackedStack); }}>Stack progress</button>}
         <input ref={fileInput} className="visually-hidden" type="file" multiple aria-label="Import photographs" accept=".cr2,.dng,.nef,.arw,.raf,.rw2,.orf,.pef,.jpg,.jpeg,.png,.webp,.tif,.tiff" onChange={(event) => { importFiles(event.target.files); event.target.value = ''; }} />
-        <button disabled={busy || state.loading} onClick={() => fileInput.current?.click()}>Import</button>
-        <button className="primary" disabled={workspace !== 'develop' || !selected || busy} aria-describedby={workspace === 'library' ? 'library-export-help' : undefined} onClick={() => setModal('export')}>Export</button>
+        <button disabled={!!comparison || busy || state.loading} onClick={() => { if (!comparison) fileInput.current?.click(); }}>Import</button>
+        <button className="primary" disabled={!!comparison || workspace !== 'develop' || !selected || busy} aria-describedby={workspace === 'library' ? 'library-export-help' : undefined} onClick={() => { if (!comparison) setModal('export'); }}>Export</button>
       </div>
     </header>
     {state.folderBatch && folderBatchExpanded && <section className="folder-batch" aria-label="Adding folder photographs">
@@ -233,7 +343,8 @@ export default function App() {
         <span> · {state.folderBatch.completed} completed · {state.folderBatch.errors.length} failed · {state.folderBatch.status === 'running' ? 0 : state.folderBatch.total - state.folderBatch.completed - state.folderBatch.errors.length} skipped</span>
       </div>
       <p>Originals stay on disk. Added photographs are linked in Catalog; existing edits are preserved.</p>
-      {state.folderBatch.status === 'running' ? <><progress aria-label="Folder addition progress" max={state.folderBatch.total} value={state.folderBatch.completed + state.folderBatch.errors.length} /><button disabled={state.folderBatch.cancelling} onClick={() => editor.cancelFolderBatch()}>Cancel adding</button><span>{state.folderBatch.cancelling ? 'Stopping after the current photograph finishes.' : 'Cancellation finishes the current photograph; completed additions remain.'}</span></> : <button disabled={busy || !state.folderBatch.addedIds.length} onClick={async () => {
+      {state.folderBatch.status === 'running' ? <><progress aria-label="Folder addition progress" max={state.folderBatch.total} value={state.folderBatch.completed + state.folderBatch.errors.length} /><button disabled={state.folderBatch.cancelling} onClick={() => editor.cancelFolderBatch()}>Cancel adding</button><span>{state.folderBatch.cancelling ? 'Stopping after the current photograph finishes.' : 'Cancellation finishes the current photograph; completed additions remain.'}</span></> : <button disabled={!!comparison || busy || !state.folderBatch.addedIds.length} onClick={async () => {
+        if (comparison) return;
         const epoch = ++folderOpenEpoch.current;
         const ids = await editor.developFolderBatch();
         if (ids && epoch === folderOpenEpoch.current) { setOuting(ids); setFilmstripOpen(true); setFolderBatchExpanded(false); setWorkspace('develop'); }
@@ -241,8 +352,8 @@ export default function App() {
       <button onClick={() => setFolderBatchExpanded(false)}>Hide addition details</button>
       {!!state.folderBatch.errors.length && <details><summary>{state.folderBatch.errors.length} failed photographs</summary><ul>{state.folderBatch.errors.map(error => <li key={error.path}>{error.path}: {error.message}</li>)}</ul></details>}
     </section>}
-    {workspace === 'library' ? <div className="library-workspace"><nav aria-label="Library source" className="library-source"><button aria-pressed={!folders} onClick={() => setFolders(false)}>Catalog</button><button aria-pressed={folders} onClick={() => setFolders(true)}>Browse folders</button></nav>
-    {folders ? <FolderBrowser sourceRevisions={state.folderRevisions} onAdd={(folderId, paths) => { setFolderBatchExpanded(true); void editor.addFolderPhotos(folderId, paths); }} view={folderView} onViewChange={patch => { cancelFolderOpen(); setFolderView(current => ({ ...current, ...patch })); }} busy={busy || state.loading} onOpen={async (folderId, path) => { const epoch = ++folderOpenEpoch.current; const id = await editor.openFolder(folderId, path); if (id && epoch === folderOpenEpoch.current) { setOuting([id]); setWorkspace('develop'); } }} /> : <Library classificationBusy={!!state.reviewBatch?.running || modal !== null} onClassify={patch => { void classify(patch); }} autoAdvance={autoAdvance} onAutoAdvance={setAutoAdvance} focusId={cullingFocus} onFocusHandled={() => setCullingFocus(null)} actions={<MergeMenu disabled={busy || state.loading || !!eligibility.reason} reason={busy || state.loading ? 'Wait for the current operation before merging.' : eligibility.reason} available={eligibility} onChoose={launchMerge} />} images={results} totalCount={state.images.length} view={view} onViewChange={updateView} selection={safeSelection} onSelect={selectBrowse} onClear={() => { setSelection(emptySelection); updateView({ browseId: null }); }} onSelectAll={() => setSelection({ ids: [...resultIds], primaryId: safeSelection.primaryId ?? resultIds[0] ?? null, anchorId: null })} onOpen={id => void openInDevelop(id)} busy={busy || state.loading} onImport={() => fileInput.current?.click()} onDropFiles={importFiles} />}</div> : <div className={`workspace ${!selected ? 'empty' : ''}`}>
+    {comparison ? comparisonInvalid ? <section role="status">{comparisonInvalid}</section> : <Comparison items={comparison} onClose={() => closeComparison()} onEdit={editComparison} disabled={comparisonEditing || busy || state.loading} error={comparisonError} /> : workspace === 'library' ? <div className="library-workspace"><nav aria-label="Library source" className="library-source"><button aria-pressed={!folders} onClick={() => setFolders(false)}>Catalog</button><button aria-pressed={folders} onClick={() => setFolders(true)}>Browse folders</button></nav>
+    {folders ? <FolderBrowser sourceRevisions={state.folderRevisions} onAdd={(folderId, paths) => { setFolderBatchExpanded(true); void editor.addFolderPhotos(folderId, paths); }} view={folderView} onViewChange={patch => { cancelFolderOpen(); setFolderView(current => ({ ...current, ...patch })); }} busy={busy || state.loading} onOpen={async (folderId, path) => { const epoch = ++folderOpenEpoch.current; const id = await editor.openFolder(folderId, path); if (id && epoch === folderOpenEpoch.current) { setOuting([id]); setWorkspace('develop'); } }} /> : <Library classificationBusy={!!state.reviewBatch?.running || modal !== null} onClassify={patch => { void classify(patch); }} autoAdvance={autoAdvance} onAutoAdvance={setAutoAdvance} focusId={cullingFocus} onFocusHandled={() => setCullingFocus(null)} actions={<div className="library-comparison-actions"><button ref={compareButton} disabled={!!comparisonReason} aria-describedby={comparisonReason ? 'comparison-selection-help' : undefined} title={comparisonReason ?? undefined} onClick={compareSelected}>Compare selected</button>{comparisonReason && <span id="comparison-selection-help" className="visually-hidden">{comparisonReason}</span>}<MergeMenu disabled={busy || state.loading || !!eligibility.reason} reason={busy || state.loading ? 'Wait for the current operation before merging.' : eligibility.reason} available={eligibility} onChoose={launchMerge} /></div>} images={results} totalCount={state.images.length} view={view} onViewChange={updateView} selection={safeSelection} onSelect={selectBrowse} onClear={() => { setSelection(emptySelection); updateView({ browseId: null }); }} onSelectAll={() => setSelection({ ids: [...resultIds], primaryId: safeSelection.primaryId ?? resultIds[0] ?? null, anchorId: null })} onOpen={id => void openInDevelop(id)} busy={busy || state.loading} onImport={() => fileInput.current?.click()} onDropFiles={importFiles} />}</div> : <div className={`workspace ${!selected ? 'empty' : ''}`}>
       <main className="main-pane">
         <div className="image-toolbar"><div className="file-heading"><span className="eyebrow">DEVELOP <span aria-hidden="true">/</span></span><strong title={selected?.filename}>{selected?.filename ?? 'Untitled workspace'}</strong></div><div className="save-indicator"><span data-testid="save-status" role="status" aria-live="polite">{state.saveStatus}</span>{state.saveStatus === 'Save failed' && <button onClick={() => { editor.dismissError(); void editor.flush(); }}>Retry save</button>}</div>
         <nav className="photograph-navigation" aria-label="Outing navigation">

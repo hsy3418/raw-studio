@@ -14,7 +14,7 @@ Use **100%** in Develop to inspect actual full-resolution rendered pixels rather
 
 The service returns only the requested output rectangle, no larger than 1024×1024 pixels, sampled in tiles no larger than 256×256. It does not render an entire edited output just to slice a viewport. The browser coalesces updates and keeps one active detail fetch, not an unbounded tile cache.
 
-Original RAW decoding itself can require the whole image. One disposable float32 decoded-source cache lives under the app-managed storage directory at `.inspection-cache/`. Its payload is bounded by the existing 50-million-pixel import ceiling (three float32 channels per pixel), not by the viewport size. It replaces the previous source entry rather than growing with the library. Existing derived masters are mapped read-only instead of duplicated. Cache failure falls back to decoding and never changes originals or saved edits.
+Original RAW decoding itself can require the whole image. A disposable float32 decoded-source cache lives under `.inspection-cache/`. It retains at most two original sources for comparison, with only one active mapping; both disk payloads and staging share the existing 50-million-pixel × three float32 channel budget. A pair that does not fit causes eviction rather than raising that bound. It never grows with the library. Existing derived masters are mapped read-only instead of duplicated. Cache failure falls back to decoding and never changes originals or saved edits.
 
 This distinction matters: bounded **region rendering** does not mean native decode has constant memory or that first entry is instant. Target-Mac latency/memory validation remains open in #30.
 
@@ -22,4 +22,4 @@ This distinction matters: bounded **region rendering** does not mean native deco
 
 The API and shared geometry are defined in [INSPECTION-CONTRACT.md](INSPECTION-CONTRACT.md); execution evidence is recorded in [VERIFICATION.md](VERIFICATION.md). Synthetic checker/noise/halo/star patterns test numerical fidelity, not real astrophotography support. The supplied Canon CR2 exercises the actual camera decode path, not universal camera-mode coverage. This is not calibrated monitor color validation or Safari/Mac performance evidence.
 
-Linked side-by-side comparison is a separate feature (#29). Lens correction, single-frame denoising/sharpening, and astrophotography alignment are not implied by this viewer. The wider render/export quality gate (#31) remains open.
+[Linked side-by-side comparison](COMPARISON.md) (#29) reuses this full-resolution region API with one bounded scheduler across both panes. Lens correction, single-frame denoising/sharpening, and astrophotography alignment are not implied by this viewer. The wider render/export quality gate (#31) remains open.

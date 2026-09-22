@@ -1,0 +1,35 @@
+@layer components {
+  .comparison { min-width: 0; min-height: 0; max-width: 100%; display: flex; flex-direction: column; overflow: auto; background: var(--canvas); }
+  .comparison-header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 16px; flex-shrink: 0; border-bottom: 1px solid var(--line); }
+  .comparison-header label { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; margin-inline: 4px auto; cursor: pointer; }
+  .comparison-header input { accent-color: var(--accent); }
+  .comparison > p { flex-shrink: 0; padding: 6px 16px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+  .comparison > [role="alert"] { color: var(--danger); }
+  .comparison-panes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); flex: 1 0 360px; min-width: 0; gap: 12px; padding: 8px 16px 12px; }
+  .comparison-pane { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+  .comparison-pane > header { display: flex; flex-wrap: wrap; gap: 2px 12px; min-width: 0; color: var(--muted); font-size: 11px; }
+  .comparison-pane > header strong { flex-basis: 100%; min-width: 0; overflow-wrap: anywhere; color: var(--text); font-size: 13px; }
+  .comparison-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .comparison-controls button { min-height: 36px; padding-inline: 10px; }
+  .comparison-controls button[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
+  .comparison-controls output { min-width: 38px; text-align: center; font-size: 12px; color: var(--secondary); }
+  .comparison-viewport { position: relative; flex: 1 0 240px; min-height: 240px; min-width: 0; overflow: hidden; background: #101211; border-radius: 4px; isolation: isolate; }
+  .comparison-viewport[data-mode="detail"] { touch-action: none; cursor: grab; }
+  .comparison-viewport[data-mode="detail"]:active { cursor: grabbing; }
+  .comparison-viewport:focus-visible { outline-offset: -2px; }
+  .comparison-preview { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; user-select: none; }
+  .comparison-detail { position: absolute; left: 0; top: 0; max-width: none; max-height: none; user-select: none; }
+  .comparison-viewport > [role="status"], .comparison-error { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 12px; padding: 16px; overflow: auto; overflow-wrap: anywhere; text-align: center; font-size: 12px; }
+  .comparison-error { color: var(--danger); }
+  .comparison-pane > p { color: var(--muted); font-size: 11px; }
+}
+@layer responsive {
+  @media (max-width: 760px) {
+    .comparison { overflow: visible; }
+    .comparison-header { padding: 10px 12px; }
+    .comparison-header label { margin-right: 0; }
+    .comparison-panes { grid-template-columns: minmax(0, 1fr); flex: none; gap: 20px; padding: 8px 12px 20px; }
+    .comparison-viewport { flex: none; height: clamp(240px, 48dvh, 480px); }
+    .comparison-controls button, .comparison-header button { min-height: 40px; }
+  }
+}

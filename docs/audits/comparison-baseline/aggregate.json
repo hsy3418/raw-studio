@@ -1,0 +1,20 @@
+{
+  "browser_samples": 75,
+  "browser_raw_requests": 279,
+  "browser_thumbnail_requests": 165,
+  "uncaught_pageerrors": 0,
+  "console_errors_expected_injected": 9,
+  "failed_network_requests": 0,
+  "detail_requests": 18,
+  "cache_bytes": [
+    269166684
+  ],
+  "sampled_peak_rss_bytes": 844337152,
+  "rss_after_range_bytes": [
+    294457344,
+    298881024
+  ],
+  "screenshots": 48,
+  "original_unchanged": true,
+  "bundle_unchanged": true
+}

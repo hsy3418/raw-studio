@@ -26,6 +26,8 @@
   .library-selection > span:last-child { font-size: 11px; color: var(--muted); }
   .library-selection .merge-launcher { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
   .library-selection .merge-launcher > .library-query-hint { max-width: 360px; }
+  .library-comparison-actions { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .library-comparison-actions > button { flex: none; }
   .photograph-navigation { display: flex; flex: none; gap: 6px; padding: 0; }
   .photograph-navigation button { min-height: 28px; padding: 4px 8px; }
   .library-toolbar h2 { font-size: 20px; font-weight: 450; }
@@ -86,6 +88,10 @@
     .library-selection button, .photograph-navigation button { min-height: 40px; }
     .library-selection { padding-block: 8px; gap: 6px; }
     .library-selection .merge-launcher { flex-basis: 100%; }
+    .library-comparison-actions { flex-basis: 100%; gap: 6px; }
+    .library-selection .library-comparison-actions .merge-launcher { flex: 1; min-width: 0; flex-wrap: nowrap; gap: 6px; }
+    .library-comparison-actions button { padding-inline: 8px; }
+    .library-comparison-actions .library-query-hint { overflow-wrap: anywhere; }
     /* Two medium thumbnails fit narrow phones; one wide card pushes its
        hit target below the initial viewport once selection tools wrap. */
     .library-grid[data-size="medium"] { --card-size: 160px; }

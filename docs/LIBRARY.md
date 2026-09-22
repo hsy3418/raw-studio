@@ -39,6 +39,10 @@ Indexed disk-linked originals participate in Catalog selection without copying o
 
 **Pick**, **Reject**, **Clear flag** and optional **Set rating** update only explicitly selected Catalog photos (up to 200), including added linked photographs. Reject never deletes anything. Card-only P/X/U and 0–5 shortcuts, optional single-photo auto-advance, flag/rating filters and durable badges support a manual culling pass. Labels and stars are independent of each other and of saved rendering edits. See [keyboard workflow, reversible updates and limits](CULLING.md).
 
+## Compare a pair
+
+Select exactly two explicit Catalog results and choose **Compare selected**. Left/right follow query order and carry separate edit snapshots; **Before** never copies settings between them. Use linked/unlinked pan/zoom and true **100%** detail, or return with **Back to Library** to preserve selection, query, page and scroll. **Edit left/right** targets the displayed record and respects failed-save protection. See [comparison workflow and performance limits](COMPARISON.md).
+
 ## Develop an outing
 
 Opening a Catalog photograph explicitly captures the full filtered/sorted result sequence, not only the selected set. **Previous photograph**, **Next photograph** and the paged filmstrip follow that sequence; at most 24 filmstrip cards are mounted. Returning restores Library selection and position. An unsuccessful save blocks switching rather than discarding edits.
@@ -55,4 +59,4 @@ Original files are not moved, renamed or modified. The library continues to mana
 
 The UI limits thumbnail traffic and grid elements through pagination. The compatible catalog API still returns all metadata: this release does not claim constant-memory catalog loading or an unlimited-size catalog. No Mac performance claim should be inferred from synthetic Linux measurements.
 
-Albums, linked comparison, selective copy/paste and batch export remain separate roadmap issues. Selection is reusable UI state, not automatic batch editing.
+Albums, selective copy/paste and batch export remain separate roadmap issues. Selection is reusable UI state, not automatic batch editing.

@@ -1,0 +1,37 @@
+{
+  "exit_code": 1,
+  "stats": {
+    "startTime": "2026-09-22T02:44:21.129Z",
+    "duration": 2610.562,
+    "expected": 0,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  },
+  "expected_missing_compare_selected": true,
+  "bundle_before": {
+    "frontend/dist/assets/index-9Yt-Oa5F.css": "9ce34346d2ad37b6084d0675eaa064c3785edea09d72177413f952c69d1af58e",
+    "frontend/dist/assets/index-D1EdNnfy.js": "7b55f3438e99fc18a225d2f7a7685041a23dd6ec21a79b2dcefd2e72b4fbc621",
+    "frontend/dist/index.html": "cfc97d692c041732684fe01d312cc9580bebfe406b999f398b5fec7d97f16809"
+  },
+  "bundle_after": {
+    "frontend/dist/assets/index-9Yt-Oa5F.css": "9ce34346d2ad37b6084d0675eaa064c3785edea09d72177413f952c69d1af58e",
+    "frontend/dist/assets/index-D1EdNnfy.js": "7b55f3438e99fc18a225d2f7a7685041a23dd6ec21a79b2dcefd2e72b4fbc621",
+    "frontend/dist/index.html": "cfc97d692c041732684fe01d312cc9580bebfe406b999f398b5fec7d97f16809"
+  },
+  "bundle_unchanged": true,
+  "server_closed": true,
+  "command": [
+    "/tmp/raw-folder-node22/node_modules/node/bin/node",
+    "/root/projects/raw-studio-workspace/e2e/node_modules/@playwright/test/cli.js",
+    "test",
+    "--config",
+    "e2e/playwright.config.js",
+    "comparison.spec.js",
+    "--workers=1",
+    "--output",
+    "/root/projects/raw-studio-workspace/docs/audits/comparison-baseline/comparison-red",
+    "--reporter=json"
+  ],
+  "tracked_diff": ""
+}

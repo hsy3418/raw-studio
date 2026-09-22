@@ -1,6 +1,12 @@
 import { expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 const css = readFileSync('src/Library.css', 'utf8');
+it('keeps Compare beside Merge in the existing mobile action row without shrinking photo cards', () => {
+  expect(css).toMatch(/\.library-comparison-actions\s*\{[^}]*display:\s*flex[^}]*min-width:\s*0/s);
+  expect(css).toMatch(/\.library-selection \.library-comparison-actions \.merge-launcher\s*\{[^}]*flex:\s*1[^}]*flex-wrap:\s*nowrap/s);
+  const mobile = css.slice(css.indexOf('@media (max-width: 760px)'));
+  expect(mobile).toMatch(/\.library-comparison-actions\s*\{[^}]*flex-basis:\s*100%/s);
+});
 it('wraps compact classification controls and reserves a bounded normal-flow results row', () => {
   expect(css).toMatch(/\.library-culling\s*\{[^}]*flex-wrap:\s*wrap[^}]*flex-shrink:\s*0/s);
   expect(css).toMatch(/\.review-results\s*\{[^}]*max-height:\s*20vh[^}]*overflow:\s*auto/s);

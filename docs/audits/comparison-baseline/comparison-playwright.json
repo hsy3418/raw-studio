@@ -1,0 +1,159 @@
+{
+  "config": {
+    "argv": [
+      "/tmp/raw-folder-node22/node_modules/node/bin/node",
+      "/root/projects/raw-studio-workspace/e2e/node_modules/@playwright/test/cli.js",
+      "test",
+      "--config",
+      "e2e/playwright.config.js",
+      "comparison.spec.js",
+      "--workers=1",
+      "--output",
+      "/root/projects/raw-studio-workspace/docs/audits/comparison-baseline/comparison-red",
+      "--reporter=json"
+    ],
+    "configFile": "/root/projects/raw-studio-workspace/e2e/playwright.config.js",
+    "rootDir": "/root/projects/raw-studio-workspace/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/root/projects/raw-studio-workspace/docs/audits/comparison-baseline/comparison-red",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "/root/projects/raw-studio-workspace/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "*.spec.js"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.63.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "comparison.spec.js",
+      "file": "comparison.spec.js",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "two explicit Catalog selections open labeled comparison and return to browsing",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 2063,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeEnabled\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('button', { name: 'Compare selected', exact: true })\nExpected: enabled\nTimeout: 1500ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeEnabled\" getByRole('button', { name: 'Compare selected', exact: true }) with timeout 1500ms\u001b[22m\n\u001b[2m  - waiting for getByRole('button', { name: 'Compare selected', exact: true })\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeEnabled\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('button', { name: 'Compare selected', exact: true })\nExpected: enabled\nTimeout: 1500ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeEnabled\" getByRole('button', { name: 'Compare selected', exact: true }) with timeout 1500ms\u001b[22m\n\u001b[2m  - waiting for getByRole('button', { name: 'Compare selected', exact: true })\u001b[22m\n\n    at /root/projects/raw-studio-workspace/e2e/comparison.spec.js:26:87",
+                    "location": {
+                      "file": "/root/projects/raw-studio-workspace/e2e/comparison.spec.js",
+                      "column": 87,
+                      "line": 26
+                    },
+                    "snippet": "  24 |     await cards.filter({ hasText: names[0] }).click();\n  25 |     await cards.filter({ hasText: names[1] }).click({ modifiers: ['Control'] });\n> 26 |     await expect(page.getByRole('button', { name: 'Compare selected', exact: true })).toBeEnabled({ timeout: 1500 });\n     |                                                                                       ^\n  27 |     await page.getByRole('button', { name: 'Compare selected', exact: true }).click();\n  28 |     const comparison = page.getByRole('region', { name: 'Photo comparison', exact: true });\n  29 |     await expect(comparison).toBeVisible();"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/root/projects/raw-studio-workspace/e2e/comparison.spec.js",
+                        "column": 87,
+                        "line": 26
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeEnabled\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('button', { name: 'Compare selected', exact: true })\nExpected: enabled\nTimeout: 1500ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeEnabled\" getByRole('button', { name: 'Compare selected', exact: true }) with timeout 1500ms\u001b[22m\n\u001b[2m  - waiting for getByRole('button', { name: 'Compare selected', exact: true })\u001b[22m\n\n\n  24 |     await cards.filter({ hasText: names[0] }).click();\n  25 |     await cards.filter({ hasText: names[1] }).click({ modifiers: ['Control'] });\n> 26 |     await expect(page.getByRole('button', { name: 'Compare selected', exact: true })).toBeEnabled({ timeout: 1500 });\n     |                                                                                       ^\n  27 |     await page.getByRole('button', { name: 'Compare selected', exact: true }).click();\n  28 |     const comparison = page.getByRole('region', { name: 'Photo comparison', exact: true });\n  29 |     await expect(comparison).toBeVisible();\n    at /root/projects/raw-studio-workspace/e2e/comparison.spec.js:26:87"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-09-22T02:44:21.518Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/root/projects/raw-studio-workspace/docs/audits/comparison-baseline/comparison-red/comparison-two-explicit-Ca-4e2ef-ison-and-return-to-browsing/test-failed-1.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/root/projects/raw-studio-workspace/docs/audits/comparison-baseline/comparison-red/comparison-two-explicit-Ca-4e2ef-ison-and-return-to-browsing/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/root/projects/raw-studio-workspace/docs/audits/comparison-baseline/comparison-red/comparison-two-explicit-Ca-4e2ef-ison-and-return-to-browsing/trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/root/projects/raw-studio-workspace/e2e/comparison.spec.js",
+                    "column": 87,
+                    "line": 26
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "2ec9ea3c01c216b4a301-2bf3cb3e418ca3d80c1b",
+          "file": "comparison.spec.js",
+          "line": 7,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-09-22T02:44:21.129Z",
+    "duration": 2610.562,
+    "expected": 0,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}
