@@ -32,10 +32,13 @@ def save_record(folder, record):
         temporary.unlink(missing_ok=True)
 
 
-def load_record(folder):
-    from .models import Adjustments
+def load_record(folder, *, hydrate_adjustments=True):
+    from .models import Adjustments, Review
 
     record = json.loads((folder / "metadata.json").read_text(encoding="utf-8"))
-    # Hydrate legacy edits in memory; reads must not rewrite published metadata.
-    record["adjustments"] = Adjustments(**record["adjustments"]).model_dump()
+    # Hydrate legacy metadata in memory; reads must not rewrite published files.
+    # Review writes preserve even the original legacy adjustment representation.
+    if hydrate_adjustments:
+        record["adjustments"] = Adjustments(**record["adjustments"]).model_dump()
+    record["review"] = Review.model_validate(record.get("review", {})).model_dump()
     return record

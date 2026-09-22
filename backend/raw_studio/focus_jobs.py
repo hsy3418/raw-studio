@@ -15,7 +15,7 @@ from .focus import ALGORITHM, ALIGNMENT, FocusError, align_focus, merge_focus
 from .hdr import release_pages
 from .hdr_jobs import DISK_RESERVE, Cancelled, HDRJobs, reference_camera_wb
 from .imaging import decode, downsample
-from .models import Adjustments
+from .models import Adjustments, Review
 from .sources import source_batch
 from .storage import save_record, sync_directory
 
@@ -147,6 +147,7 @@ class FocusJobs(HDRJobs):
                         "created_at": datetime.now(UTC).isoformat(),
                         "exposure_ev": None,
                         "adjustments": Adjustments().model_dump(),
+                        "review": Review().model_dump(),
                         "focus": {
                             **request.model_dump(mode="json"),
                             "algorithm": ALGORITHM,

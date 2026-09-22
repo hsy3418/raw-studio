@@ -24,6 +24,12 @@ ImageRecord: {id:UUID string,filename:string,width:int,height:int,is_raw:bool,cr
 
 `captured_at` is optional capture EXIF persisted on new imports: DateTimeOriginal, or DateTimeDigitized only when Original is absent. Invalid/missing values become null. Valid matching OffsetTime metadata is retained; otherwise the camera wall-clock timestamp has no fabricated timezone. Legacy and derived records may omit it. The frontend uses import/creation time as fallback for capture-date sorting and treats offsetless timestamps as browser-local time. Listing performs no RAW re-decode or metadata backfill. See [Library query contract](LIBRARY-QUERY-CONTRACT.md).
 
+## Classification metadata
+
+`ImageRecord.review` is `{rating:0,flag:"unflagged"}` by default. Rating is a strict integer 0..5; flag is unflagged/picked/rejected, independent of stars. Legacy reads hydrate defaults without rewriting files; new imported, linked and stack records publish defaults. Review is not part of Adjustments.
+
+`PATCH /api/images/{id}/review` accepts a nonempty object with rating and/or flag and returns only `{id,review}`. Unknown fields, nulls, invalid flags and noninteger/out-of-range ratings return 422; absent images return 404. Updates reread under the image publication/deletion lock and atomically save only review fields, preserving source generation and adjustment representation. No heavy lock, source decode, thumbnail invalidation or original writes. Metadata-only classification is allowed for offline linked records. Reapplying/clearing is explicitly reversible; sequential UI batches are not atomic across records. Post-rename fsync failure returns an error although metadata may already be visible. See [culling contract](CULLING-CONTRACT.md).
+
 ## Disk-folder extension
 
 `GET/POST /api/folders` list/register persistent local roots. `GET /api/folders/{id}/entries` browses one relative directory with bounded pagination; `POST /api/folders/{id}/open` explicitly prepares a linked source without an imported-original copy. The browser's multi-add queue calls this endpoint sequentially for its immutable selected set (at most 200); progress/cancellation is client-session state, not a new persistent server job. Full source constraints and errors remain in the [folder contract](FOLDERS-CONTRACT.md); the new [workflow contract](FOLDER-WORKFLOW-CONTRACT.md) defines chooser/addition behavior.

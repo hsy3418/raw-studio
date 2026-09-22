@@ -15,7 +15,7 @@ Implemented for [issue #1](https://github.com/hsy3418/raw-studio/issues/1) and [
 ## Find photographs
 
 - **Search filenames** matches a literal, case-insensitive substring across the full catalog, not just the visible page. Spaces around the query are ignored for matching.
-- **Sort by** offers Import date, Capture date or Filename, with explicit ascending/descending direction. Default: newest imports first. Equal keys retain catalog order; unusable dates sort last.
+- **Sort by** offers Import date, Capture date, Filename, Rating or Flag, with explicit ascending/descending direction. Default: newest imports first. Equal keys retain catalog order; unusable dates sort last.
 - Capture dates come from EXIF at import time. Missing/invalid capture dates, legacy imports and derived stack results fall back to import/creation date. Existing photos are not re-decoded to backfill EXIF. If a camera recorded no timezone, its wall-clock time is interpreted in the browser's local timezone; cross-timezone chronology is not guaranteed.
 - Select **Originals**, **HDR**, **Focus** or **Noise** to include any of those types; none selected includes all types. Filename search and **Edited only** further narrow the result.
 - **Edited only** reflects successfully saved adjustments differing from the defaults for that image kind. Default HDR tone mapping is not an edit. Pending/failed saves do not change membership; resetting and saving removes an image from this filter.
@@ -35,6 +35,10 @@ In **Library → Catalog**:
 
 Indexed disk-linked originals participate in Catalog selection without copying originals. **Browse folders** now has its own direct folder chooser and explicit multi-photo addition: previews do not auto-index a directory, and **Develop added photos** carries the successful added set into navigation. Folder Shift ranges apply within a page, unlike Catalog’s full-result ranges. See the [folder workflow guide](FOLDERS.md).
 
+## Choose keepers
+
+**Pick**, **Reject**, **Clear flag** and optional **Set rating** update only explicitly selected Catalog photos (up to 200), including added linked photographs. Reject never deletes anything. Card-only P/X/U and 0–5 shortcuts, optional single-photo auto-advance, flag/rating filters and durable badges support a manual culling pass. Labels and stars are independent of each other and of saved rendering edits. See [keyboard workflow, reversible updates and limits](CULLING.md).
+
 ## Develop an outing
 
 Opening a Catalog photograph explicitly captures the full filtered/sorted result sequence, not only the selected set. **Previous photograph**, **Next photograph** and the paged filmstrip follow that sequence; at most 24 filmstrip cards are mounted. Returning restores Library selection and position. An unsuccessful save blocks switching rather than discarding edits.
@@ -51,4 +55,4 @@ Original files are not moved, renamed or modified. The library continues to mana
 
 The UI limits thumbnail traffic and grid elements through pagination. The compatible catalog API still returns all metadata: this release does not claim constant-memory catalog loading or an unlimited-size catalog. No Mac performance claim should be inferred from synthetic Linux measurements.
 
-Ratings, albums, linked comparison, selective copy/paste and batch export remain separate roadmap issues. Selection is reusable UI state, not automatic batch editing.
+Albums, linked comparison, selective copy/paste and batch export remain separate roadmap issues. Selection is reusable UI state, not automatic batch editing.

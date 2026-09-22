@@ -15,7 +15,7 @@ from .focus import ALIGNMENT, FocusError, align_focus
 from .hdr import release_pages
 from .hdr_jobs import DISK_RESERVE, Cancelled, HDRJobs, reference_camera_wb
 from .imaging import decode, downsample
-from .models import Adjustments
+from .models import Adjustments, Review
 from .noise import ALGORITHM, NoiseError, merge_noise
 from .sources import source_batch
 from .storage import save_record, sync_directory
@@ -170,6 +170,7 @@ class NoiseJobs(HDRJobs):
                         "created_at": datetime.now(UTC).isoformat(),
                         "exposure_ev": None,
                         "adjustments": Adjustments().model_dump(),
+                        "review": Review().model_dump(),
                         "noise": {
                             **request.model_dump(mode="json"),
                             "algorithm": ALGORITHM,
