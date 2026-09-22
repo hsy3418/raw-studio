@@ -130,7 +130,7 @@ it('selects only originals, stacks with explicit options, and edits/downloads th
   const save = vi.spyOn(api, 'save').mockImplementation(async (_id, adjustments) => ({ ...result, adjustments }));
   const exposure = screen.getByRole('spinbutton', { name: 'Exposure value' });
   fireEvent.change(exposure, { target: { value: '1' } }); fireEvent.blur(exposure);
-  await waitFor(() => expect(save).toHaveBeenCalledWith('result', expect.objectContaining({ exposure: 1, tone_mapping: 'none' })), { timeout: 2000 });
+  await waitFor(() => expect(save).toHaveBeenCalledWith('result', expect.objectContaining({ exposure: 1, tone_mapping: 'none' }), { expected_generation: null, expected_adjustments: defaults('focus') }), { timeout: 2000 });
   await user.click(screen.getByRole('button', { name: 'Before' }));
   expect(api.preview).toHaveBeenLastCalledWith('result', defaults('focus'), expect.any(AbortSignal));
   expect(screen.getByText('BEFORE · FOCUS MASTER')).toBeVisible();

@@ -1,0 +1,6189 @@
+{
+  "scope": "Final production-bundle audit only; no build, source edits, commit, full-suite rerun or final CI claim. Original baseline and feature harnesses unchanged; supplemental unchanged four-test layout file run separately. All probes serialized. Earlier evidence folders untouched.",
+  "bundle": {
+    "index-DQ0G4saP.css": "62efc0db7f04db7a5c40f23bf788b723acda22d00ad0c874453a0ca2bfa2f54a",
+    "index-HkwtLN6g.js": "cca0c77a3e1423741d2c1e8f33a00a12537f095ab26088df56a86bb6f7203e46"
+  },
+  "fixture_sha256": "1d788858f1840677d0f9a194c1bb2d9f10b34201a0096e85c9064b36bf2bba4c",
+  "originals_unchanged": true,
+  "identity_before_after_equal": true,
+  "original_tracked_probes_equal_HEAD": true,
+  "browser_deltas": [
+    {
+      "width": 1440,
+      "flow": "library_load",
+      "before": {
+        "n": 3,
+        "median_ms": 104.07530200000019,
+        "p95_ms": 156.0156710000001,
+        "samples_ms": [
+          156.0156710000001,
+          104.07530200000019,
+          88.5078169999997
+        ]
+      },
+      "final": {
+        "n": 3,
+        "median_ms": 103.20187100000021,
+        "p95_ms": 158.9619560000001,
+        "samples_ms": [
+          158.9619560000001,
+          103.20187100000021,
+          87.3527810000005
+        ]
+      },
+      "delta_median_ms": -0.8734309999999823,
+      "delta_median_pct": -0.839229849172074
+    },
+    {
+      "width": 1440,
+      "flow": "search",
+      "before": {
+        "n": 3,
+        "median_ms": 14.358870000000024,
+        "p95_ms": 18.7034179999996,
+        "samples_ms": [
+          18.7034179999996,
+          14.358870000000024,
+          13.817958999999973
+        ]
+      },
+      "final": {
+        "n": 3,
+        "median_ms": 15.181851000000279,
+        "p95_ms": 18.70676000000003,
+        "samples_ms": [
+          18.70676000000003,
+          15.181851000000279,
+          14.577261000000362
+        ]
+      },
+      "delta_median_ms": 0.8229810000002544,
+      "delta_median_pct": 5.731516477273302
+    },
+    {
+      "width": 1440,
+      "flow": "keyboard_cull",
+      "before": {
+        "n": 3,
+        "median_ms": 14.971469999999954,
+        "p95_ms": 15.934064000000035,
+        "samples_ms": [
+          14.971469999999954,
+          15.934064000000035,
+          14.661621999999625
+        ]
+      },
+      "final": {
+        "n": 3,
+        "median_ms": 15.992756000000554,
+        "p95_ms": 16.058924999999363,
+        "samples_ms": [
+          14.979741999999987,
+          15.992756000000554,
+          16.058924999999363
+        ]
+      },
+      "delta_median_ms": 1.0212860000006003,
+      "delta_median_pct": 6.8215479174764
+    },
+    {
+      "width": 1440,
+      "flow": "develop",
+      "before": {
+        "n": 3,
+        "median_ms": 137.6223060000002,
+        "p95_ms": 137.62936000000082,
+        "samples_ms": [
+          137.6223060000002,
+          137.62936000000082,
+          136.70609100000001
+        ]
+      },
+      "final": {
+        "n": 3,
+        "median_ms": 136.87169100000028,
+        "p95_ms": 139.1515489999997,
+        "samples_ms": [
+          139.1515489999997,
+          136.87169100000028,
+          136.2304269999995
+        ]
+      },
+      "delta_median_ms": -0.7506149999999252,
+      "delta_median_pct": -0.5454166710445407
+    },
+    {
+      "width": 1440,
+      "flow": "detail100",
+      "before": {
+        "n": 3,
+        "median_ms": 335.7878120000005,
+        "p95_ms": 349.26007500000014,
+        "samples_ms": [
+          332.95731200000046,
+          349.26007500000014,
+          335.7878120000005
+        ]
+      },
+      "final": {
+        "n": 3,
+        "median_ms": 338.01890600000024,
+        "p95_ms": 353.9028470000003,
+        "samples_ms": [
+          338.01890600000024,
+          353.9028470000003,
+          337.68510699999933
+        ]
+      },
+      "delta_median_ms": 2.231093999999757,
+      "delta_median_pct": 0.6644356704643473
+    },
+    {
+      "width": 1440,
+      "flow": "back_to_library",
+      "before": {
+        "n": 3,
+        "median_ms": 22.576995000000352,
+        "p95_ms": 43.48792400000002,
+        "samples_ms": [
+          43.48792400000002,
+          22.576995000000352,
+          20.731542000000445
+        ]
+      },
+      "final": {
+        "n": 3,
+        "median_ms": 37.14828699999998,
+        "p95_ms": 45.85435200000029,
+        "samples_ms": [
+          45.85435200000029,
+          37.14828699999998,
+          35.320514
+        ]
+      },
+      "delta_median_ms": 14.57129199999963,
+      "delta_median_pct": 64.54044039075795
+    },
+    {
+      "width": 1440,
+      "flow": "review_retry",
+      "before": {
+        "n": 1,
+        "median_ms": 53.67169400000057,
+        "p95_ms": 53.67169400000057,
+        "samples_ms": [
+          53.67169400000057
+        ]
+      },
+      "final": {
+        "n": 1,
+        "median_ms": 53.879171999999926,
+        "p95_ms": 53.879171999999926,
+        "samples_ms": [
+          53.879171999999926
+        ]
+      },
+      "delta_median_ms": 0.20747799999935523,
+      "delta_median_pct": 0.38656875633429344
+    },
+    {
+      "width": 1440,
+      "flow": "save_retry",
+      "before": {
+        "n": 1,
+        "median_ms": 62.634971000000405,
+        "p95_ms": 62.634971000000405,
+        "samples_ms": [
+          62.634971000000405
+        ]
+      },
+      "final": {
+        "n": 1,
+        "median_ms": 62.34008300000005,
+        "p95_ms": 62.34008300000005,
+        "samples_ms": [
+          62.34008300000005
+        ]
+      },
+      "delta_median_ms": -0.29488800000035553,
+      "delta_median_pct": -0.47080408163732157
+    },
+    {
+      "width": 1440,
+      "flow": "raw_develop",
+      "before": {
+        "n": 1,
+        "median_ms": 244.4628079999993,
+        "p95_ms": 244.4628079999993,
+        "samples_ms": [
+          244.4628079999993
+        ]
+      },
+      "final": {
+        "n": 1,
+        "median_ms": 244.72909700000037,
+        "p95_ms": 244.72909700000037,
+        "samples_ms": [
+          244.72909700000037
+        ]
+      },
+      "delta_median_ms": 0.26628900000105205,
+      "delta_median_pct": 0.10892822600689911
+    },
+    {
+      "width": 1440,
+      "flow": "raw_detail100",
+      "before": {
+        "n": 3,
+        "median_ms": 864.7162250000001,
+        "p95_ms": 2385.2685569999994,
+        "samples_ms": [
+          2385.2685569999994,
+          864.7162250000001,
+          863.6608620000006
+        ]
+      },
+      "final": {
+        "n": 3,
+        "median_ms": 865.9105680000011,
+        "p95_ms": 2391.79317,
+        "samples_ms": [
+          2391.79317,
+          865.7504800000006,
+          865.9105680000011
+        ]
+      },
+      "delta_median_ms": 1.1943430000010267,
+      "delta_median_pct": 0.13811964728671633
+    },
+    {
+      "width": 1440,
+      "flow": "detail_retry",
+      "before": {
+        "n": 1,
+        "median_ms": 356.00838900000053,
+        "p95_ms": 356.00838900000053,
+        "samples_ms": [
+          356.00838900000053
+        ]
+      },
+      "final": {
+        "n": 1,
+        "median_ms": 354.6933539999991,
+        "p95_ms": 354.6933539999991,
+        "samples_ms": [
+          354.6933539999991
+        ]
+      },
+      "delta_median_ms": -1.3150350000014441,
+      "delta_median_pct": -0.3693831495643285
+    },
+    {
+      "width": 390,
+      "flow": "library_load",
+      "before": {
+        "n": 3,
+        "median_ms": 105.05317100000138,
+        "p95_ms": 153.16731900000013,
+        "samples_ms": [
+          153.16731900000013,
+          105.05317100000138,
+          88.70918900000106
+        ]
+      },
+      "final": {
+        "n": 3,
+        "median_ms": 103.84928899999977,
+        "p95_ms": 152.9005679999991,
+        "samples_ms": [
+          152.9005679999991,
+          103.84928899999977,
+          89.92833799999971
+        ]
+      },
+      "delta_median_ms": -1.203882000001613,
+      "delta_median_pct": -1.1459739754086984
+    },
+    {
+      "width": 390,
+      "flow": "search",
+      "before": {
+        "n": 3,
+        "median_ms": 14.52064000000064,
+        "p95_ms": 15.237639000000854,
+        "samples_ms": [
+          15.237639000000854,
+          13.65356299999985,
+          14.52064000000064
+        ]
+      },
+      "final": {
+        "n": 3,
+        "median_ms": 13.869676000000254,
+        "p95_ms": 15.361417000000074,
+        "samples_ms": [
+          15.361417000000074,
+          13.869676000000254,
+          13.385310000001482
+        ]
+      },
+      "delta_median_ms": -0.6509640000003856,
+      "delta_median_pct": -4.48302554157638
+    },
+    {
+      "width": 390,
+      "flow": "keyboard_cull",
+      "before": {
+        "n": 3,
+        "median_ms": 15.034974000000147,
+        "p95_ms": 15.816484000000855,
+        "samples_ms": [
+          14.224430000000211,
+          15.816484000000855,
+          15.034974000000147
+        ]
+      },
+      "final": {
+        "n": 3,
+        "median_ms": 15.549924000000829,
+        "p95_ms": 16.460218000000168,
+        "samples_ms": [
+          14.729769999999917,
+          16.460218000000168,
+          15.549924000000829
+        ]
+      },
+      "delta_median_ms": 0.514950000000681,
+      "delta_median_pct": 3.4250142368099645
+    },
+    {
+      "width": 390,
+      "flow": "develop",
+      "before": {
+        "n": 3,
+        "median_ms": 135.4328600000008,
+        "p95_ms": 137.8063199999997,
+        "samples_ms": [
+          137.8063199999997,
+          135.4328600000008,
+          135.04881999999998
+        ]
+      },
+      "final": {
+        "n": 3,
+        "median_ms": 136.58411399999932,
+        "p95_ms": 137.63023199999952,
+        "samples_ms": [
+          137.63023199999952,
+          136.58411399999932,
+          135.12683099999958
+        ]
+      },
+      "delta_median_ms": 1.1512539999985165,
+      "delta_median_pct": 0.8500551490963959
+    },
+    {
+      "width": 390,
+      "flow": "detail100",
+      "before": {
+        "n": 3,
+        "median_ms": 229.08969500000057,
+        "p95_ms": 233.2847180000008,
+        "samples_ms": [
+          233.2847180000008,
+          228.10699899999963,
+          229.08969500000057
+        ]
+      },
+      "final": {
+        "n": 3,
+        "median_ms": 229.63724100000036,
+        "p95_ms": 234.50112999999874,
+        "samples_ms": [
+          234.50112999999874,
+          229.27893700000095,
+          229.63724100000036
+        ]
+      },
+      "delta_median_ms": 0.5475459999997838,
+      "delta_median_pct": 0.2390094412582755
+    },
+    {
+      "width": 390,
+      "flow": "back_to_library",
+      "before": {
+        "n": 3,
+        "median_ms": 29.209877999999662,
+        "p95_ms": 48.57945099999961,
+        "samples_ms": [
+          48.57945099999961,
+          29.209877999999662,
+          27.933152999999947
+        ]
+      },
+      "final": {
+        "n": 3,
+        "median_ms": 27.554143000001204,
+        "p95_ms": 50.73954700000104,
+        "samples_ms": [
+          50.73954700000104,
+          26.61001899999974,
+          27.554143000001204
+        ]
+      },
+      "delta_median_ms": -1.655734999998458,
+      "delta_median_pct": -5.66840778998966
+    },
+    {
+      "width": 390,
+      "flow": "review_retry",
+      "before": {
+        "n": 1,
+        "median_ms": 61.76184099999955,
+        "p95_ms": 61.76184099999955,
+        "samples_ms": [
+          61.76184099999955
+        ]
+      },
+      "final": {
+        "n": 1,
+        "median_ms": 61.72863700000016,
+        "p95_ms": 61.72863700000016,
+        "samples_ms": [
+          61.72863700000016
+        ]
+      },
+      "delta_median_ms": -0.033203999999386724,
+      "delta_median_pct": -0.0537613507981205
+    },
+    {
+      "width": 390,
+      "flow": "save_retry",
+      "before": {
+        "n": 1,
+        "median_ms": 51.77128900000025,
+        "p95_ms": 51.77128900000025,
+        "samples_ms": [
+          51.77128900000025
+        ]
+      },
+      "final": {
+        "n": 1,
+        "median_ms": 52.444901999999274,
+        "p95_ms": 52.444901999999274,
+        "samples_ms": [
+          52.444901999999274
+        ]
+      },
+      "delta_median_ms": 0.6736129999990226,
+      "delta_median_pct": 1.3011323708764788
+    },
+    {
+      "width": 390,
+      "flow": "raw_develop",
+      "before": {
+        "n": 1,
+        "median_ms": 245.21566399999938,
+        "p95_ms": 245.21566399999938,
+        "samples_ms": [
+          245.21566399999938
+        ]
+      },
+      "final": {
+        "n": 1,
+        "median_ms": 244.67943000000014,
+        "p95_ms": 244.67943000000014,
+        "samples_ms": [
+          244.67943000000014
+        ]
+      },
+      "delta_median_ms": -0.53623399999924,
+      "delta_median_pct": -0.21867852618062678
+    },
+    {
+      "width": 390,
+      "flow": "raw_detail100",
+      "before": {
+        "n": 3,
+        "median_ms": 341.10501099999965,
+        "p95_ms": 341.9802720000007,
+        "samples_ms": [
+          341.9802720000007,
+          341.10501099999965,
+          336.9945289999996
+        ]
+      },
+      "final": {
+        "n": 3,
+        "median_ms": 338.1918820000028,
+        "p95_ms": 344.30946100000074,
+        "samples_ms": [
+          344.30946100000074,
+          338.1918820000028,
+          338.09517699999924
+        ]
+      },
+      "delta_median_ms": -2.913128999996843,
+      "delta_median_pct": -0.8540270315749887
+    },
+    {
+      "width": 390,
+      "flow": "detail_retry",
+      "before": {
+        "n": 1,
+        "median_ms": 129.21531600000162,
+        "p95_ms": 129.21531600000162,
+        "samples_ms": [
+          129.21531600000162
+        ]
+      },
+      "final": {
+        "n": 1,
+        "median_ms": 128.264228,
+        "p95_ms": 128.264228,
+        "samples_ms": [
+          128.264228
+        ]
+      },
+      "delta_median_ms": -0.9510880000016186,
+      "delta_median_pct": -0.736048968066294
+    },
+    {
+      "width": 1280,
+      "flow": "library_load",
+      "before": {
+        "n": 3,
+        "median_ms": 105.42046199999822,
+        "p95_ms": 159.39816500000234,
+        "samples_ms": [
+          159.39816500000234,
+          105.42046199999822,
+          91.59893099999681
+        ]
+      },
+      "final": {
+        "n": 3,
+        "median_ms": 107.48650499999712,
+        "p95_ms": 156.3070919999991,
+        "samples_ms": [
+          156.3070919999991,
+          107.48650499999712,
+          92.16743700000006
+        ]
+      },
+      "delta_median_ms": 2.066042999998899,
+      "delta_median_pct": 1.959812128312377
+    },
+    {
+      "width": 1280,
+      "flow": "search",
+      "before": {
+        "n": 3,
+        "median_ms": 14.408664000002318,
+        "p95_ms": 17.10598100000061,
+        "samples_ms": [
+          17.10598100000061,
+          13.420461999998224,
+          14.408664000002318
+        ]
+      },
+      "final": {
+        "n": 3,
+        "median_ms": 14.151265000000421,
+        "p95_ms": 15.964044000000285,
+        "samples_ms": [
+          15.964044000000285,
+          13.526955999997881,
+          14.151265000000421
+        ]
+      },
+      "delta_median_ms": -0.25739900000189664,
+      "delta_median_pct": -1.7864182272683604
+    },
+    {
+      "width": 1280,
+      "flow": "keyboard_cull",
+      "before": {
+        "n": 3,
+        "median_ms": 14.995550999999978,
+        "p95_ms": 15.98189800000182,
+        "samples_ms": [
+          14.656341999998403,
+          15.98189800000182,
+          14.995550999999978
+        ]
+      },
+      "final": {
+        "n": 3,
+        "median_ms": 15.09359300000142,
+        "p95_ms": 16.657364000002417,
+        "samples_ms": [
+          14.464224000003014,
+          16.657364000002417,
+          15.09359300000142
+        ]
+      },
+      "delta_median_ms": 0.09804200000144192,
+      "delta_median_pct": 0.6538072525740679
+    },
+    {
+      "width": 1280,
+      "flow": "develop",
+      "before": {
+        "n": 3,
+        "median_ms": 136.13318000000072,
+        "p95_ms": 137.00054600000294,
+        "samples_ms": [
+          136.13318000000072,
+          134.6361849999994,
+          137.00054600000294
+        ]
+      },
+      "final": {
+        "n": 3,
+        "median_ms": 136.55154400000174,
+        "p95_ms": 137.59289799999897,
+        "samples_ms": [
+          137.59289799999897,
+          135.43868699999803,
+          136.55154400000174
+        ]
+      },
+      "delta_median_ms": 0.41836400000102003,
+      "delta_median_pct": 0.3073196409582257
+    },
+    {
+      "width": 1280,
+      "flow": "detail100",
+      "before": {
+        "n": 3,
+        "median_ms": 336.0983099999976,
+        "p95_ms": 343.6442969999989,
+        "samples_ms": [
+          343.6442969999989,
+          336.0983099999976,
+          333.76756699999896
+        ]
+      },
+      "final": {
+        "n": 3,
+        "median_ms": 335.41984599999705,
+        "p95_ms": 344.6968949999973,
+        "samples_ms": [
+          344.6968949999973,
+          335.41984599999705,
+          334.48462799999834
+        ]
+      },
+      "delta_median_ms": -0.6784640000005311,
+      "delta_median_pct": -0.20186474606210814
+    },
+    {
+      "width": 1280,
+      "flow": "back_to_library",
+      "before": {
+        "n": 3,
+        "median_ms": 21.259891000001517,
+        "p95_ms": 49.979708999999275,
+        "samples_ms": [
+          49.979708999999275,
+          20.751592000000528,
+          21.259891000001517
+        ]
+      },
+      "final": {
+        "n": 3,
+        "median_ms": 20.659888999998657,
+        "p95_ms": 49.21942599999966,
+        "samples_ms": [
+          49.21942599999966,
+          19.451610999996774,
+          20.659888999998657
+        ]
+      },
+      "delta_median_ms": -0.6000020000028599,
+      "delta_median_pct": -2.822225193924166
+    },
+    {
+      "width": 1280,
+      "flow": "review_retry",
+      "before": {
+        "n": 1,
+        "median_ms": 66.08702500000072,
+        "p95_ms": 66.08702500000072,
+        "samples_ms": [
+          66.08702500000072
+        ]
+      },
+      "final": {
+        "n": 1,
+        "median_ms": 65.53608100000201,
+        "p95_ms": 65.53608100000201,
+        "samples_ms": [
+          65.53608100000201
+        ]
+      },
+      "delta_median_ms": -0.550943999998708,
+      "delta_median_pct": -0.8336643993260395
+    },
+    {
+      "width": 1280,
+      "flow": "save_retry",
+      "before": {
+        "n": 1,
+        "median_ms": 51.738775000001624,
+        "p95_ms": 51.738775000001624,
+        "samples_ms": [
+          51.738775000001624
+        ]
+      },
+      "final": {
+        "n": 1,
+        "median_ms": 54.11837799999921,
+        "p95_ms": 54.11837799999921,
+        "samples_ms": [
+          54.11837799999921
+        ]
+      },
+      "delta_median_ms": 2.379602999997587,
+      "delta_median_pct": 4.599264284856974
+    },
+    {
+      "width": 1280,
+      "flow": "raw_develop",
+      "before": {
+        "n": 1,
+        "median_ms": 242.50631099999737,
+        "p95_ms": 242.50631099999737,
+        "samples_ms": [
+          242.50631099999737
+        ]
+      },
+      "final": {
+        "n": 1,
+        "median_ms": 244.0434669999995,
+        "p95_ms": 244.0434669999995,
+        "samples_ms": [
+          244.0434669999995
+        ]
+      },
+      "delta_median_ms": 1.5371560000021418,
+      "delta_median_pct": 0.6338622667853677
+    },
+    {
+      "width": 1280,
+      "flow": "raw_detail100",
+      "before": {
+        "n": 3,
+        "median_ms": 851.4105830000008,
+        "p95_ms": 853.3745940000008,
+        "samples_ms": [
+          853.3745940000008,
+          851.4105830000008,
+          850.1741399999992
+        ]
+      },
+      "final": {
+        "n": 3,
+        "median_ms": 854.2151679999988,
+        "p95_ms": 855.7424540000029,
+        "samples_ms": [
+          855.7424540000029,
+          854.2151679999988,
+          851.7541770000025
+        ]
+      },
+      "delta_median_ms": 2.804584999998042,
+      "delta_median_pct": 0.32940452655825236
+    },
+    {
+      "width": 1280,
+      "flow": "detail_retry",
+      "before": {
+        "n": 1,
+        "median_ms": 246.03272699999798,
+        "p95_ms": 246.03272699999798,
+        "samples_ms": [
+          246.03272699999798
+        ]
+      },
+      "final": {
+        "n": 1,
+        "median_ms": 245.34792000000016,
+        "p95_ms": 245.34792000000016,
+        "samples_ms": [
+          245.34792000000016
+        ]
+      },
+      "delta_median_ms": -0.6848069999978179,
+      "delta_median_pct": -0.2783397998908588
+    }
+  ],
+  "browser_request_audit": [
+    {
+      "width": 1440,
+      "before": {
+        "raw": 93,
+        "thumbnailRaw": 55,
+        "thumbnailUnique": 13,
+        "byPhase": {
+          "library_load": {
+            "raw": 57,
+            "thumbnail": 39,
+            "preview": 3,
+            "detail": 0,
+            "review": 0
+          },
+          "keyboard_cull": {
+            "raw": 3,
+            "thumbnail": 0,
+            "preview": 0,
+            "detail": 0,
+            "review": 3
+          },
+          "develop": {
+            "raw": 3,
+            "thumbnail": 0,
+            "preview": 3,
+            "detail": 0,
+            "review": 0
+          },
+          "detail100": {
+            "raw": 3,
+            "thumbnail": 0,
+            "preview": 0,
+            "detail": 3,
+            "review": 0
+          },
+          "injected_review_failure": {
+            "raw": 1,
+            "thumbnail": 0,
+            "preview": 0,
+            "detail": 0,
+            "review": 1
+          },
+          "review_retry": {
+            "raw": 2,
+            "thumbnail": 1,
+            "preview": 0,
+            "detail": 0,
+            "review": 1
+          },
+          "injected_save_failure": {
+            "raw": 2,
+            "thumbnail": 0,
+            "preview": 1,
+            "detail": 0,
+            "review": 0
+          },
+          "save_retry": {
+            "raw": 2,
+            "thumbnail": 1,
+            "preview": 0,
+            "detail": 0,
+            "review": 0
+          },
+          "raw": {
+            "raw": 1,
+            "thumbnail": 1,
+            "preview": 0,
+            "detail": 0,
+            "review": 0
+          },
+          "raw_develop": {
+            "raw": 1,
+            "thumbnail": 0,
+            "preview": 1,
+            "detail": 0,
+            "review": 0
+          },
+          "raw_detail100": {
+            "raw": 3,
+            "thumbnail": 0,
+            "preview": 0,
+            "detail": 3,
+            "review": 0
+          },
+          "injected_detail_failure": {
+            "raw": 1,
+            "thumbnail": 0,
+            "preview": 0,
+            "detail": 1,
+            "review": 0
+          },
+          "detail_retry": {
+            "raw": 1,
+            "thumbnail": 0,
+            "preview": 0,
+            "detail": 1,
+            "review": 0
+          },
+          "supplemental_geometry": {
+            "raw": 13,
+            "thumbnail": 13,
+            "preview": 0,
+            "detail": 0,
+            "review": 0
+          }
+        }
+      },
+      "final": {
+        "raw": 95,
+        "thumbnailRaw": 55,
+        "thumbnailUnique": 13,
+        "byPhase": {
+          "library_load": {
+            "raw": 57,
+            "thumbnail": 39,
+            "preview": 3,
+            "detail": 0,
+            "review": 0
+          },
+          "keyboard_cull": {
+            "raw": 3,
+            "thumbnail": 0,
+            "preview": 0,
+            "detail": 0,
+            "review": 3
+          },
+          "develop": {
+            "raw": 3,
+            "thumbnail": 0,
+            "preview": 3,
+            "detail": 0,
+            "review": 0
+          },
+          "detail100": {
+            "raw": 3,
+            "thumbnail": 0,
+            "preview": 0,
+            "detail": 3,
+            "review": 0
+          },
+          "injected_review_failure": {
+            "raw": 1,
+            "thumbnail": 0,
+            "preview": 0,
+            "detail": 0,
+            "review": 1
+          },
+          "review_retry": {
+            "raw": 2,
+            "thumbnail": 1,
+            "preview": 0,
+            "detail": 0,
+            "review": 1
+          },
+          "injected_save_failure": {
+            "raw": 3,
+            "thumbnail": 0,
+            "preview": 1,
+            "detail": 0,
+            "review": 0
+          },
+          "save_retry": {
+            "raw": 3,
+            "thumbnail": 1,
+            "preview": 0,
+            "detail": 0,
+            "review": 0
+          },
+          "raw": {
+            "raw": 1,
+            "thumbnail": 1,
+            "preview": 0,
+            "detail": 0,
+            "review": 0
+          },
+          "raw_develop": {
+            "raw": 1,
+            "thumbnail": 0,
+            "preview": 1,
+            "detail": 0,
+            "review": 0
+          },
+          "raw_detail100": {
+            "raw": 3,
+            "thumbnail": 0,
+            "preview": 0,
+            "detail": 3,
+            "review": 0
+          },
+          "injected_detail_failure": {
+            "raw": 1,
+            "thumbnail": 0,
+            "preview": 0,
+            "detail": 1,
+            "review": 0
+          },
+          "detail_retry": {
+            "raw": 1,
+            "thumbnail": 0,
+            "preview": 0,
+            "detail": 1,
+            "review": 0
+          },
+          "supplemental_geometry": {
+            "raw": 13,
+            "thumbnail": 13,
+            "preview": 0,
+            "detail": 0,
+            "review": 0
+          }
+        }
+      },
+      "phases": {
+        "detail100": {
+          "before": {
+            "POST /api/images/{id}/detail": 3
+          },
+          "final": {
+            "POST /api/images/{id}/detail": 3
+          },
+          "added": {},
+          "removed": {}
+        },
+        "detail_retry": {
+          "before": {
+            "POST /api/images/{id}/detail": 1
+          },
+          "final": {
+            "POST /api/images/{id}/detail": 1
+          },
+          "added": {},
+          "removed": {}
+        },
+        "develop": {
+          "before": {
+            "POST /api/images/{id}/preview": 3
+          },
+          "final": {
+            "POST /api/images/{id}/preview": 3
+          },
+          "added": {},
+          "removed": {}
+        },
+        "injected_detail_failure": {
+          "before": {
+            "POST /api/images/{id}/detail": 1
+          },
+          "final": {
+            "POST /api/images/{id}/detail": 1
+          },
+          "added": {},
+          "removed": {}
+        },
+        "injected_review_failure": {
+          "before": {
+            "PATCH /api/images/{id}/review": 1
+          },
+          "final": {
+            "PATCH /api/images/{id}/review": 1
+          },
+          "added": {},
+          "removed": {}
+        },
+        "injected_save_failure": {
+          "before": {
+            "POST /api/images/{id}/preview": 1,
+            "PUT /api/images/{id}/adjustments": 1
+          },
+          "final": {
+            "GET /api/images/{id}": 1,
+            "POST /api/images/{id}/preview": 1,
+            "PUT /api/images/{id}/adjustments": 1
+          },
+          "added": {
+            "GET /api/images/{id}": 1
+          },
+          "removed": {}
+        },
+        "keyboard_cull": {
+          "before": {
+            "PATCH /api/images/{id}/review": 3
+          },
+          "final": {
+            "PATCH /api/images/{id}/review": 3
+          },
+          "added": {},
+          "removed": {}
+        },
+        "library_load": {
+          "before": {
+            "GET /": 3,
+            "GET /api/health": 3,
+            "GET /api/images": 3,
+            "GET /api/images/{id}/thumbnail": 39,
+            "GET /assets/bundle.css": 3,
+            "GET /assets/bundle.js": 3,
+            "POST /api/images/{id}/preview": 3
+          },
+          "final": {
+            "GET /": 3,
+            "GET /api/health": 3,
+            "GET /api/images": 3,
+            "GET /api/images/{id}/thumbnail": 39,
+            "GET /assets/bundle.css": 3,
+            "GET /assets/bundle.js": 3,
+            "POST /api/images/{id}/preview": 3
+          },
+          "added": {},
+          "removed": {}
+        },
+        "raw": {
+          "before": {
+            "GET /api/images/{id}/thumbnail": 1
+          },
+          "final": {
+            "GET /api/images/{id}/thumbnail": 1
+          },
+          "added": {},
+          "removed": {}
+        },
+        "raw_detail100": {
+          "before": {
+            "POST /api/images/{id}/detail": 3
+          },
+          "final": {
+            "POST /api/images/{id}/detail": 3
+          },
+          "added": {},
+          "removed": {}
+        },
+        "raw_develop": {
+          "before": {
+            "POST /api/images/{id}/preview": 1
+          },
+          "final": {
+            "POST /api/images/{id}/preview": 1
+          },
+          "added": {},
+          "removed": {}
+        },
+        "review_retry": {
+          "before": {
+            "GET /api/images/{id}/thumbnail": 1,
+            "PATCH /api/images/{id}/review": 1
+          },
+          "final": {
+            "GET /api/images/{id}/thumbnail": 1,
+            "PATCH /api/images/{id}/review": 1
+          },
+          "added": {},
+          "removed": {}
+        },
+        "save_retry": {
+          "before": {
+            "GET /api/images/{id}/thumbnail": 1,
+            "PUT /api/images/{id}/adjustments": 1
+          },
+          "final": {
+            "GET /api/images/{id}": 1,
+            "GET /api/images/{id}/thumbnail": 1,
+            "PUT /api/images/{id}/adjustments": 1
+          },
+          "added": {
+            "GET /api/images/{id}": 1
+          },
+          "removed": {}
+        },
+        "supplemental_geometry": {
+          "before": {
+            "GET /api/images/{id}/thumbnail": 13
+          },
+          "final": {
+            "GET /api/images/{id}/thumbnail": 13
+          },
+          "added": {},
+          "removed": {}
+        }
+      },
+      "errors": [],
+      "transport_failures": [],
+      "console_errors": [
+        {
+          "phase": "injected_review_failure",
+          "message": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+        },
+        {
+          "phase": "injected_save_failure",
+          "message": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+        },
+        {
+          "phase": "injected_detail_failure",
+          "message": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "before": {
+        "raw": 93,
+        "thumbnailRaw": 55,
+        "thumbnailUnique": 13,
+        "byPhase": {
+          "library_load": {
+            "raw": 57,
+            "thumbnail": 39,
+            "preview": 3,
+            "detail": 0,
+            "review": 0
+          },
+          "keyboard_cull": {
+            "raw": 3,
+            "thumbnail": 0,
+            "preview": 0,
+            "detail": 0,
+            "review": 3
+          },
+          "develop": {
+            "raw": 3,
+            "thumbnail": 0,
+            "preview": 3,
+            "detail": 0,
+            "review": 0
+          },
+          "detail100": {
+            "raw": 3,
+            "thumbnail": 0,
+            "preview": 0,
+            "detail": 3,
+            "review": 0
+          },
+          "injected_review_failure": {
+            "raw": 1,
+            "thumbnail": 0,
+            "preview": 0,
+            "detail": 0,
+            "review": 1
+          },
+          "review_retry": {
+            "raw": 2,
+            "thumbnail": 1,
+            "preview": 0,
+            "detail": 0,
+            "review": 1
+          },
+          "injected_save_failure": {
+            "raw": 2,
+            "thumbnail": 0,
+            "preview": 1,
+            "detail": 0,
+            "review": 0
+          },
+          "save_retry": {
+            "raw": 2,
+            "thumbnail": 1,
+            "preview": 0,
+            "detail": 0,
+            "review": 0
+          },
+          "raw": {
+            "raw": 1,
+            "thumbnail": 1,
+            "preview": 0,
+            "detail": 0,
+            "review": 0
+          },
+          "raw_develop": {
+            "raw": 1,
+            "thumbnail": 0,
+            "preview": 1,
+            "detail": 0,
+            "review": 0
+          },
+          "raw_detail100": {
+            "raw": 3,
+            "thumbnail": 0,
+            "preview": 0,
+            "detail": 3,
+            "review": 0
+          },
+          "injected_detail_failure": {
+            "raw": 1,
+            "thumbnail": 0,
+            "preview": 0,
+            "detail": 1,
+            "review": 0
+          },
+          "detail_retry": {
+            "raw": 1,
+            "thumbnail": 0,
+            "preview": 0,
+            "detail": 1,
+            "review": 0
+          },
+          "supplemental_geometry": {
+            "raw": 13,
+            "thumbnail": 13,
+            "preview": 0,
+            "detail": 0,
+            "review": 0
+          }
+        }
+      },
+      "final": {
+        "raw": 95,
+        "thumbnailRaw": 55,
+        "thumbnailUnique": 13,
+        "byPhase": {
+          "library_load": {
+            "raw": 57,
+            "thumbnail": 39,
+            "preview": 3,
+            "detail": 0,
+            "review": 0
+          },
+          "keyboard_cull": {
+            "raw": 3,
+            "thumbnail": 0,
+            "preview": 0,
+            "detail": 0,
+            "review": 3
+          },
+          "develop": {
+            "raw": 3,
+            "thumbnail": 0,
+            "preview": 3,
+            "detail": 0,
+            "review": 0
+          },
+          "detail100": {
+            "raw": 3,
+            "thumbnail": 0,
+            "preview": 0,
+            "detail": 3,
+            "review": 0
+          },
+          "injected_review_failure": {
+            "raw": 1,
+            "thumbnail": 0,
+            "preview": 0,
+            "detail": 0,
+            "review": 1
+          },
+          "review_retry": {
+            "raw": 2,
+            "thumbnail": 1,
+            "preview": 0,
+            "detail": 0,
+            "review": 1
+          },
+          "injected_save_failure": {
+            "raw": 3,
+            "thumbnail": 0,
+            "preview": 1,
+            "detail": 0,
+            "review": 0
+          },
+          "save_retry": {
+            "raw": 3,
+            "thumbnail": 1,
+            "preview": 0,
+            "detail": 0,
+            "review": 0
+          },
+          "raw": {
+            "raw": 1,
+            "thumbnail": 1,
+            "preview": 0,
+            "detail": 0,
+            "review": 0
+          },
+          "raw_develop": {
+            "raw": 1,
+            "thumbnail": 0,
+            "preview": 1,
+            "detail": 0,
+            "review": 0
+          },
+          "raw_detail100": {
+            "raw": 3,
+            "thumbnail": 0,
+            "preview": 0,
+            "detail": 3,
+            "review": 0
+          },
+          "injected_detail_failure": {
+            "raw": 1,
+            "thumbnail": 0,
+            "preview": 0,
+            "detail": 1,
+            "review": 0
+          },
+          "detail_retry": {
+            "raw": 1,
+            "thumbnail": 0,
+            "preview": 0,
+            "detail": 1,
+            "review": 0
+          },
+          "supplemental_geometry": {
+            "raw": 13,
+            "thumbnail": 13,
+            "preview": 0,
+            "detail": 0,
+            "review": 0
+          }
+        }
+      },
+      "phases": {
+        "detail100": {
+          "before": {
+            "POST /api/images/{id}/detail": 3
+          },
+          "final": {
+            "POST /api/images/{id}/detail": 3
+          },
+          "added": {},
+          "removed": {}
+        },
+        "detail_retry": {
+          "before": {
+            "POST /api/images/{id}/detail": 1
+          },
+          "final": {
+            "POST /api/images/{id}/detail": 1
+          },
+          "added": {},
+          "removed": {}
+        },
+        "develop": {
+          "before": {
+            "POST /api/images/{id}/preview": 3
+          },
+          "final": {
+            "POST /api/images/{id}/preview": 3
+          },
+          "added": {},
+          "removed": {}
+        },
+        "injected_detail_failure": {
+          "before": {
+            "POST /api/images/{id}/detail": 1
+          },
+          "final": {
+            "POST /api/images/{id}/detail": 1
+          },
+          "added": {},
+          "removed": {}
+        },
+        "injected_review_failure": {
+          "before": {
+            "PATCH /api/images/{id}/review": 1
+          },
+          "final": {
+            "PATCH /api/images/{id}/review": 1
+          },
+          "added": {},
+          "removed": {}
+        },
+        "injected_save_failure": {
+          "before": {
+            "POST /api/images/{id}/preview": 1,
+            "PUT /api/images/{id}/adjustments": 1
+          },
+          "final": {
+            "GET /api/images/{id}": 1,
+            "POST /api/images/{id}/preview": 1,
+            "PUT /api/images/{id}/adjustments": 1
+          },
+          "added": {
+            "GET /api/images/{id}": 1
+          },
+          "removed": {}
+        },
+        "keyboard_cull": {
+          "before": {
+            "PATCH /api/images/{id}/review": 3
+          },
+          "final": {
+            "PATCH /api/images/{id}/review": 3
+          },
+          "added": {},
+          "removed": {}
+        },
+        "library_load": {
+          "before": {
+            "GET /": 3,
+            "GET /api/health": 3,
+            "GET /api/images": 3,
+            "GET /api/images/{id}/thumbnail": 39,
+            "GET /assets/bundle.css": 3,
+            "GET /assets/bundle.js": 3,
+            "POST /api/images/{id}/preview": 3
+          },
+          "final": {
+            "GET /": 3,
+            "GET /api/health": 3,
+            "GET /api/images": 3,
+            "GET /api/images/{id}/thumbnail": 39,
+            "GET /assets/bundle.css": 3,
+            "GET /assets/bundle.js": 3,
+            "POST /api/images/{id}/preview": 3
+          },
+          "added": {},
+          "removed": {}
+        },
+        "raw": {
+          "before": {
+            "GET /api/images/{id}/thumbnail": 1
+          },
+          "final": {
+            "GET /api/images/{id}/thumbnail": 1
+          },
+          "added": {},
+          "removed": {}
+        },
+        "raw_detail100": {
+          "before": {
+            "POST /api/images/{id}/detail": 3
+          },
+          "final": {
+            "POST /api/images/{id}/detail": 3
+          },
+          "added": {},
+          "removed": {}
+        },
+        "raw_develop": {
+          "before": {
+            "POST /api/images/{id}/preview": 1
+          },
+          "final": {
+            "POST /api/images/{id}/preview": 1
+          },
+          "added": {},
+          "removed": {}
+        },
+        "review_retry": {
+          "before": {
+            "GET /api/images/{id}/thumbnail": 1,
+            "PATCH /api/images/{id}/review": 1
+          },
+          "final": {
+            "GET /api/images/{id}/thumbnail": 1,
+            "PATCH /api/images/{id}/review": 1
+          },
+          "added": {},
+          "removed": {}
+        },
+        "save_retry": {
+          "before": {
+            "GET /api/images/{id}/thumbnail": 1,
+            "PUT /api/images/{id}/adjustments": 1
+          },
+          "final": {
+            "GET /api/images/{id}": 1,
+            "GET /api/images/{id}/thumbnail": 1,
+            "PUT /api/images/{id}/adjustments": 1
+          },
+          "added": {
+            "GET /api/images/{id}": 1
+          },
+          "removed": {}
+        },
+        "supplemental_geometry": {
+          "before": {
+            "GET /api/images/{id}/thumbnail": 13
+          },
+          "final": {
+            "GET /api/images/{id}/thumbnail": 13
+          },
+          "added": {},
+          "removed": {}
+        }
+      },
+      "errors": [],
+      "transport_failures": [],
+      "console_errors": [
+        {
+          "phase": "injected_review_failure",
+          "message": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+        },
+        {
+          "phase": "injected_save_failure",
+          "message": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+        },
+        {
+          "phase": "injected_detail_failure",
+          "message": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+        }
+      ]
+    },
+    {
+      "width": 1280,
+      "before": {
+        "raw": 93,
+        "thumbnailRaw": 55,
+        "thumbnailUnique": 13,
+        "byPhase": {
+          "library_load": {
+            "raw": 57,
+            "thumbnail": 39,
+            "preview": 3,
+            "detail": 0,
+            "review": 0
+          },
+          "keyboard_cull": {
+            "raw": 3,
+            "thumbnail": 0,
+            "preview": 0,
+            "detail": 0,
+            "review": 3
+          },
+          "develop": {
+            "raw": 3,
+            "thumbnail": 0,
+            "preview": 3,
+            "detail": 0,
+            "review": 0
+          },
+          "detail100": {
+            "raw": 3,
+            "thumbnail": 0,
+            "preview": 0,
+            "detail": 3,
+            "review": 0
+          },
+          "injected_review_failure": {
+            "raw": 1,
+            "thumbnail": 0,
+            "preview": 0,
+            "detail": 0,
+            "review": 1
+          },
+          "review_retry": {
+            "raw": 2,
+            "thumbnail": 1,
+            "preview": 0,
+            "detail": 0,
+            "review": 1
+          },
+          "injected_save_failure": {
+            "raw": 2,
+            "thumbnail": 0,
+            "preview": 1,
+            "detail": 0,
+            "review": 0
+          },
+          "save_retry": {
+            "raw": 2,
+            "thumbnail": 1,
+            "preview": 0,
+            "detail": 0,
+            "review": 0
+          },
+          "raw": {
+            "raw": 1,
+            "thumbnail": 1,
+            "preview": 0,
+            "detail": 0,
+            "review": 0
+          },
+          "raw_develop": {
+            "raw": 1,
+            "thumbnail": 0,
+            "preview": 1,
+            "detail": 0,
+            "review": 0
+          },
+          "raw_detail100": {
+            "raw": 3,
+            "thumbnail": 0,
+            "preview": 0,
+            "detail": 3,
+            "review": 0
+          },
+          "injected_detail_failure": {
+            "raw": 1,
+            "thumbnail": 0,
+            "preview": 0,
+            "detail": 1,
+            "review": 0
+          },
+          "detail_retry": {
+            "raw": 1,
+            "thumbnail": 0,
+            "preview": 0,
+            "detail": 1,
+            "review": 0
+          },
+          "supplemental_geometry": {
+            "raw": 13,
+            "thumbnail": 13,
+            "preview": 0,
+            "detail": 0,
+            "review": 0
+          }
+        }
+      },
+      "final": {
+        "raw": 95,
+        "thumbnailRaw": 55,
+        "thumbnailUnique": 13,
+        "byPhase": {
+          "library_load": {
+            "raw": 57,
+            "thumbnail": 39,
+            "preview": 3,
+            "detail": 0,
+            "review": 0
+          },
+          "keyboard_cull": {
+            "raw": 3,
+            "thumbnail": 0,
+            "preview": 0,
+            "detail": 0,
+            "review": 3
+          },
+          "develop": {
+            "raw": 3,
+            "thumbnail": 0,
+            "preview": 3,
+            "detail": 0,
+            "review": 0
+          },
+          "detail100": {
+            "raw": 3,
+            "thumbnail": 0,
+            "preview": 0,
+            "detail": 3,
+            "review": 0
+          },
+          "injected_review_failure": {
+            "raw": 1,
+            "thumbnail": 0,
+            "preview": 0,
+            "detail": 0,
+            "review": 1
+          },
+          "review_retry": {
+            "raw": 2,
+            "thumbnail": 1,
+            "preview": 0,
+            "detail": 0,
+            "review": 1
+          },
+          "injected_save_failure": {
+            "raw": 3,
+            "thumbnail": 0,
+            "preview": 1,
+            "detail": 0,
+            "review": 0
+          },
+          "save_retry": {
+            "raw": 3,
+            "thumbnail": 1,
+            "preview": 0,
+            "detail": 0,
+            "review": 0
+          },
+          "raw": {
+            "raw": 1,
+            "thumbnail": 1,
+            "preview": 0,
+            "detail": 0,
+            "review": 0
+          },
+          "raw_develop": {
+            "raw": 1,
+            "thumbnail": 0,
+            "preview": 1,
+            "detail": 0,
+            "review": 0
+          },
+          "raw_detail100": {
+            "raw": 3,
+            "thumbnail": 0,
+            "preview": 0,
+            "detail": 3,
+            "review": 0
+          },
+          "injected_detail_failure": {
+            "raw": 1,
+            "thumbnail": 0,
+            "preview": 0,
+            "detail": 1,
+            "review": 0
+          },
+          "detail_retry": {
+            "raw": 1,
+            "thumbnail": 0,
+            "preview": 0,
+            "detail": 1,
+            "review": 0
+          },
+          "supplemental_geometry": {
+            "raw": 13,
+            "thumbnail": 13,
+            "preview": 0,
+            "detail": 0,
+            "review": 0
+          }
+        }
+      },
+      "phases": {
+        "detail100": {
+          "before": {
+            "POST /api/images/{id}/detail": 3
+          },
+          "final": {
+            "POST /api/images/{id}/detail": 3
+          },
+          "added": {},
+          "removed": {}
+        },
+        "detail_retry": {
+          "before": {
+            "POST /api/images/{id}/detail": 1
+          },
+          "final": {
+            "POST /api/images/{id}/detail": 1
+          },
+          "added": {},
+          "removed": {}
+        },
+        "develop": {
+          "before": {
+            "POST /api/images/{id}/preview": 3
+          },
+          "final": {
+            "POST /api/images/{id}/preview": 3
+          },
+          "added": {},
+          "removed": {}
+        },
+        "injected_detail_failure": {
+          "before": {
+            "POST /api/images/{id}/detail": 1
+          },
+          "final": {
+            "POST /api/images/{id}/detail": 1
+          },
+          "added": {},
+          "removed": {}
+        },
+        "injected_review_failure": {
+          "before": {
+            "PATCH /api/images/{id}/review": 1
+          },
+          "final": {
+            "PATCH /api/images/{id}/review": 1
+          },
+          "added": {},
+          "removed": {}
+        },
+        "injected_save_failure": {
+          "before": {
+            "POST /api/images/{id}/preview": 1,
+            "PUT /api/images/{id}/adjustments": 1
+          },
+          "final": {
+            "GET /api/images/{id}": 1,
+            "POST /api/images/{id}/preview": 1,
+            "PUT /api/images/{id}/adjustments": 1
+          },
+          "added": {
+            "GET /api/images/{id}": 1
+          },
+          "removed": {}
+        },
+        "keyboard_cull": {
+          "before": {
+            "PATCH /api/images/{id}/review": 3
+          },
+          "final": {
+            "PATCH /api/images/{id}/review": 3
+          },
+          "added": {},
+          "removed": {}
+        },
+        "library_load": {
+          "before": {
+            "GET /": 3,
+            "GET /api/health": 3,
+            "GET /api/images": 3,
+            "GET /api/images/{id}/thumbnail": 39,
+            "GET /assets/bundle.css": 3,
+            "GET /assets/bundle.js": 3,
+            "POST /api/images/{id}/preview": 3
+          },
+          "final": {
+            "GET /": 3,
+            "GET /api/health": 3,
+            "GET /api/images": 3,
+            "GET /api/images/{id}/thumbnail": 39,
+            "GET /assets/bundle.css": 3,
+            "GET /assets/bundle.js": 3,
+            "POST /api/images/{id}/preview": 3
+          },
+          "added": {},
+          "removed": {}
+        },
+        "raw": {
+          "before": {
+            "GET /api/images/{id}/thumbnail": 1
+          },
+          "final": {
+            "GET /api/images/{id}/thumbnail": 1
+          },
+          "added": {},
+          "removed": {}
+        },
+        "raw_detail100": {
+          "before": {
+            "POST /api/images/{id}/detail": 3
+          },
+          "final": {
+            "POST /api/images/{id}/detail": 3
+          },
+          "added": {},
+          "removed": {}
+        },
+        "raw_develop": {
+          "before": {
+            "POST /api/images/{id}/preview": 1
+          },
+          "final": {
+            "POST /api/images/{id}/preview": 1
+          },
+          "added": {},
+          "removed": {}
+        },
+        "review_retry": {
+          "before": {
+            "GET /api/images/{id}/thumbnail": 1,
+            "PATCH /api/images/{id}/review": 1
+          },
+          "final": {
+            "GET /api/images/{id}/thumbnail": 1,
+            "PATCH /api/images/{id}/review": 1
+          },
+          "added": {},
+          "removed": {}
+        },
+        "save_retry": {
+          "before": {
+            "GET /api/images/{id}/thumbnail": 1,
+            "PUT /api/images/{id}/adjustments": 1
+          },
+          "final": {
+            "GET /api/images/{id}": 1,
+            "GET /api/images/{id}/thumbnail": 1,
+            "PUT /api/images/{id}/adjustments": 1
+          },
+          "added": {
+            "GET /api/images/{id}": 1
+          },
+          "removed": {}
+        },
+        "supplemental_geometry": {
+          "before": {
+            "GET /api/images/{id}/thumbnail": 13
+          },
+          "final": {
+            "GET /api/images/{id}/thumbnail": 13
+          },
+          "added": {},
+          "removed": {}
+        }
+      },
+      "errors": [],
+      "transport_failures": [],
+      "console_errors": [
+        {
+          "phase": "injected_review_failure",
+          "message": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+        },
+        {
+          "phase": "injected_save_failure",
+          "message": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+        },
+        {
+          "phase": "injected_detail_failure",
+          "message": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+        }
+      ]
+    }
+  ],
+  "browser_requests_before": 279,
+  "browser_requests_final": 285,
+  "browser_thumbnails_before": 165,
+  "browser_thumbnails_final": 165,
+  "actual_import_ms": {
+    "n": 1,
+    "before": 1956.4740390000002,
+    "final": 1964.327053
+  },
+  "backend_deltas": {
+    "cold_pair": {
+      "before": {
+        "n": 6,
+        "median_ms": 2051.600666018203,
+        "p95_ms": 2056.581088923849,
+        "samples_ms": [
+          2042.19613596797,
+          2053.924864041619,
+          2043.2427159976214,
+          2055.2036109147593,
+          2049.276467994787,
+          2056.581088923849
+        ]
+      },
+      "final": {
+        "n": 6,
+        "median_ms": 2048.46668348182,
+        "p95_ms": 2071.3931729551405,
+        "samples_ms": [
+          2044.8694629594684,
+          2052.0639040041715,
+          2035.193499061279,
+          2071.3931729551405,
+          2035.0470250705257,
+          2052.802628953941
+        ]
+      },
+      "delta_median_ms": -3.133982536382973,
+      "delta_median_pct": -0.1527579215727881,
+      "before_native_decodes": 6,
+      "final_native_decodes": 6
+    },
+    "warm_alternating_pair": {
+      "before": {
+        "n": 6,
+        "median_ms": 182.0184700191021,
+        "p95_ms": 182.40399099886417,
+        "samples_ms": [
+          181.88814003951848,
+          181.7153450101614,
+          182.14879999868572,
+          181.8678000709042,
+          182.39301501307636,
+          182.40399099886417
+        ]
+      },
+      "final": {
+        "n": 6,
+        "median_ms": 182.25689802784473,
+        "p95_ms": 182.61366989463568,
+        "samples_ms": [
+          181.4735640073195,
+          182.08753399085253,
+          182.61366989463568,
+          182.12922499515116,
+          182.45487299282104,
+          182.3845710605383
+        ]
+      },
+      "delta_median_ms": 0.23842800874263048,
+      "delta_median_pct": 0.13099110695613536,
+      "before_native_decodes": 0,
+      "final_native_decodes": 0
+    },
+    "same_B_warm": {
+      "before": {
+        "n": 6,
+        "median_ms": 181.94724642671645,
+        "p95_ms": 182.16374097391963,
+        "samples_ms": [
+          181.98775290511549,
+          181.67488696053624,
+          181.55284994281828,
+          181.9067399483174,
+          182.10178997833282,
+          182.16374097391963
+        ]
+      },
+      "final": {
+        "n": 6,
+        "median_ms": 181.6645670332946,
+        "p95_ms": 182.22105398308486,
+        "samples_ms": [
+          181.187431095168,
+          180.88956305291504,
+          182.22105398308486,
+          181.71639810316265,
+          181.61273596342653,
+          181.7883619805798
+        ]
+      },
+      "delta_median_ms": -0.28267939342185855,
+      "delta_median_pct": -0.15536338085540002,
+      "before_native_decodes": 0,
+      "final_native_decodes": 0
+    }
+  },
+  "backend_pair_sums": {
+    "cold_pair": {
+      "before": {
+        "n": 3,
+        "median_ms": 4098.446326912381,
+        "p95_ms": 4105.857556918636,
+        "samples_ms": [
+          4096.121000009589,
+          4098.446326912381,
+          4105.857556918636
+        ]
+      },
+      "final": {
+        "n": 3,
+        "median_ms": 4096.93336696364,
+        "p95_ms": 4106.5866720164195,
+        "samples_ms": [
+          4096.93336696364,
+          4106.5866720164195,
+          4087.849654024467
+        ]
+      },
+      "delta_median_ms": -1.5129599487408996,
+      "delta_median_pct": -0.036915451077301764
+    },
+    "warm_alternating_pair": {
+      "before": {
+        "n": 3,
+        "median_ms": 364.0166000695899,
+        "p95_ms": 364.79700601194054,
+        "samples_ms": [
+          363.6034850496799,
+          364.0166000695899,
+          364.79700601194054
+        ]
+      },
+      "final": {
+        "n": 3,
+        "median_ms": 364.74289488978684,
+        "p95_ms": 364.83944405335933,
+        "samples_ms": [
+          363.56109799817204,
+          364.74289488978684,
+          364.83944405335933
+        ]
+      },
+      "delta_median_ms": 0.7262948201969266,
+      "delta_median_pct": 0.19952244487149162
+    }
+  },
+  "feature": [
+    {
+      "width": 1440,
+      "flows": {
+        "category_copy": {
+          "n": 3,
+          "median_ms": 630.3392589999999,
+          "p95_ms": 635.2096290000009,
+          "samples_ms": [
+            630.3392589999999,
+            635.2096290000009,
+            586.078719000001
+          ]
+        },
+        "category_apply": {
+          "n": 3,
+          "median_ms": 141.75534899999911,
+          "p95_ms": 142.8302220000005,
+          "samples_ms": [
+            111.95681700000023,
+            141.75534899999911,
+            142.8302220000005
+          ]
+        },
+        "preset_create": {
+          "n": 3,
+          "median_ms": 561.9316299999991,
+          "p95_ms": 562.2860909999999,
+          "samples_ms": [
+            560.4982469999995,
+            562.2860909999999,
+            561.9316299999991
+          ]
+        },
+        "preset_apply": {
+          "n": 3,
+          "median_ms": 114.77267999999822,
+          "p95_ms": 115.1249259999986,
+          "samples_ms": [
+            111.31740500000069,
+            115.1249259999986,
+            114.77267999999822
+          ]
+        }
+      },
+      "requests": 100,
+      "by_method_endpoint": {
+        "DELETE /api/presets/{id}": 1,
+        "GET /": 2,
+        "GET /api/health": 2,
+        "GET /api/images": 2,
+        "GET /api/images/{id}/thumbnail": 37,
+        "GET /api/presets": 8,
+        "GET /api/presets/{id}/export": 1,
+        "GET /assets/bundle.css": 2,
+        "GET /assets/bundle.js": 2,
+        "PATCH /api/presets/{id}": 1,
+        "POST /api/images/{id}/apply-edits": 16,
+        "POST /api/images/{id}/preview": 14,
+        "POST /api/presets": 4,
+        "PUT /api/images/{id}/adjustments": 8
+      },
+      "thumbnail_raw": 37,
+      "thumbnail_unique": 4,
+      "catalog_list": 2,
+      "preset_list": 8,
+      "max_apply_in_flight": 1,
+      "max_browser_in_flight": 5,
+      "phases": {
+        "active_develop_apply": {
+          "raw": 3,
+          "by_method_endpoint": {
+            "GET /api/images/{id}/thumbnail": 1,
+            "POST /api/images/{id}/apply-edits": 1,
+            "POST /api/images/{id}/preview": 1
+          },
+          "max_in_flight": 2,
+          "max_apply_in_flight": 1,
+          "by_target": {
+            "feature-1440-0.png": {},
+            "feature-1440-1.png": {},
+            "feature-1440-2.png": {},
+            "feature-1440-3.png": {
+              "GET /api/images/{id}/thumbnail": 1,
+              "POST /api/images/{id}/apply-edits": 1,
+              "POST /api/images/{id}/preview": 1
+            }
+          }
+        },
+        "active_develop_setup": {
+          "raw": 4,
+          "by_method_endpoint": {
+            "GET /api/images/{id}/thumbnail": 3,
+            "POST /api/images/{id}/preview": 1
+          },
+          "max_in_flight": 3,
+          "max_apply_in_flight": 0,
+          "by_target": {
+            "feature-1440-0.png": {
+              "GET /api/images/{id}/thumbnail": 1
+            },
+            "feature-1440-1.png": {},
+            "feature-1440-2.png": {
+              "GET /api/images/{id}/thumbnail": 1
+            },
+            "feature-1440-3.png": {
+              "GET /api/images/{id}/thumbnail": 1,
+              "POST /api/images/{id}/preview": 1
+            }
+          }
+        },
+        "cancel": {
+          "raw": 2,
+          "by_method_endpoint": {
+            "GET /api/images/{id}/thumbnail": 1,
+            "POST /api/images/{id}/apply-edits": 1
+          },
+          "max_in_flight": 1,
+          "max_apply_in_flight": 1,
+          "by_target": {
+            "feature-1440-0.png": {},
+            "feature-1440-1.png": {
+              "GET /api/images/{id}/thumbnail": 1,
+              "POST /api/images/{id}/apply-edits": 1
+            },
+            "feature-1440-2.png": {},
+            "feature-1440-3.png": {}
+          }
+        },
+        "category_apply": {
+          "raw": 12,
+          "by_method_endpoint": {
+            "GET /api/images/{id}/thumbnail": 6,
+            "POST /api/images/{id}/apply-edits": 6
+          },
+          "max_in_flight": 2,
+          "max_apply_in_flight": 1,
+          "by_target": {
+            "feature-1440-0.png": {},
+            "feature-1440-1.png": {
+              "GET /api/images/{id}/thumbnail": 3,
+              "POST /api/images/{id}/apply-edits": 3
+            },
+            "feature-1440-2.png": {
+              "GET /api/images/{id}/thumbnail": 3,
+              "POST /api/images/{id}/apply-edits": 3
+            },
+            "feature-1440-3.png": {}
+          }
+        },
+        "category_copy": {
+          "raw": 0,
+          "by_method_endpoint": {},
+          "max_in_flight": 0,
+          "max_apply_in_flight": 0,
+          "by_target": {
+            "feature-1440-0.png": {},
+            "feature-1440-1.png": {},
+            "feature-1440-2.png": {},
+            "feature-1440-3.png": {}
+          }
+        },
+        "fixture_setup": {
+          "raw": 11,
+          "by_method_endpoint": {
+            "GET /": 1,
+            "GET /api/health": 1,
+            "GET /api/images": 1,
+            "GET /api/images/{id}/thumbnail": 4,
+            "GET /assets/bundle.css": 1,
+            "GET /assets/bundle.js": 1,
+            "POST /api/images/{id}/preview": 2
+          },
+          "max_in_flight": 5,
+          "max_apply_in_flight": 0,
+          "by_target": {
+            "feature-1440-0.png": {
+              "GET /api/images/{id}/thumbnail": 1,
+              "POST /api/images/{id}/preview": 1
+            },
+            "feature-1440-1.png": {
+              "GET /api/images/{id}/thumbnail": 1
+            },
+            "feature-1440-2.png": {
+              "GET /api/images/{id}/thumbnail": 1
+            },
+            "feature-1440-3.png": {
+              "GET /api/images/{id}/thumbnail": 1,
+              "POST /api/images/{id}/preview": 1
+            }
+          }
+        },
+        "injected_partial": {
+          "raw": 3,
+          "by_method_endpoint": {
+            "GET /api/images/{id}/thumbnail": 1,
+            "POST /api/images/{id}/apply-edits": 2
+          },
+          "max_in_flight": 1,
+          "max_apply_in_flight": 1,
+          "by_target": {
+            "feature-1440-0.png": {},
+            "feature-1440-1.png": {
+              "POST /api/images/{id}/apply-edits": 1
+            },
+            "feature-1440-2.png": {
+              "GET /api/images/{id}/thumbnail": 1,
+              "POST /api/images/{id}/apply-edits": 1
+            },
+            "feature-1440-3.png": {}
+          }
+        },
+        "preset_apply": {
+          "raw": 12,
+          "by_method_endpoint": {
+            "GET /api/images/{id}/thumbnail": 6,
+            "POST /api/images/{id}/apply-edits": 6
+          },
+          "max_in_flight": 2,
+          "max_apply_in_flight": 1,
+          "by_target": {
+            "feature-1440-0.png": {},
+            "feature-1440-1.png": {
+              "GET /api/images/{id}/thumbnail": 3,
+              "POST /api/images/{id}/apply-edits": 3
+            },
+            "feature-1440-2.png": {
+              "GET /api/images/{id}/thumbnail": 3,
+              "POST /api/images/{id}/apply-edits": 3
+            },
+            "feature-1440-3.png": {}
+          }
+        },
+        "preset_create": {
+          "raw": 3,
+          "by_method_endpoint": {
+            "POST /api/presets": 3
+          },
+          "max_in_flight": 1,
+          "max_apply_in_flight": 0,
+          "by_target": {
+            "feature-1440-0.png": {},
+            "feature-1440-1.png": {},
+            "feature-1440-2.png": {},
+            "feature-1440-3.png": {}
+          }
+        },
+        "preset_lifecycle": {
+          "raw": 16,
+          "by_method_endpoint": {
+            "DELETE /api/presets/{id}": 1,
+            "GET /": 1,
+            "GET /api/health": 1,
+            "GET /api/images": 1,
+            "GET /api/images/{id}/thumbnail": 4,
+            "GET /api/presets": 2,
+            "GET /api/presets/{id}/export": 1,
+            "GET /assets/bundle.css": 1,
+            "GET /assets/bundle.js": 1,
+            "PATCH /api/presets/{id}": 1,
+            "POST /api/images/{id}/preview": 1,
+            "POST /api/presets": 1
+          },
+          "max_in_flight": 5,
+          "max_apply_in_flight": 0,
+          "by_target": {
+            "feature-1440-0.png": {
+              "GET /api/images/{id}/thumbnail": 1
+            },
+            "feature-1440-1.png": {
+              "GET /api/images/{id}/thumbnail": 1
+            },
+            "feature-1440-2.png": {
+              "GET /api/images/{id}/thumbnail": 1
+            },
+            "feature-1440-3.png": {
+              "GET /api/images/{id}/thumbnail": 1,
+              "POST /api/images/{id}/preview": 1
+            }
+          }
+        },
+        "source_setup": {
+          "raw": 31,
+          "by_method_endpoint": {
+            "GET /api/images/{id}/thumbnail": 11,
+            "GET /api/presets": 3,
+            "POST /api/images/{id}/preview": 9,
+            "PUT /api/images/{id}/adjustments": 8
+          },
+          "max_in_flight": 3,
+          "max_apply_in_flight": 0,
+          "by_target": {
+            "feature-1440-0.png": {
+              "GET /api/images/{id}/thumbnail": 9,
+              "POST /api/images/{id}/preview": 9,
+              "PUT /api/images/{id}/adjustments": 8
+            },
+            "feature-1440-1.png": {
+              "GET /api/images/{id}/thumbnail": 1
+            },
+            "feature-1440-2.png": {},
+            "feature-1440-3.png": {
+              "GET /api/images/{id}/thumbnail": 1
+            }
+          }
+        },
+        "target_selection_setup": {
+          "raw": 3,
+          "by_method_endpoint": {
+            "GET /api/presets": 3
+          },
+          "max_in_flight": 1,
+          "max_apply_in_flight": 0,
+          "by_target": {
+            "feature-1440-0.png": {},
+            "feature-1440-1.png": {},
+            "feature-1440-2.png": {},
+            "feature-1440-3.png": {}
+          }
+        }
+      },
+      "transport_events": [
+        {
+          "phase": "1440:preset_lifecycle",
+          "method": "DELETE",
+          "url": "http://127.0.0.1:8000/api/presets/a0d6512e-076b-4ad0-a7d7-f65bb1d75fa2?expected_revision=1",
+          "path": "/api/presets/a0d6512e-076b-4ad0-a7d7-f65bb1d75fa2",
+          "startMs": 17698.035545,
+          "body": null,
+          "status": 204,
+          "endMs": 17710.752034,
+          "durationMs": 12.716489000002184,
+          "error": {
+            "errorText": "net::ERR_ABORTED"
+          }
+        }
+      ],
+      "console_errors": [
+        {
+          "phase": "1440:injected_partial",
+          "message": "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)"
+        }
+      ],
+      "page_errors": [],
+      "checks": [
+        {
+          "kind": "library-return",
+          "rep": 0,
+          "before": {
+            "query": "feature-1440",
+            "selected": "2 selected",
+            "gridScroll": 0,
+            "cards": 4
+          },
+          "after": {
+            "query": "feature-1440",
+            "selected": "2 selected",
+            "gridScroll": 0,
+            "cards": 4
+          }
+        },
+        {
+          "kind": "library-return",
+          "rep": 1,
+          "before": {
+            "query": "feature-1440",
+            "selected": "2 selected",
+            "gridScroll": 0,
+            "cards": 4
+          },
+          "after": {
+            "query": "feature-1440",
+            "selected": "2 selected",
+            "gridScroll": 0,
+            "cards": 4
+          }
+        },
+        {
+          "kind": "library-return",
+          "rep": 2,
+          "before": {
+            "query": "feature-1440",
+            "selected": "2 selected",
+            "gridScroll": 0,
+            "cards": 4
+          },
+          "after": {
+            "query": "feature-1440",
+            "selected": "2 selected",
+            "gridScroll": 0,
+            "cards": 4
+          }
+        },
+        {
+          "kind": "preset-lifecycle",
+          "renamed": "feature-1440-renamed",
+          "exportImportEqual": true,
+          "deleteCancelPreserved": true,
+          "reloadRetained": true
+        },
+        {
+          "kind": "partial",
+          "text": "Edit reuse complete \u00b7 2 of 2\n\nClose\nfeature-1440-1.png: failed \u00b7 Audit injected incompatible target\nfeature-1440-2.png: succeeded",
+          "failedTargetPreserved": true,
+          "nextSucceeded": true
+        },
+        {
+          "kind": "cancel",
+          "requests": [
+            "/api/images/5948977c-30a3-4537-bc08-0b187a1a4fd8/apply-edits"
+          ],
+          "text": "Edit reuse complete \u00b7 3 of 3\n\nClose\nfeature-1440-1.png: succeeded\nfeature-1440-2.png: skipped \u00b7 Cancelled before this photograph.\nfeature-1440-3.png: skipped \u00b7 Cancelled before this photograph.",
+          "remainingPreserved": true
+        }
+      ],
+      "original_hashes": {
+        "7dc02138-c6aa-4dc7-ac15-73a6b1bebaba": "904e09e8845159039a1b864a755eff08b85f1d684ad82ad855d3c4d460b63128",
+        "5948977c-30a3-4537-bc08-0b187a1a4fd8": "1c1bc0513f7a6376f32f8e837d74e151d868f00a4ed901f0d597184c984a81ca",
+        "bddea566-1da0-4b31-9f94-44ca9a48627c": "904e09e8845159039a1b864a755eff08b85f1d684ad82ad855d3c4d460b63128",
+        "d935a140-aef2-429c-8ac0-d09a9817c64f": "904e09e8845159039a1b864a755eff08b85f1d684ad82ad855d3c4d460b63128"
+      },
+      "apply_http_duration_excluding_hold_and_injected_failure": {
+        "n": 14,
+        "median_ms": 8.63477850000072,
+        "p95_ms": 13.753004999998666,
+        "samples_ms": [
+          11.491453000000547,
+          6.317976999999701,
+          11.30368499999986,
+          6.034598000000187,
+          9.687644999999975,
+          7.177483000001303,
+          10.715393000000404,
+          5.851063000000067,
+          9.664819999999963,
+          6.193346999998539,
+          11.201010000000679,
+          5.681091999998898,
+          7.604737000001478,
+          13.753004999998666
+        ]
+      }
+    },
+    {
+      "width": 1280,
+      "flows": {
+        "category_copy": {
+          "n": 3,
+          "median_ms": 488.49593000000095,
+          "p95_ms": 503.77152099999876,
+          "samples_ms": [
+            503.77152099999876,
+            488.49593000000095,
+            475.47606399999495
+          ]
+        },
+        "category_apply": {
+          "n": 3,
+          "median_ms": 116.56031599999915,
+          "p95_ms": 117.6747730000061,
+          "samples_ms": [
+            95.22292800000287,
+            116.56031599999915,
+            117.6747730000061
+          ]
+        },
+        "preset_create": {
+          "n": 3,
+          "median_ms": 432.46725499999957,
+          "p95_ms": 445.2204539999948,
+          "samples_ms": [
+            432.46725499999957,
+            427.7194459999955,
+            445.2204539999948
+          ]
+        },
+        "preset_apply": {
+          "n": 3,
+          "median_ms": 95.64127600000211,
+          "p95_ms": 96.1639920000016,
+          "samples_ms": [
+            96.1639920000016,
+            95.64127600000211,
+            91.1288729999942
+          ]
+        }
+      },
+      "requests": 100,
+      "by_method_endpoint": {
+        "DELETE /api/presets/{id}": 1,
+        "GET /": 2,
+        "GET /api/health": 2,
+        "GET /api/images": 2,
+        "GET /api/images/{id}/thumbnail": 37,
+        "GET /api/presets": 8,
+        "GET /api/presets/{id}/export": 1,
+        "GET /assets/bundle.css": 2,
+        "GET /assets/bundle.js": 2,
+        "PATCH /api/presets/{id}": 1,
+        "POST /api/images/{id}/apply-edits": 16,
+        "POST /api/images/{id}/preview": 14,
+        "POST /api/presets": 4,
+        "PUT /api/images/{id}/adjustments": 8
+      },
+      "thumbnail_raw": 37,
+      "thumbnail_unique": 4,
+      "catalog_list": 2,
+      "preset_list": 8,
+      "max_apply_in_flight": 1,
+      "max_browser_in_flight": 5,
+      "phases": {
+        "active_develop_apply": {
+          "raw": 3,
+          "by_method_endpoint": {
+            "GET /api/images/{id}/thumbnail": 1,
+            "POST /api/images/{id}/apply-edits": 1,
+            "POST /api/images/{id}/preview": 1
+          },
+          "max_in_flight": 2,
+          "max_apply_in_flight": 1,
+          "by_target": {
+            "feature-1280-0.png": {},
+            "feature-1280-1.png": {},
+            "feature-1280-2.png": {},
+            "feature-1280-3.png": {
+              "GET /api/images/{id}/thumbnail": 1,
+              "POST /api/images/{id}/apply-edits": 1,
+              "POST /api/images/{id}/preview": 1
+            }
+          }
+        },
+        "active_develop_setup": {
+          "raw": 4,
+          "by_method_endpoint": {
+            "GET /api/images/{id}/thumbnail": 3,
+            "POST /api/images/{id}/preview": 1
+          },
+          "max_in_flight": 3,
+          "max_apply_in_flight": 0,
+          "by_target": {
+            "feature-1280-0.png": {
+              "GET /api/images/{id}/thumbnail": 1
+            },
+            "feature-1280-1.png": {},
+            "feature-1280-2.png": {
+              "GET /api/images/{id}/thumbnail": 1
+            },
+            "feature-1280-3.png": {
+              "GET /api/images/{id}/thumbnail": 1,
+              "POST /api/images/{id}/preview": 1
+            }
+          }
+        },
+        "cancel": {
+          "raw": 2,
+          "by_method_endpoint": {
+            "GET /api/images/{id}/thumbnail": 1,
+            "POST /api/images/{id}/apply-edits": 1
+          },
+          "max_in_flight": 1,
+          "max_apply_in_flight": 1,
+          "by_target": {
+            "feature-1280-0.png": {},
+            "feature-1280-1.png": {
+              "GET /api/images/{id}/thumbnail": 1,
+              "POST /api/images/{id}/apply-edits": 1
+            },
+            "feature-1280-2.png": {},
+            "feature-1280-3.png": {}
+          }
+        },
+        "category_apply": {
+          "raw": 12,
+          "by_method_endpoint": {
+            "GET /api/images/{id}/thumbnail": 6,
+            "POST /api/images/{id}/apply-edits": 6
+          },
+          "max_in_flight": 2,
+          "max_apply_in_flight": 1,
+          "by_target": {
+            "feature-1280-0.png": {},
+            "feature-1280-1.png": {
+              "GET /api/images/{id}/thumbnail": 3,
+              "POST /api/images/{id}/apply-edits": 3
+            },
+            "feature-1280-2.png": {
+              "GET /api/images/{id}/thumbnail": 3,
+              "POST /api/images/{id}/apply-edits": 3
+            },
+            "feature-1280-3.png": {}
+          }
+        },
+        "category_copy": {
+          "raw": 0,
+          "by_method_endpoint": {},
+          "max_in_flight": 0,
+          "max_apply_in_flight": 0,
+          "by_target": {
+            "feature-1280-0.png": {},
+            "feature-1280-1.png": {},
+            "feature-1280-2.png": {},
+            "feature-1280-3.png": {}
+          }
+        },
+        "fixture_setup": {
+          "raw": 11,
+          "by_method_endpoint": {
+            "GET /": 1,
+            "GET /api/health": 1,
+            "GET /api/images": 1,
+            "GET /api/images/{id}/thumbnail": 4,
+            "GET /assets/bundle.css": 1,
+            "GET /assets/bundle.js": 1,
+            "POST /api/images/{id}/preview": 2
+          },
+          "max_in_flight": 5,
+          "max_apply_in_flight": 0,
+          "by_target": {
+            "feature-1280-0.png": {
+              "GET /api/images/{id}/thumbnail": 1,
+              "POST /api/images/{id}/preview": 1
+            },
+            "feature-1280-1.png": {
+              "GET /api/images/{id}/thumbnail": 1
+            },
+            "feature-1280-2.png": {
+              "GET /api/images/{id}/thumbnail": 1
+            },
+            "feature-1280-3.png": {
+              "GET /api/images/{id}/thumbnail": 1,
+              "POST /api/images/{id}/preview": 1
+            }
+          }
+        },
+        "injected_partial": {
+          "raw": 3,
+          "by_method_endpoint": {
+            "GET /api/images/{id}/thumbnail": 1,
+            "POST /api/images/{id}/apply-edits": 2
+          },
+          "max_in_flight": 1,
+          "max_apply_in_flight": 1,
+          "by_target": {
+            "feature-1280-0.png": {},
+            "feature-1280-1.png": {
+              "POST /api/images/{id}/apply-edits": 1
+            },
+            "feature-1280-2.png": {
+              "GET /api/images/{id}/thumbnail": 1,
+              "POST /api/images/{id}/apply-edits": 1
+            },
+            "feature-1280-3.png": {}
+          }
+        },
+        "preset_apply": {
+          "raw": 12,
+          "by_method_endpoint": {
+            "GET /api/images/{id}/thumbnail": 6,
+            "POST /api/images/{id}/apply-edits": 6
+          },
+          "max_in_flight": 2,
+          "max_apply_in_flight": 1,
+          "by_target": {
+            "feature-1280-0.png": {},
+            "feature-1280-1.png": {
+              "GET /api/images/{id}/thumbnail": 3,
+              "POST /api/images/{id}/apply-edits": 3
+            },
+            "feature-1280-2.png": {
+              "GET /api/images/{id}/thumbnail": 3,
+              "POST /api/images/{id}/apply-edits": 3
+            },
+            "feature-1280-3.png": {}
+          }
+        },
+        "preset_create": {
+          "raw": 3,
+          "by_method_endpoint": {
+            "POST /api/presets": 3
+          },
+          "max_in_flight": 1,
+          "max_apply_in_flight": 0,
+          "by_target": {
+            "feature-1280-0.png": {},
+            "feature-1280-1.png": {},
+            "feature-1280-2.png": {},
+            "feature-1280-3.png": {}
+          }
+        },
+        "preset_lifecycle": {
+          "raw": 16,
+          "by_method_endpoint": {
+            "DELETE /api/presets/{id}": 1,
+            "GET /": 1,
+            "GET /api/health": 1,
+            "GET /api/images": 1,
+            "GET /api/images/{id}/thumbnail": 4,
+            "GET /api/presets": 2,
+            "GET /api/presets/{id}/export": 1,
+            "GET /assets/bundle.css": 1,
+            "GET /assets/bundle.js": 1,
+            "PATCH /api/presets/{id}": 1,
+            "POST /api/images/{id}/preview": 1,
+            "POST /api/presets": 1
+          },
+          "max_in_flight": 5,
+          "max_apply_in_flight": 0,
+          "by_target": {
+            "feature-1280-0.png": {
+              "GET /api/images/{id}/thumbnail": 1
+            },
+            "feature-1280-1.png": {
+              "GET /api/images/{id}/thumbnail": 1
+            },
+            "feature-1280-2.png": {
+              "GET /api/images/{id}/thumbnail": 1
+            },
+            "feature-1280-3.png": {
+              "GET /api/images/{id}/thumbnail": 1,
+              "POST /api/images/{id}/preview": 1
+            }
+          }
+        },
+        "source_setup": {
+          "raw": 31,
+          "by_method_endpoint": {
+            "GET /api/images/{id}/thumbnail": 11,
+            "GET /api/presets": 3,
+            "POST /api/images/{id}/preview": 9,
+            "PUT /api/images/{id}/adjustments": 8
+          },
+          "max_in_flight": 3,
+          "max_apply_in_flight": 0,
+          "by_target": {
+            "feature-1280-0.png": {
+              "GET /api/images/{id}/thumbnail": 9,
+              "POST /api/images/{id}/preview": 9,
+              "PUT /api/images/{id}/adjustments": 8
+            },
+            "feature-1280-1.png": {
+              "GET /api/images/{id}/thumbnail": 1
+            },
+            "feature-1280-2.png": {},
+            "feature-1280-3.png": {
+              "GET /api/images/{id}/thumbnail": 1
+            }
+          }
+        },
+        "target_selection_setup": {
+          "raw": 3,
+          "by_method_endpoint": {
+            "GET /api/presets": 3
+          },
+          "max_in_flight": 1,
+          "max_apply_in_flight": 0,
+          "by_target": {
+            "feature-1280-0.png": {},
+            "feature-1280-1.png": {},
+            "feature-1280-2.png": {},
+            "feature-1280-3.png": {}
+          }
+        }
+      },
+      "transport_events": [
+        {
+          "phase": "1280:preset_lifecycle",
+          "method": "DELETE",
+          "url": "http://127.0.0.1:8000/api/presets/e897bc23-a47f-4fb1-ac76-c10be455d680?expected_revision=1",
+          "path": "/api/presets/e897bc23-a47f-4fb1-ac76-c10be455d680",
+          "startMs": 38677.169249,
+          "body": null,
+          "status": 204,
+          "endMs": 38678.744215,
+          "durationMs": 1.5749660000001313,
+          "error": {
+            "errorText": "net::ERR_ABORTED"
+          }
+        }
+      ],
+      "console_errors": [
+        {
+          "phase": "1280:injected_partial",
+          "message": "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)"
+        }
+      ],
+      "page_errors": [],
+      "checks": [
+        {
+          "kind": "library-return",
+          "rep": 0,
+          "before": {
+            "query": "feature-1280",
+            "selected": "2 selected",
+            "gridScroll": 0,
+            "cards": 4
+          },
+          "after": {
+            "query": "feature-1280",
+            "selected": "2 selected",
+            "gridScroll": 0,
+            "cards": 4
+          }
+        },
+        {
+          "kind": "library-return",
+          "rep": 1,
+          "before": {
+            "query": "feature-1280",
+            "selected": "2 selected",
+            "gridScroll": 0,
+            "cards": 4
+          },
+          "after": {
+            "query": "feature-1280",
+            "selected": "2 selected",
+            "gridScroll": 0,
+            "cards": 4
+          }
+        },
+        {
+          "kind": "library-return",
+          "rep": 2,
+          "before": {
+            "query": "feature-1280",
+            "selected": "2 selected",
+            "gridScroll": 0,
+            "cards": 4
+          },
+          "after": {
+            "query": "feature-1280",
+            "selected": "2 selected",
+            "gridScroll": 0,
+            "cards": 4
+          }
+        },
+        {
+          "kind": "preset-lifecycle",
+          "renamed": "feature-1280-renamed",
+          "exportImportEqual": true,
+          "deleteCancelPreserved": true,
+          "reloadRetained": true
+        },
+        {
+          "kind": "partial",
+          "text": "Edit reuse complete \u00b7 2 of 2\n\nClose\nfeature-1280-1.png: failed \u00b7 Audit injected incompatible target\nfeature-1280-2.png: succeeded",
+          "failedTargetPreserved": true,
+          "nextSucceeded": true
+        },
+        {
+          "kind": "cancel",
+          "requests": [
+            "/api/images/01b533a3-0565-4043-b768-74bd0151b4d2/apply-edits"
+          ],
+          "text": "Edit reuse complete \u00b7 3 of 3\n\nClose\nfeature-1280-1.png: succeeded\nfeature-1280-2.png: skipped \u00b7 Cancelled before this photograph.\nfeature-1280-3.png: skipped \u00b7 Cancelled before this photograph.",
+          "remainingPreserved": true
+        }
+      ],
+      "original_hashes": {
+        "7cf38fed-892a-464a-833d-9727b4ee0c70": "904e09e8845159039a1b864a755eff08b85f1d684ad82ad855d3c4d460b63128",
+        "01b533a3-0565-4043-b768-74bd0151b4d2": "1c1bc0513f7a6376f32f8e837d74e151d868f00a4ed901f0d597184c984a81ca",
+        "8e85cbae-ed60-46ae-8a9c-ce16865bfde4": "904e09e8845159039a1b864a755eff08b85f1d684ad82ad855d3c4d460b63128",
+        "e2d77b2d-d1bc-4387-bd5e-9eb437b43a14": "904e09e8845159039a1b864a755eff08b85f1d684ad82ad855d3c4d460b63128"
+      },
+      "apply_http_duration_excluding_hold_and_injected_failure": {
+        "n": 14,
+        "median_ms": 10.740027000003465,
+        "p95_ms": 12.967953999999736,
+        "samples_ms": [
+          11.202178999999887,
+          5.898359999999229,
+          11.201332999997248,
+          5.71048200000223,
+          10.649679000001925,
+          5.833000000002357,
+          10.830375000005006,
+          6.2080300000015995,
+          11.332758999997168,
+          5.400107000001299,
+          11.568880999999237,
+          5.828715000003285,
+          12.967953999999736,
+          12.137523000004876
+        ]
+      }
+    },
+    {
+      "width": 390,
+      "flows": {
+        "category_copy": {
+          "n": 3,
+          "median_ms": 298.43528499999957,
+          "p95_ms": 300.5207470000023,
+          "samples_ms": [
+            297.96002800000133,
+            300.5207470000023,
+            298.43528499999957
+          ]
+        },
+        "category_apply": {
+          "n": 3,
+          "median_ms": 74.82820500000525,
+          "p95_ms": 78.58555600000545,
+          "samples_ms": [
+            78.58555600000545,
+            73.5243330000012,
+            74.82820500000525
+          ]
+        },
+        "preset_create": {
+          "n": 3,
+          "median_ms": 278.83659700000135,
+          "p95_ms": 278.8482670000012,
+          "samples_ms": [
+            255.33807199999865,
+            278.8482670000012,
+            278.83659700000135
+          ]
+        },
+        "preset_apply": {
+          "n": 3,
+          "median_ms": 73.74340400000074,
+          "p95_ms": 77.18130999999994,
+          "samples_ms": [
+            77.18130999999994,
+            73.55552100000205,
+            73.74340400000074
+          ]
+        }
+      },
+      "requests": 100,
+      "by_method_endpoint": {
+        "DELETE /api/presets/{id}": 1,
+        "GET /": 2,
+        "GET /api/health": 2,
+        "GET /api/images": 2,
+        "GET /api/images/{id}/thumbnail": 37,
+        "GET /api/presets": 8,
+        "GET /api/presets/{id}/export": 1,
+        "GET /assets/bundle.css": 2,
+        "GET /assets/bundle.js": 2,
+        "PATCH /api/presets/{id}": 1,
+        "POST /api/images/{id}/apply-edits": 16,
+        "POST /api/images/{id}/preview": 14,
+        "POST /api/presets": 4,
+        "PUT /api/images/{id}/adjustments": 8
+      },
+      "thumbnail_raw": 37,
+      "thumbnail_unique": 4,
+      "catalog_list": 2,
+      "preset_list": 8,
+      "max_apply_in_flight": 1,
+      "max_browser_in_flight": 5,
+      "phases": {
+        "active_develop_apply": {
+          "raw": 3,
+          "by_method_endpoint": {
+            "GET /api/images/{id}/thumbnail": 1,
+            "POST /api/images/{id}/apply-edits": 1,
+            "POST /api/images/{id}/preview": 1
+          },
+          "max_in_flight": 2,
+          "max_apply_in_flight": 1,
+          "by_target": {
+            "feature-390-0.png": {},
+            "feature-390-1.png": {},
+            "feature-390-2.png": {},
+            "feature-390-3.png": {
+              "GET /api/images/{id}/thumbnail": 1,
+              "POST /api/images/{id}/apply-edits": 1,
+              "POST /api/images/{id}/preview": 1
+            }
+          }
+        },
+        "active_develop_setup": {
+          "raw": 4,
+          "by_method_endpoint": {
+            "GET /api/images/{id}/thumbnail": 3,
+            "POST /api/images/{id}/preview": 1
+          },
+          "max_in_flight": 3,
+          "max_apply_in_flight": 0,
+          "by_target": {
+            "feature-390-0.png": {
+              "GET /api/images/{id}/thumbnail": 1
+            },
+            "feature-390-1.png": {},
+            "feature-390-2.png": {
+              "GET /api/images/{id}/thumbnail": 1
+            },
+            "feature-390-3.png": {
+              "GET /api/images/{id}/thumbnail": 1,
+              "POST /api/images/{id}/preview": 1
+            }
+          }
+        },
+        "cancel": {
+          "raw": 2,
+          "by_method_endpoint": {
+            "GET /api/images/{id}/thumbnail": 1,
+            "POST /api/images/{id}/apply-edits": 1
+          },
+          "max_in_flight": 1,
+          "max_apply_in_flight": 1,
+          "by_target": {
+            "feature-390-0.png": {},
+            "feature-390-1.png": {
+              "GET /api/images/{id}/thumbnail": 1,
+              "POST /api/images/{id}/apply-edits": 1
+            },
+            "feature-390-2.png": {},
+            "feature-390-3.png": {}
+          }
+        },
+        "category_apply": {
+          "raw": 12,
+          "by_method_endpoint": {
+            "GET /api/images/{id}/thumbnail": 6,
+            "POST /api/images/{id}/apply-edits": 6
+          },
+          "max_in_flight": 2,
+          "max_apply_in_flight": 1,
+          "by_target": {
+            "feature-390-0.png": {},
+            "feature-390-1.png": {
+              "GET /api/images/{id}/thumbnail": 3,
+              "POST /api/images/{id}/apply-edits": 3
+            },
+            "feature-390-2.png": {
+              "GET /api/images/{id}/thumbnail": 3,
+              "POST /api/images/{id}/apply-edits": 3
+            },
+            "feature-390-3.png": {}
+          }
+        },
+        "category_copy": {
+          "raw": 0,
+          "by_method_endpoint": {},
+          "max_in_flight": 0,
+          "max_apply_in_flight": 0,
+          "by_target": {
+            "feature-390-0.png": {},
+            "feature-390-1.png": {},
+            "feature-390-2.png": {},
+            "feature-390-3.png": {}
+          }
+        },
+        "fixture_setup": {
+          "raw": 11,
+          "by_method_endpoint": {
+            "GET /": 1,
+            "GET /api/health": 1,
+            "GET /api/images": 1,
+            "GET /api/images/{id}/thumbnail": 4,
+            "GET /assets/bundle.css": 1,
+            "GET /assets/bundle.js": 1,
+            "POST /api/images/{id}/preview": 2
+          },
+          "max_in_flight": 5,
+          "max_apply_in_flight": 0,
+          "by_target": {
+            "feature-390-0.png": {
+              "GET /api/images/{id}/thumbnail": 1,
+              "POST /api/images/{id}/preview": 1
+            },
+            "feature-390-1.png": {
+              "GET /api/images/{id}/thumbnail": 1
+            },
+            "feature-390-2.png": {
+              "GET /api/images/{id}/thumbnail": 1
+            },
+            "feature-390-3.png": {
+              "GET /api/images/{id}/thumbnail": 1,
+              "POST /api/images/{id}/preview": 1
+            }
+          }
+        },
+        "injected_partial": {
+          "raw": 3,
+          "by_method_endpoint": {
+            "GET /api/images/{id}/thumbnail": 1,
+            "POST /api/images/{id}/apply-edits": 2
+          },
+          "max_in_flight": 1,
+          "max_apply_in_flight": 1,
+          "by_target": {
+            "feature-390-0.png": {},
+            "feature-390-1.png": {
+              "POST /api/images/{id}/apply-edits": 1
+            },
+            "feature-390-2.png": {
+              "GET /api/images/{id}/thumbnail": 1,
+              "POST /api/images/{id}/apply-edits": 1
+            },
+            "feature-390-3.png": {}
+          }
+        },
+        "preset_apply": {
+          "raw": 12,
+          "by_method_endpoint": {
+            "GET /api/images/{id}/thumbnail": 6,
+            "POST /api/images/{id}/apply-edits": 6
+          },
+          "max_in_flight": 2,
+          "max_apply_in_flight": 1,
+          "by_target": {
+            "feature-390-0.png": {},
+            "feature-390-1.png": {
+              "GET /api/images/{id}/thumbnail": 3,
+              "POST /api/images/{id}/apply-edits": 3
+            },
+            "feature-390-2.png": {
+              "GET /api/images/{id}/thumbnail": 3,
+              "POST /api/images/{id}/apply-edits": 3
+            },
+            "feature-390-3.png": {}
+          }
+        },
+        "preset_create": {
+          "raw": 3,
+          "by_method_endpoint": {
+            "POST /api/presets": 3
+          },
+          "max_in_flight": 1,
+          "max_apply_in_flight": 0,
+          "by_target": {
+            "feature-390-0.png": {},
+            "feature-390-1.png": {},
+            "feature-390-2.png": {},
+            "feature-390-3.png": {}
+          }
+        },
+        "preset_lifecycle": {
+          "raw": 16,
+          "by_method_endpoint": {
+            "DELETE /api/presets/{id}": 1,
+            "GET /": 1,
+            "GET /api/health": 1,
+            "GET /api/images": 1,
+            "GET /api/images/{id}/thumbnail": 4,
+            "GET /api/presets": 2,
+            "GET /api/presets/{id}/export": 1,
+            "GET /assets/bundle.css": 1,
+            "GET /assets/bundle.js": 1,
+            "PATCH /api/presets/{id}": 1,
+            "POST /api/images/{id}/preview": 1,
+            "POST /api/presets": 1
+          },
+          "max_in_flight": 5,
+          "max_apply_in_flight": 0,
+          "by_target": {
+            "feature-390-0.png": {
+              "GET /api/images/{id}/thumbnail": 1
+            },
+            "feature-390-1.png": {
+              "GET /api/images/{id}/thumbnail": 1
+            },
+            "feature-390-2.png": {
+              "GET /api/images/{id}/thumbnail": 1
+            },
+            "feature-390-3.png": {
+              "GET /api/images/{id}/thumbnail": 1,
+              "POST /api/images/{id}/preview": 1
+            }
+          }
+        },
+        "source_setup": {
+          "raw": 31,
+          "by_method_endpoint": {
+            "GET /api/images/{id}/thumbnail": 11,
+            "GET /api/presets": 3,
+            "POST /api/images/{id}/preview": 9,
+            "PUT /api/images/{id}/adjustments": 8
+          },
+          "max_in_flight": 3,
+          "max_apply_in_flight": 0,
+          "by_target": {
+            "feature-390-0.png": {
+              "GET /api/images/{id}/thumbnail": 9,
+              "POST /api/images/{id}/preview": 9,
+              "PUT /api/images/{id}/adjustments": 8
+            },
+            "feature-390-1.png": {
+              "GET /api/images/{id}/thumbnail": 1
+            },
+            "feature-390-2.png": {},
+            "feature-390-3.png": {
+              "GET /api/images/{id}/thumbnail": 1
+            }
+          }
+        },
+        "target_selection_setup": {
+          "raw": 3,
+          "by_method_endpoint": {
+            "GET /api/presets": 3
+          },
+          "max_in_flight": 1,
+          "max_apply_in_flight": 0,
+          "by_target": {
+            "feature-390-0.png": {},
+            "feature-390-1.png": {},
+            "feature-390-2.png": {},
+            "feature-390-3.png": {}
+          }
+        }
+      },
+      "transport_events": [
+        {
+          "phase": "390:preset_lifecycle",
+          "method": "DELETE",
+          "url": "http://127.0.0.1:8000/api/presets/3235a9bc-409e-478f-8fe3-98410b9dccd5?expected_revision=1",
+          "path": "/api/presets/3235a9bc-409e-478f-8fe3-98410b9dccd5",
+          "startMs": 56910.64676,
+          "body": null,
+          "status": 204,
+          "endMs": 56913.041591,
+          "durationMs": 2.3948309999977937,
+          "error": {
+            "errorText": "net::ERR_ABORTED"
+          }
+        }
+      ],
+      "console_errors": [
+        {
+          "phase": "390:injected_partial",
+          "message": "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)"
+        }
+      ],
+      "page_errors": [],
+      "checks": [
+        {
+          "kind": "library-return",
+          "rep": 0,
+          "before": {
+            "query": "feature-390",
+            "selected": "2 selected",
+            "gridScroll": 0,
+            "cards": 4
+          },
+          "after": {
+            "query": "feature-390",
+            "selected": "2 selected",
+            "gridScroll": 0,
+            "cards": 4
+          }
+        },
+        {
+          "kind": "library-return",
+          "rep": 1,
+          "before": {
+            "query": "feature-390",
+            "selected": "2 selected",
+            "gridScroll": 0,
+            "cards": 4
+          },
+          "after": {
+            "query": "feature-390",
+            "selected": "2 selected",
+            "gridScroll": 0,
+            "cards": 4
+          }
+        },
+        {
+          "kind": "library-return",
+          "rep": 2,
+          "before": {
+            "query": "feature-390",
+            "selected": "2 selected",
+            "gridScroll": 0,
+            "cards": 4
+          },
+          "after": {
+            "query": "feature-390",
+            "selected": "2 selected",
+            "gridScroll": 0,
+            "cards": 4
+          }
+        },
+        {
+          "kind": "preset-lifecycle",
+          "renamed": "feature-390-renamed",
+          "exportImportEqual": true,
+          "deleteCancelPreserved": true,
+          "reloadRetained": true
+        },
+        {
+          "kind": "partial",
+          "text": "Edit reuse complete \u00b7 2 of 2\n\nClose\nfeature-390-1.png: failed \u00b7 Audit injected incompatible target\nfeature-390-2.png: succeeded",
+          "failedTargetPreserved": true,
+          "nextSucceeded": true
+        },
+        {
+          "kind": "cancel",
+          "requests": [
+            "/api/images/622f609b-5fbc-4787-a051-86fb80e31d93/apply-edits"
+          ],
+          "text": "Edit reuse complete \u00b7 3 of 3\n\nClose\nfeature-390-1.png: succeeded\nfeature-390-2.png: skipped \u00b7 Cancelled before this photograph.\nfeature-390-3.png: skipped \u00b7 Cancelled before this photograph.",
+          "remainingPreserved": true
+        }
+      ],
+      "original_hashes": {
+        "2ef681fb-fc24-48bc-b879-58dcd506c7b1": "904e09e8845159039a1b864a755eff08b85f1d684ad82ad855d3c4d460b63128",
+        "622f609b-5fbc-4787-a051-86fb80e31d93": "1c1bc0513f7a6376f32f8e837d74e151d868f00a4ed901f0d597184c984a81ca",
+        "aaa58b2b-ed4e-4403-bbc4-9ea9ea55b000": "904e09e8845159039a1b864a755eff08b85f1d684ad82ad855d3c4d460b63128",
+        "efb50f07-a23e-4cb8-bf9c-42fab5093f24": "904e09e8845159039a1b864a755eff08b85f1d684ad82ad855d3c4d460b63128"
+      },
+      "apply_http_duration_excluding_hold_and_injected_failure": {
+        "n": 14,
+        "median_ms": 8.207235500001843,
+        "p95_ms": 15.502521000002162,
+        "samples_ms": [
+          11.351175000003423,
+          6.212436000001617,
+          11.082754000002751,
+          5.737268999997468,
+          14.629688000000897,
+          5.33756899999571,
+          14.6076350000003,
+          5.807816000000457,
+          15.502521000002162,
+          5.92117899999721,
+          10.20203500000207,
+          5.670163000002503,
+          6.112324000001536,
+          12.948829000000842
+        ]
+      }
+    }
+  ],
+  "feature_requests_total": 300,
+  "feature_samples": 36,
+  "resources": {
+    "backend": {
+      "before_peak_rss_bytes": 843452416,
+      "final_peak_rss_bytes": 843833344,
+      "final_post_request_rss_range_bytes": [
+        294850560,
+        299241472
+      ],
+      "sample_interval_ms": 20,
+      "cache_bytes_before": [
+        269166684,
+        538333368
+      ],
+      "cache_bytes_final": [
+        269166684,
+        538333368
+      ],
+      "cache_files_final": [
+        "cache-2.json",
+        "cache.json",
+        "source-2.npy",
+        "source.npy"
+      ]
+    },
+    "browser_server": {
+      "before": {
+        "samples": 1327,
+        "max_bytes": 848773120,
+        "last_bytes": 240898048
+      },
+      "final": {
+        "samples": 1328,
+        "max_bytes": 814477312,
+        "last_bytes": 245735424
+      },
+      "sample_interval_ms": 20
+    },
+    "feature_server": {
+      "samples": 1210,
+      "sample_interval_ms": 50,
+      "disk_interval_ms": 250,
+      "max_rss_bytes": 188805120,
+      "max_managed_disk_bytes": 29523508,
+      "disk_before_scratch_removal_bytes": 0
+    },
+    "scope": "Linux current RSS; browser/feature sampling covers uvicorn only, excludes Chromium and child decoders. Sampled maxima are not hard bounds; feature disk includes managed files, backend disk is detail cache including descriptors. No unchanged-browser total disk sampler or baseline browser concurrency measurement."
+  },
+  "geometry": [
+    {
+      "width": 1440,
+      "prefinal_develop_copy": {
+        "tag": "BUTTON",
+        "name": "Copy edits",
+        "rect": {
+          "x": -62.96875,
+          "y": 135,
+          "width": 150,
+          "height": 30,
+          "right": 87.03125,
+          "bottom": 165
+        },
+        "inViewport": false,
+        "hit": false,
+        "scrollTop": 0,
+        "clientHeight": 28,
+        "scrollHeight": 28,
+        "overflowY": "visible",
+        "outline": "rgb(187, 214, 165) solid 2px",
+        "focusVisible": true
+      },
+      "prefinal_preset_dialog": {
+        "tag": "DIALOG",
+        "name": "Presets\u00d7PresetChoose a presetPreset nameRename presetDelete presetReload presetsExport presetSource:",
+        "rect": {
+          "x": 410,
+          "y": 30.5,
+          "width": 620,
+          "height": 839,
+          "right": 1030,
+          "bottom": 869.5
+        },
+        "inViewport": true,
+        "hit": true,
+        "scrollTop": 0,
+        "clientHeight": 837,
+        "scrollHeight": 837,
+        "overflowY": "auto",
+        "outline": "rgb(232, 231, 223) none 3px",
+        "focusVisible": false
+      },
+      "prefinal_cancel": {
+        "tag": "BUTTON",
+        "name": "Cancel applying",
+        "rect": {
+          "x": 134,
+          "y": 832,
+          "width": 113.390625,
+          "height": 34,
+          "right": 247.390625,
+          "bottom": 866
+        },
+        "inViewport": true,
+        "hit": true,
+        "scrollTop": 0,
+        "clientHeight": 32,
+        "scrollHeight": 32,
+        "overflowY": "visible",
+        "outline": "rgb(232, 231, 223) none 3px",
+        "focusVisible": false
+      },
+      "final_probes": {
+        "Undo": {
+          "x": 97.53125,
+          "y": 96,
+          "width": 60.640625,
+          "height": 30,
+          "right": 158.171875,
+          "bottom": 126,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 28,
+          "scrollHeight": 28,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Redo": {
+          "x": 163.171875,
+          "y": 96,
+          "width": 60.640625,
+          "height": 30,
+          "right": 223.8125,
+          "bottom": 126,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 28,
+          "scrollHeight": 28,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Develop-trigger": {
+          "x": 25,
+          "y": 96,
+          "width": 67.53125,
+          "height": 30,
+          "right": 92.53125,
+          "bottom": 126,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 28,
+          "scrollHeight": 28,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Develop-menu": {
+          "x": 20,
+          "y": 130,
+          "width": 160,
+          "height": 100,
+          "right": 180,
+          "bottom": 230,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 98,
+          "scrollHeight": 98,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Develop-Copy edits": {
+          "x": 25,
+          "y": 135,
+          "width": 150,
+          "height": 30,
+          "right": 175,
+          "bottom": 165,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 28,
+          "scrollHeight": 28,
+          "focused": true,
+          "focusVisible": true
+        },
+        "Develop-Paste edits": {
+          "x": 25,
+          "y": 165,
+          "width": 150,
+          "height": 30,
+          "right": 175,
+          "bottom": 195,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 28,
+          "scrollHeight": 28,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Develop-Presets": {
+          "x": 30,
+          "y": 195,
+          "width": 150,
+          "height": 30,
+          "right": 180,
+          "bottom": 225,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 28,
+          "scrollHeight": 28,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Develop-preset-dialog": {
+          "x": 410,
+          "y": 28.25,
+          "width": 620,
+          "height": 843.5,
+          "right": 1030,
+          "bottom": 871.75,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 842,
+          "scrollHeight": 842,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Develop-preset-title": {
+          "x": 437,
+          "y": 57.75,
+          "width": 60.921875,
+          "height": 28.5,
+          "right": 497.921875,
+          "bottom": 86.25,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 29,
+          "scrollHeight": 29,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Develop-preset-close": {
+          "x": 973,
+          "y": 55.25,
+          "width": 30,
+          "height": 33.5,
+          "right": 1003,
+          "bottom": 88.75,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 32,
+          "scrollHeight": 32,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Develop-preset-cancel": {
+          "x": 834.9375,
+          "y": 810.75,
+          "width": 65.359375,
+          "height": 34,
+          "right": 900.296875,
+          "bottom": 844.75,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 32,
+          "scrollHeight": 32,
+          "focused": true,
+          "focusVisible": true
+        },
+        "Develop-preset-first-field": {
+          "x": 437,
+          "y": 144.25,
+          "width": 566,
+          "height": 34,
+          "right": 1003,
+          "bottom": 178.25,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 32,
+          "scrollHeight": 32,
+          "focused": false,
+          "focusVisible": false
+        },
+        "preset-save-after-deliberate-body-scroll": {
+          "x": 437,
+          "y": 650.25,
+          "width": 92.046875,
+          "height": 34,
+          "right": 529.046875,
+          "bottom": 684.25,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 32,
+          "scrollHeight": 32,
+          "focused": false,
+          "focusVisible": false
+        },
+        "preset-close-after-body-scroll": {
+          "x": 973,
+          "y": 55.25,
+          "width": 30,
+          "height": 33.5,
+          "right": 1003,
+          "bottom": 88.75,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 32,
+          "scrollHeight": 32,
+          "focused": false,
+          "focusVisible": false
+        },
+        "preset-cancel-after-body-scroll": {
+          "x": 834.9375,
+          "y": 810.75,
+          "width": 65.359375,
+          "height": 34,
+          "right": 900.296875,
+          "bottom": 844.75,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 32,
+          "scrollHeight": 32,
+          "focused": false,
+          "focusVisible": false
+        },
+        "presetBody": {
+          "x": 437,
+          "y": 106.75,
+          "width": 566,
+          "height": 666,
+          "right": 1003,
+          "bottom": 772.75,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 666,
+          "scrollHeight": 666,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Catalog-trigger": {
+          "x": 24,
+          "y": 199.5,
+          "width": 82.03125,
+          "height": 34,
+          "right": 106.03125,
+          "bottom": 233.5,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 32,
+          "scrollHeight": 32,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Catalog-menu": {
+          "x": 24,
+          "y": 237.5,
+          "width": 160,
+          "height": 112,
+          "right": 184,
+          "bottom": 349.5,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 110,
+          "scrollHeight": 110,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Catalog-Copy edits": {
+          "x": 29,
+          "y": 242.5,
+          "width": 150,
+          "height": 34,
+          "right": 179,
+          "bottom": 276.5,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 32,
+          "scrollHeight": 32,
+          "focused": true,
+          "focusVisible": true
+        },
+        "Catalog-Paste edits": {
+          "x": 29,
+          "y": 276.5,
+          "width": 150,
+          "height": 34,
+          "right": 179,
+          "bottom": 310.5,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 32,
+          "scrollHeight": 32,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Catalog-Presets": {
+          "x": 29,
+          "y": 310.5,
+          "width": 150,
+          "height": 34,
+          "right": 179,
+          "bottom": 344.5,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 32,
+          "scrollHeight": 32,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Catalog-preset-dialog": {
+          "x": 410,
+          "y": 28.25,
+          "width": 620,
+          "height": 843.5,
+          "right": 1030,
+          "bottom": 871.75,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 842,
+          "scrollHeight": 842,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Catalog-preset-title": {
+          "x": 437,
+          "y": 57.75,
+          "width": 60.921875,
+          "height": 28.5,
+          "right": 497.921875,
+          "bottom": 86.25,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 29,
+          "scrollHeight": 29,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Catalog-preset-close": {
+          "x": 973,
+          "y": 55.25,
+          "width": 30,
+          "height": 33.5,
+          "right": 1003,
+          "bottom": 88.75,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 32,
+          "scrollHeight": 32,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Catalog-preset-cancel": {
+          "x": 834.9375,
+          "y": 810.75,
+          "width": 65.359375,
+          "height": 34,
+          "right": 900.296875,
+          "bottom": 844.75,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 32,
+          "scrollHeight": 32,
+          "focused": true,
+          "focusVisible": true
+        },
+        "Catalog-preset-first-field": {
+          "x": 437,
+          "y": 144.25,
+          "width": 566,
+          "height": 34,
+          "right": 1003,
+          "bottom": 178.25,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 32,
+          "scrollHeight": 32,
+          "focused": false,
+          "focusVisible": false
+        },
+        "apply-before-click": {
+          "x": 916.296875,
+          "y": 682.75,
+          "width": 86.703125,
+          "height": 34,
+          "right": 1003,
+          "bottom": 716.75,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 32,
+          "scrollHeight": 32,
+          "focused": false,
+          "focusVisible": false
+        },
+        "cancel-on-admission": {
+          "x": 917,
+          "y": 781,
+          "width": 113.390625,
+          "height": 40,
+          "right": 1030.390625,
+          "bottom": 821,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 38,
+          "scrollHeight": 38,
+          "focused": false,
+          "focusVisible": false
+        },
+        "progress-on-admission": {
+          "x": 917,
+          "y": 761,
+          "width": 494,
+          "height": 12,
+          "right": 1411,
+          "bottom": 773,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 12,
+          "scrollHeight": 12,
+          "focused": false,
+          "focusVisible": false
+        },
+        "hide-before-click": {
+          "x": 1038.390625,
+          "y": 781,
+          "width": 147.390625,
+          "height": 40,
+          "right": 1185.78125,
+          "bottom": 821,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 38,
+          "scrollHeight": 38,
+          "focused": false,
+          "focusVisible": false
+        },
+        "reopen-before-click": {
+          "x": 1303.28125,
+          "y": 828,
+          "width": 120.71875,
+          "height": 40,
+          "right": 1424,
+          "bottom": 868,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 38,
+          "scrollHeight": 38,
+          "focused": false,
+          "focusVisible": false
+        },
+        "cancel-on-reopen": {
+          "x": 917,
+          "y": 781,
+          "width": 113.390625,
+          "height": 40,
+          "right": 1030.390625,
+          "bottom": 821,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 38,
+          "scrollHeight": 38,
+          "focused": false,
+          "focusVisible": false
+        },
+        "progress-on-reopen": {
+          "x": 917,
+          "y": 761,
+          "width": 494,
+          "height": 12,
+          "right": 1411,
+          "bottom": 773,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 12,
+          "scrollHeight": 12,
+          "focused": false,
+          "focusVisible": false
+        },
+        "results": {
+          "x": 904,
+          "y": 714,
+          "width": 520,
+          "height": 154,
+          "right": 1424,
+          "bottom": 868,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 152,
+          "scrollHeight": 152,
+          "focused": false,
+          "focusVisible": false
+        },
+        "resultList": {
+          "x": 917,
+          "y": 801,
+          "width": 494,
+          "height": 54,
+          "right": 1411,
+          "bottom": 855,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 54,
+          "scrollHeight": 54,
+          "focused": false,
+          "focusVisible": false
+        }
+      },
+      "final_photo": {
+        "x": 183.25,
+        "y": 140,
+        "width": 757.5,
+        "height": 505,
+        "scrollY": 0
+      },
+      "baseline_scroll_photo": null,
+      "navigation_preserved": true,
+      "admitted_requests": [
+        "/api/images/51e00ede-649d-4784-b5a2-02676c433f9e/apply-edits"
+      ],
+      "cleanup": "all owned images deleted and 404 verified"
+    },
+    {
+      "width": 1280,
+      "prefinal_develop_copy": {
+        "tag": "BUTTON",
+        "name": "Copy edits",
+        "rect": {
+          "x": -62.96875,
+          "y": 135,
+          "width": 150,
+          "height": 30,
+          "right": 87.03125,
+          "bottom": 165
+        },
+        "inViewport": false,
+        "hit": false,
+        "scrollTop": 0,
+        "clientHeight": 28,
+        "scrollHeight": 28,
+        "overflowY": "visible",
+        "outline": "rgb(187, 214, 165) solid 2px",
+        "focusVisible": true
+      },
+      "prefinal_preset_dialog": {
+        "tag": "DIALOG",
+        "name": "Presets\u00d7PresetChoose a presetPreset nameRename presetDelete presetReload presetsExport presetSource:",
+        "rect": {
+          "x": 330,
+          "y": 16,
+          "width": 620,
+          "height": 688,
+          "right": 950,
+          "bottom": 704
+        },
+        "inViewport": true,
+        "hit": true,
+        "scrollTop": 151,
+        "clientHeight": 686,
+        "scrollHeight": 837,
+        "overflowY": "auto",
+        "outline": "rgb(232, 231, 223) none 3px",
+        "focusVisible": false
+      },
+      "prefinal_cancel": {
+        "tag": "BUTTON",
+        "name": "Cancel applying",
+        "rect": {
+          "x": 134,
+          "y": 652,
+          "width": 113.390625,
+          "height": 34,
+          "right": 247.390625,
+          "bottom": 686
+        },
+        "inViewport": true,
+        "hit": true,
+        "scrollTop": 0,
+        "clientHeight": 32,
+        "scrollHeight": 32,
+        "overflowY": "visible",
+        "outline": "rgb(232, 231, 223) none 3px",
+        "focusVisible": false
+      },
+      "final_probes": {
+        "Undo": {
+          "x": 97.53125,
+          "y": 96,
+          "width": 60.640625,
+          "height": 30,
+          "right": 158.171875,
+          "bottom": 126,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 28,
+          "scrollHeight": 28,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Redo": {
+          "x": 163.171875,
+          "y": 96,
+          "width": 60.640625,
+          "height": 30,
+          "right": 223.8125,
+          "bottom": 126,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 28,
+          "scrollHeight": 28,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Develop-trigger": {
+          "x": 25,
+          "y": 96,
+          "width": 67.53125,
+          "height": 30,
+          "right": 92.53125,
+          "bottom": 126,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 28,
+          "scrollHeight": 28,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Develop-menu": {
+          "x": 20,
+          "y": 130,
+          "width": 160,
+          "height": 100,
+          "right": 180,
+          "bottom": 230,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 98,
+          "scrollHeight": 98,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Develop-Copy edits": {
+          "x": 25,
+          "y": 135,
+          "width": 150,
+          "height": 30,
+          "right": 175,
+          "bottom": 165,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 28,
+          "scrollHeight": 28,
+          "focused": true,
+          "focusVisible": true
+        },
+        "Develop-Paste edits": {
+          "x": 25,
+          "y": 165,
+          "width": 150,
+          "height": 30,
+          "right": 175,
+          "bottom": 195,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 28,
+          "scrollHeight": 28,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Develop-Presets": {
+          "x": 30,
+          "y": 195,
+          "width": 150,
+          "height": 30,
+          "right": 180,
+          "bottom": 225,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 28,
+          "scrollHeight": 28,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Develop-preset-dialog": {
+          "x": 330,
+          "y": 16,
+          "width": 620,
+          "height": 688,
+          "right": 950,
+          "bottom": 704,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 686,
+          "scrollHeight": 686,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Develop-preset-title": {
+          "x": 357,
+          "y": 45.5,
+          "width": 60.921875,
+          "height": 28.5,
+          "right": 417.921875,
+          "bottom": 74,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 29,
+          "scrollHeight": 29,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Develop-preset-close": {
+          "x": 893,
+          "y": 43,
+          "width": 30,
+          "height": 33.5,
+          "right": 923,
+          "bottom": 76.5,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 32,
+          "scrollHeight": 32,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Develop-preset-cancel": {
+          "x": 754.9375,
+          "y": 643,
+          "width": 65.359375,
+          "height": 34,
+          "right": 820.296875,
+          "bottom": 677,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 32,
+          "scrollHeight": 32,
+          "focused": true,
+          "focusVisible": true
+        },
+        "Develop-preset-first-field": {
+          "x": 357,
+          "y": 132,
+          "width": 566,
+          "height": 34,
+          "right": 923,
+          "bottom": 166,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 32,
+          "scrollHeight": 32,
+          "focused": false,
+          "focusVisible": false
+        },
+        "preset-save-after-deliberate-body-scroll": {
+          "x": 357,
+          "y": 483,
+          "width": 92.046875,
+          "height": 34,
+          "right": 449.046875,
+          "bottom": 517,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 32,
+          "scrollHeight": 32,
+          "focused": false,
+          "focusVisible": false
+        },
+        "preset-close-after-body-scroll": {
+          "x": 893,
+          "y": 43,
+          "width": 30,
+          "height": 33.5,
+          "right": 923,
+          "bottom": 76.5,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 32,
+          "scrollHeight": 32,
+          "focused": false,
+          "focusVisible": false
+        },
+        "preset-cancel-after-body-scroll": {
+          "x": 754.9375,
+          "y": 643,
+          "width": 65.359375,
+          "height": 34,
+          "right": 820.296875,
+          "bottom": 677,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 32,
+          "scrollHeight": 32,
+          "focused": false,
+          "focusVisible": false
+        },
+        "presetBody": {
+          "x": 357,
+          "y": 94.5,
+          "width": 566,
+          "height": 510.5,
+          "right": 923,
+          "bottom": 605,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 155,
+          "clientHeight": 511,
+          "scrollHeight": 666,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Catalog-trigger": {
+          "x": 24,
+          "y": 199.5,
+          "width": 82.03125,
+          "height": 34,
+          "right": 106.03125,
+          "bottom": 233.5,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 32,
+          "scrollHeight": 32,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Catalog-menu": {
+          "x": 24,
+          "y": 237.5,
+          "width": 160,
+          "height": 112,
+          "right": 184,
+          "bottom": 349.5,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 110,
+          "scrollHeight": 110,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Catalog-Copy edits": {
+          "x": 29,
+          "y": 242.5,
+          "width": 150,
+          "height": 34,
+          "right": 179,
+          "bottom": 276.5,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 32,
+          "scrollHeight": 32,
+          "focused": true,
+          "focusVisible": true
+        },
+        "Catalog-Paste edits": {
+          "x": 29,
+          "y": 276.5,
+          "width": 150,
+          "height": 34,
+          "right": 179,
+          "bottom": 310.5,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 32,
+          "scrollHeight": 32,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Catalog-Presets": {
+          "x": 29,
+          "y": 310.5,
+          "width": 150,
+          "height": 34,
+          "right": 179,
+          "bottom": 344.5,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 32,
+          "scrollHeight": 32,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Catalog-preset-dialog": {
+          "x": 330,
+          "y": 16,
+          "width": 620,
+          "height": 688,
+          "right": 950,
+          "bottom": 704,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 686,
+          "scrollHeight": 686,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Catalog-preset-title": {
+          "x": 357,
+          "y": 45.5,
+          "width": 60.921875,
+          "height": 28.5,
+          "right": 417.921875,
+          "bottom": 74,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 29,
+          "scrollHeight": 29,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Catalog-preset-close": {
+          "x": 893,
+          "y": 43,
+          "width": 30,
+          "height": 33.5,
+          "right": 923,
+          "bottom": 76.5,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 32,
+          "scrollHeight": 32,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Catalog-preset-cancel": {
+          "x": 754.9375,
+          "y": 643,
+          "width": 65.359375,
+          "height": 34,
+          "right": 820.296875,
+          "bottom": 677,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 32,
+          "scrollHeight": 32,
+          "focused": true,
+          "focusVisible": true
+        },
+        "Catalog-preset-first-field": {
+          "x": 357,
+          "y": 132,
+          "width": 566,
+          "height": 34,
+          "right": 923,
+          "bottom": 166,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 32,
+          "scrollHeight": 32,
+          "focused": false,
+          "focusVisible": false
+        },
+        "apply-before-click": {
+          "x": 836.296875,
+          "y": 592.75,
+          "width": 86.703125,
+          "height": 34,
+          "right": 923,
+          "bottom": 626.75,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 32,
+          "scrollHeight": 32,
+          "focused": false,
+          "focusVisible": false
+        },
+        "cancel-on-admission": {
+          "x": 757,
+          "y": 601,
+          "width": 113.390625,
+          "height": 40,
+          "right": 870.390625,
+          "bottom": 641,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 38,
+          "scrollHeight": 38,
+          "focused": false,
+          "focusVisible": false
+        },
+        "progress-on-admission": {
+          "x": 757,
+          "y": 581,
+          "width": 494,
+          "height": 12,
+          "right": 1251,
+          "bottom": 593,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 12,
+          "scrollHeight": 12,
+          "focused": false,
+          "focusVisible": false
+        },
+        "hide-before-click": {
+          "x": 878.390625,
+          "y": 601,
+          "width": 147.390625,
+          "height": 40,
+          "right": 1025.78125,
+          "bottom": 641,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 38,
+          "scrollHeight": 38,
+          "focused": false,
+          "focusVisible": false
+        },
+        "reopen-before-click": {
+          "x": 1143.28125,
+          "y": 648,
+          "width": 120.71875,
+          "height": 40,
+          "right": 1264,
+          "bottom": 688,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 38,
+          "scrollHeight": 38,
+          "focused": false,
+          "focusVisible": false
+        },
+        "cancel-on-reopen": {
+          "x": 757,
+          "y": 601,
+          "width": 113.390625,
+          "height": 40,
+          "right": 870.390625,
+          "bottom": 641,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 38,
+          "scrollHeight": 38,
+          "focused": false,
+          "focusVisible": false
+        },
+        "progress-on-reopen": {
+          "x": 757,
+          "y": 581,
+          "width": 494,
+          "height": 12,
+          "right": 1251,
+          "bottom": 593,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 12,
+          "scrollHeight": 12,
+          "focused": false,
+          "focusVisible": false
+        },
+        "results": {
+          "x": 744,
+          "y": 534,
+          "width": 520,
+          "height": 154,
+          "right": 1264,
+          "bottom": 688,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 152,
+          "scrollHeight": 152,
+          "focused": false,
+          "focusVisible": false
+        },
+        "resultList": {
+          "x": 757,
+          "y": 621,
+          "width": 494,
+          "height": 54,
+          "right": 1251,
+          "bottom": 675,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 54,
+          "scrollHeight": 54,
+          "focused": false,
+          "focusVisible": false
+        }
+      },
+      "final_photo": {
+        "x": 238.25,
+        "y": 140,
+        "width": 487.5,
+        "height": 325,
+        "scrollY": 0
+      },
+      "baseline_scroll_photo": null,
+      "navigation_preserved": true,
+      "admitted_requests": [
+        "/api/images/fd36118e-c6d7-4f28-8e2b-e18d9ad6a7c2/apply-edits"
+      ],
+      "cleanup": "all owned images deleted and 404 verified"
+    },
+    {
+      "width": 390,
+      "prefinal_develop_copy": {
+        "tag": "BUTTON",
+        "name": "Copy edits",
+        "rect": {
+          "x": -70.96875,
+          "y": 174,
+          "width": 150,
+          "height": 35,
+          "right": 79.03125,
+          "bottom": 209
+        },
+        "inViewport": false,
+        "hit": false,
+        "scrollTop": 0,
+        "clientHeight": 33,
+        "scrollHeight": 33,
+        "overflowY": "visible",
+        "outline": "rgb(187, 214, 165) solid 2px",
+        "focusVisible": true
+      },
+      "prefinal_preset_dialog": {
+        "tag": "DIALOG",
+        "name": "Presets\u00d7PresetChoose a presetPreset nameRename presetDelete presetReload presetsExport presetSource:",
+        "rect": {
+          "x": 17,
+          "y": 8,
+          "width": 356,
+          "height": 828,
+          "right": 373,
+          "bottom": 836
+        },
+        "inViewport": true,
+        "hit": true,
+        "scrollTop": 38,
+        "clientHeight": 826,
+        "scrollHeight": 880,
+        "overflowY": "auto",
+        "outline": "rgb(232, 231, 223) none 3px",
+        "focusVisible": false
+      },
+      "prefinal_cancel": {
+        "tag": "BUTTON",
+        "name": "Cancel applying",
+        "rect": {
+          "x": 134,
+          "y": 1362.09375,
+          "width": 113.390625,
+          "height": 34,
+          "right": 247.390625,
+          "bottom": 1396.09375
+        },
+        "inViewport": false,
+        "hit": false,
+        "scrollTop": 0,
+        "clientHeight": 32,
+        "scrollHeight": 32,
+        "overflowY": "visible",
+        "outline": "rgb(232, 231, 223) none 3px",
+        "focusVisible": false
+      },
+      "final_probes": {
+        "Undo": {
+          "x": 87.53125,
+          "y": 163,
+          "width": 30,
+          "height": 35,
+          "right": 117.53125,
+          "bottom": 198,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 33,
+          "scrollHeight": 33,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Redo": {
+          "x": 120.53125,
+          "y": 163,
+          "width": 30,
+          "height": 35,
+          "right": 150.53125,
+          "bottom": 198,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 33,
+          "scrollHeight": 33,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Develop-trigger": {
+          "x": 17,
+          "y": 163,
+          "width": 67.53125,
+          "height": 35,
+          "right": 84.53125,
+          "bottom": 198,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 33,
+          "scrollHeight": 33,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Develop-menu": {
+          "x": 12,
+          "y": 202,
+          "width": 160,
+          "height": 115,
+          "right": 172,
+          "bottom": 317,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 113,
+          "scrollHeight": 113,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Develop-Copy edits": {
+          "x": 17,
+          "y": 207,
+          "width": 150,
+          "height": 35,
+          "right": 167,
+          "bottom": 242,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 33,
+          "scrollHeight": 33,
+          "focused": true,
+          "focusVisible": true
+        },
+        "Develop-Paste edits": {
+          "x": 17,
+          "y": 242,
+          "width": 150,
+          "height": 35,
+          "right": 167,
+          "bottom": 277,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 33,
+          "scrollHeight": 33,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Develop-Presets": {
+          "x": 22,
+          "y": 277,
+          "width": 150,
+          "height": 35,
+          "right": 172,
+          "bottom": 312,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 33,
+          "scrollHeight": 33,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Develop-preset-dialog": {
+          "x": 17,
+          "y": 8,
+          "width": 356,
+          "height": 828,
+          "right": 373,
+          "bottom": 836,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 826,
+          "scrollHeight": 826,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Develop-preset-title": {
+          "x": 34,
+          "y": 27.5,
+          "width": 60.921875,
+          "height": 28.5,
+          "right": 94.921875,
+          "bottom": 56,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 29,
+          "scrollHeight": 29,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Develop-preset-close": {
+          "x": 326,
+          "y": 25,
+          "width": 30,
+          "height": 33.5,
+          "right": 356,
+          "bottom": 58.5,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 32,
+          "scrollHeight": 32,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Develop-preset-cancel": {
+          "x": 187.9375,
+          "y": 779,
+          "width": 65.359375,
+          "height": 40,
+          "right": 253.296875,
+          "bottom": 819,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 38,
+          "scrollHeight": 38,
+          "focused": true,
+          "focusVisible": true
+        },
+        "Develop-preset-first-field": {
+          "x": 34,
+          "y": 115.5,
+          "width": 322,
+          "height": 34,
+          "right": 356,
+          "bottom": 149.5,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 32,
+          "scrollHeight": 32,
+          "focused": false,
+          "focusVisible": false
+        },
+        "preset-save-after-deliberate-body-scroll": {
+          "x": 34,
+          "y": 672.5,
+          "width": 92.046875,
+          "height": 34,
+          "right": 126.046875,
+          "bottom": 706.5,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 32,
+          "scrollHeight": 32,
+          "focused": false,
+          "focusVisible": false
+        },
+        "preset-close-after-body-scroll": {
+          "x": 326,
+          "y": 25,
+          "width": 30,
+          "height": 33.5,
+          "right": 356,
+          "bottom": 58.5,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 32,
+          "scrollHeight": 32,
+          "focused": false,
+          "focusVisible": false
+        },
+        "preset-cancel-after-body-scroll": {
+          "x": 187.9375,
+          "y": 779,
+          "width": 65.359375,
+          "height": 40,
+          "right": 253.296875,
+          "bottom": 819,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 38,
+          "scrollHeight": 38,
+          "focused": false,
+          "focusVisible": false
+        },
+        "presetBody": {
+          "x": 34,
+          "y": 76.5,
+          "width": 322,
+          "height": 664.5,
+          "right": 356,
+          "bottom": 741,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 665,
+          "scrollHeight": 721,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Catalog-trigger": {
+          "x": 12,
+          "y": 233.5,
+          "width": 72.03125,
+          "height": 40,
+          "right": 84.03125,
+          "bottom": 273.5,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 38,
+          "scrollHeight": 38,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Catalog-menu": {
+          "x": 12,
+          "y": 277.5,
+          "width": 160,
+          "height": 130,
+          "right": 172,
+          "bottom": 407.5,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 128,
+          "scrollHeight": 128,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Catalog-Copy edits": {
+          "x": 17,
+          "y": 282.5,
+          "width": 150,
+          "height": 40,
+          "right": 167,
+          "bottom": 322.5,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 38,
+          "scrollHeight": 38,
+          "focused": true,
+          "focusVisible": true
+        },
+        "Catalog-Paste edits": {
+          "x": 17,
+          "y": 322.5,
+          "width": 150,
+          "height": 40,
+          "right": 167,
+          "bottom": 362.5,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 38,
+          "scrollHeight": 38,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Catalog-Presets": {
+          "x": 17,
+          "y": 362.5,
+          "width": 150,
+          "height": 40,
+          "right": 167,
+          "bottom": 402.5,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 38,
+          "scrollHeight": 38,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Catalog-preset-dialog": {
+          "x": 17,
+          "y": 8,
+          "width": 356,
+          "height": 828,
+          "right": 373,
+          "bottom": 836,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 826,
+          "scrollHeight": 826,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Catalog-preset-title": {
+          "x": 34,
+          "y": 27.5,
+          "width": 60.921875,
+          "height": 28.5,
+          "right": 94.921875,
+          "bottom": 56,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 29,
+          "scrollHeight": 29,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Catalog-preset-close": {
+          "x": 326,
+          "y": 25,
+          "width": 30,
+          "height": 33.5,
+          "right": 356,
+          "bottom": 58.5,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 32,
+          "scrollHeight": 32,
+          "focused": false,
+          "focusVisible": false
+        },
+        "Catalog-preset-cancel": {
+          "x": 187.9375,
+          "y": 779,
+          "width": 65.359375,
+          "height": 40,
+          "right": 253.296875,
+          "bottom": 819,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 38,
+          "scrollHeight": 38,
+          "focused": true,
+          "focusVisible": true
+        },
+        "Catalog-preset-first-field": {
+          "x": 34,
+          "y": 115.5,
+          "width": 322,
+          "height": 34,
+          "right": 356,
+          "bottom": 149.5,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 32,
+          "scrollHeight": 32,
+          "focused": false,
+          "focusVisible": false
+        },
+        "apply-before-click": {
+          "x": 269.296875,
+          "y": 658.75,
+          "width": 86.703125,
+          "height": 40,
+          "right": 356,
+          "bottom": 698.75,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 38,
+          "scrollHeight": 38,
+          "focused": false,
+          "focusVisible": false
+        },
+        "cancel-on-admission": {
+          "x": 29,
+          "y": 707,
+          "width": 113.390625,
+          "height": 40,
+          "right": 142.390625,
+          "bottom": 747,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 38,
+          "scrollHeight": 38,
+          "focused": false,
+          "focusVisible": false
+        },
+        "progress-on-admission": {
+          "x": 29,
+          "y": 687,
+          "width": 332,
+          "height": 12,
+          "right": 361,
+          "bottom": 699,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 12,
+          "scrollHeight": 12,
+          "focused": false,
+          "focusVisible": false
+        },
+        "hide-before-click": {
+          "x": 150.390625,
+          "y": 707,
+          "width": 147.390625,
+          "height": 40,
+          "right": 297.78125,
+          "bottom": 747,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 38,
+          "scrollHeight": 38,
+          "focused": false,
+          "focusVisible": false
+        },
+        "reopen-before-click": {
+          "x": 253.28125,
+          "y": 772,
+          "width": 120.71875,
+          "height": 40,
+          "right": 374,
+          "bottom": 812,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 38,
+          "scrollHeight": 38,
+          "focused": false,
+          "focusVisible": false
+        },
+        "cancel-on-reopen": {
+          "x": 29,
+          "y": 707,
+          "width": 113.390625,
+          "height": 40,
+          "right": 142.390625,
+          "bottom": 747,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 38,
+          "scrollHeight": 38,
+          "focused": false,
+          "focusVisible": false
+        },
+        "progress-on-reopen": {
+          "x": 29,
+          "y": 687,
+          "width": 332,
+          "height": 12,
+          "right": 361,
+          "bottom": 699,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 12,
+          "scrollHeight": 12,
+          "focused": false,
+          "focusVisible": false
+        },
+        "results": {
+          "x": 16,
+          "y": 658,
+          "width": 358,
+          "height": 154,
+          "right": 374,
+          "bottom": 812,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 152,
+          "scrollHeight": 152,
+          "focused": false,
+          "focusVisible": false
+        },
+        "resultList": {
+          "x": 29,
+          "y": 745,
+          "width": 332,
+          "height": 54,
+          "right": 361,
+          "bottom": 799,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 54,
+          "scrollHeight": 54,
+          "focused": false,
+          "focusVisible": false
+        }
+      },
+      "final_photo": {
+        "x": 8.00390625,
+        "y": 226.703125,
+        "width": 373.9921875,
+        "height": 249.328125,
+        "scrollY": 0
+      },
+      "baseline_scroll_photo": {
+        "x": 8,
+        "y": 193.703125,
+        "width": 374,
+        "height": 249.328125,
+        "right": 382,
+        "bottom": 443.03125,
+        "contained": true,
+        "hit": true,
+        "scrollY": 33,
+        "scrollTop": 0,
+        "clientHeight": 249,
+        "scrollHeight": 249,
+        "focused": false,
+        "focusVisible": false
+      },
+      "navigation_preserved": true,
+      "admitted_requests": [
+        "/api/images/0e40117a-bd37-4fff-8d21-d1b3c8338ab6/apply-edits"
+      ],
+      "cleanup": "all owned images deleted and 404 verified"
+    }
+  ],
+  "paired_photo_geometry": [
+    {
+      "width": 1440,
+      "before": {
+        "x": 217.75,
+        "viewport_y": 140.0,
+        "document_y": 140.0,
+        "scrollY": 0,
+        "width": 688.5,
+        "height": 459
+      },
+      "prefinal": {
+        "x": 217.75,
+        "viewport_y": 140.0,
+        "document_y": 140.0,
+        "scrollY": 0,
+        "width": 688.5,
+        "height": 459
+      },
+      "final": {
+        "x": 217.75,
+        "viewport_y": 140.0,
+        "document_y": 140.0,
+        "scrollY": 0,
+        "width": 688.5,
+        "height": 459
+      },
+      "baseline_restored_exactly": true
+    },
+    {
+      "width": 390,
+      "before": {
+        "x": 8.00390625,
+        "viewport_y": 193.703125,
+        "document_y": 226.703125,
+        "scrollY": 33,
+        "width": 373.9921875,
+        "height": 249.328125
+      },
+      "prefinal": {
+        "x": 8.00390625,
+        "viewport_y": 238.703125,
+        "document_y": 271.703125,
+        "scrollY": 33,
+        "width": 373.9921875,
+        "height": 249.328125
+      },
+      "final": {
+        "x": 8.00390625,
+        "viewport_y": 193.703125,
+        "document_y": 226.703125,
+        "scrollY": 33,
+        "width": 373.9921875,
+        "height": 249.328125
+      },
+      "baseline_restored_exactly": true
+    },
+    {
+      "width": 1280,
+      "before": {
+        "x": 272.75,
+        "viewport_y": 140.0,
+        "document_y": 140.0,
+        "scrollY": 0,
+        "width": 418.5,
+        "height": 279
+      },
+      "prefinal": {
+        "x": 272.75,
+        "viewport_y": 140.0,
+        "document_y": 140.0,
+        "scrollY": 0,
+        "width": 418.5,
+        "height": 279
+      },
+      "final": {
+        "x": 272.75,
+        "viewport_y": 140.0,
+        "document_y": 140.0,
+        "scrollY": 0,
+        "width": 418.5,
+        "height": 279
+      },
+      "baseline_restored_exactly": true
+    }
+  ],
+  "layout_tests": {
+    "startTime": "2026-09-22T07:00:03.262Z",
+    "duration": 16590.655,
+    "expected": 4,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "long_results": {
+    "clicks": [
+      {
+        "text": "Library",
+        "before": {
+          "x": 233.28125,
+          "y": 10,
+          "width": 64.6875,
+          "height": 34,
+          "right": 297.96875,
+          "bottom": 44,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 32,
+          "scrollHeight": 32,
+          "focused": false,
+          "focusVisible": false
+        }
+      },
+      {
+        "text": "Catalog",
+        "before": {
+          "x": 12,
+          "y": 107,
+          "width": 69.375,
+          "height": 34,
+          "right": 81.375,
+          "bottom": 141,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 32,
+          "scrollHeight": 32,
+          "focused": false,
+          "focusVisible": false
+        }
+      },
+      {
+        "text": "IMAGE\nreuse-41e0f300-b5c6-4f22-b003-9f5f08e97d31-0.png",
+        "before": {
+          "x": 12,
+          "y": 690,
+          "width": 178,
+          "height": 186.5,
+          "right": 190,
+          "bottom": 876.5,
+          "contained": false,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 185,
+          "scrollHeight": 185,
+          "focused": false,
+          "focusVisible": false
+        }
+      },
+      {
+        "text": "Open in Develop",
+        "before": {
+          "x": 270.609375,
+          "y": 134.25,
+          "width": 107.390625,
+          "height": 40,
+          "right": 378,
+          "bottom": 174.25,
+          "contained": true,
+          "hit": true,
+          "scrollY": 33,
+          "scrollTop": 0,
+          "clientHeight": 38,
+          "scrollHeight": 38,
+          "focused": false,
+          "focusVisible": false
+        }
+      },
+      {
+        "text": "",
+        "before": {
+          "x": 203,
+          "y": 326.25,
+          "width": 16,
+          "height": 16,
+          "right": 219,
+          "bottom": 342.25,
+          "contained": true,
+          "hit": true,
+          "scrollY": 33,
+          "scrollTop": 0,
+          "clientHeight": 16,
+          "scrollHeight": 16,
+          "focused": false,
+          "focusVisible": false
+        }
+      },
+      {
+        "text": "",
+        "before": {
+          "x": 203,
+          "y": 360.25,
+          "width": 16,
+          "height": 16,
+          "right": 219,
+          "bottom": 376.25,
+          "contained": true,
+          "hit": true,
+          "scrollY": 33,
+          "scrollTop": 0,
+          "clientHeight": 16,
+          "scrollHeight": 16,
+          "focused": false,
+          "focusVisible": false
+        }
+      },
+      {
+        "text": "",
+        "before": {
+          "x": 47,
+          "y": 394.25,
+          "width": 16,
+          "height": 16,
+          "right": 63,
+          "bottom": 410.25,
+          "contained": true,
+          "hit": true,
+          "scrollY": 33,
+          "scrollTop": 0,
+          "clientHeight": 16,
+          "scrollHeight": 16,
+          "focused": false,
+          "focusVisible": false
+        }
+      },
+      {
+        "text": "",
+        "before": {
+          "x": 203,
+          "y": 394.25,
+          "width": 16,
+          "height": 16,
+          "right": 219,
+          "bottom": 410.25,
+          "contained": true,
+          "hit": true,
+          "scrollY": 33,
+          "scrollTop": 0,
+          "clientHeight": 16,
+          "scrollHeight": 16,
+          "focused": false,
+          "focusVisible": false
+        }
+      },
+      {
+        "text": "",
+        "before": {
+          "x": 47,
+          "y": 428.25,
+          "width": 16,
+          "height": 16,
+          "right": 63,
+          "bottom": 444.25,
+          "contained": true,
+          "hit": true,
+          "scrollY": 33,
+          "scrollTop": 0,
+          "clientHeight": 16,
+          "scrollHeight": 16,
+          "focused": false,
+          "focusVisible": false
+        }
+      },
+      {
+        "text": "",
+        "before": {
+          "x": 47,
+          "y": 326.25,
+          "width": 16,
+          "height": 16,
+          "right": 63,
+          "bottom": 342.25,
+          "contained": true,
+          "hit": true,
+          "scrollY": 33,
+          "scrollTop": 0,
+          "clientHeight": 16,
+          "scrollHeight": 16,
+          "focused": false,
+          "focusVisible": false
+        }
+      },
+      {
+        "text": "Copy selected categories",
+        "before": {
+          "x": 193.25,
+          "y": 619.25,
+          "width": 162.75,
+          "height": 40,
+          "right": 356,
+          "bottom": 659.25,
+          "contained": true,
+          "hit": true,
+          "scrollY": 33,
+          "scrollTop": 0,
+          "clientHeight": 38,
+          "scrollHeight": 38,
+          "focused": false,
+          "focusVisible": false
+        }
+      },
+      {
+        "text": "Library",
+        "before": {
+          "x": 233.28125,
+          "y": -23,
+          "width": 64.6875,
+          "height": 34,
+          "right": 297.96875,
+          "bottom": 11,
+          "contained": false,
+          "hit": false,
+          "scrollY": 33,
+          "scrollTop": 0,
+          "clientHeight": 32,
+          "scrollHeight": 32,
+          "focused": false,
+          "focusVisible": false
+        }
+      },
+      {
+        "text": "Select all results",
+        "before": {
+          "x": 72.71875,
+          "y": 269.5,
+          "width": 115.375,
+          "height": 40,
+          "right": 188.09375,
+          "bottom": 309.5,
+          "contained": true,
+          "hit": true,
+          "scrollY": 10,
+          "scrollTop": 0,
+          "clientHeight": 38,
+          "scrollHeight": 38,
+          "focused": false,
+          "focusVisible": false
+        }
+      },
+      {
+        "text": "",
+        "before": {
+          "x": 47,
+          "y": 414.75,
+          "width": 16,
+          "height": 16,
+          "right": 63,
+          "bottom": 430.75,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 16,
+          "scrollHeight": 16,
+          "focused": false,
+          "focusVisible": false
+        }
+      },
+      {
+        "text": "Apply edits",
+        "before": {
+          "x": 269.296875,
+          "y": 707.75,
+          "width": 86.703125,
+          "height": 40,
+          "right": 356,
+          "bottom": 747.75,
+          "contained": true,
+          "hit": true,
+          "scrollY": 0,
+          "scrollTop": 0,
+          "clientHeight": 38,
+          "scrollHeight": 38,
+          "focused": false,
+          "focusVisible": false
+        }
+      },
+      {
+        "text": "Hide edit reuse results",
+        "before": {
+          "x": 150.390625,
+          "y": 707,
+          "width": 147.390625,
+          "height": 40,
+          "right": 297.78125,
+          "bottom": 747,
+          "contained": true,
+          "hit": true,
+          "scrollY": 400,
+          "scrollTop": 0,
+          "clientHeight": 38,
+          "scrollHeight": 38,
+          "focused": false,
+          "focusVisible": false
+        }
+      },
+      {
+        "text": "Edit reuse results",
+        "before": {
+          "x": 253.28125,
+          "y": 772,
+          "width": 120.71875,
+          "height": 40,
+          "right": 374,
+          "bottom": 812,
+          "contained": true,
+          "hit": true,
+          "scrollY": 400,
+          "scrollTop": 0,
+          "clientHeight": 38,
+          "scrollHeight": 38,
+          "focused": false,
+          "focusVisible": false
+        }
+      },
+      {
+        "text": "Cancel applying",
+        "before": {
+          "x": 29,
+          "y": 707,
+          "width": 113.390625,
+          "height": 40,
+          "right": 142.390625,
+          "bottom": 747,
+          "contained": true,
+          "hit": true,
+          "scrollY": 400,
+          "scrollTop": 0,
+          "clientHeight": 38,
+          "scrollHeight": 38,
+          "focused": false,
+          "focusVisible": false
+        }
+      },
+      {
+        "text": "Close",
+        "before": {
+          "x": 29,
+          "y": 548.453125,
+          "width": 58.6875,
+          "height": 40,
+          "right": 87.6875,
+          "bottom": 588.453125,
+          "contained": true,
+          "hit": true,
+          "scrollY": 400,
+          "scrollTop": 0,
+          "clientHeight": 38,
+          "scrollHeight": 38,
+          "focused": false,
+          "focusVisible": false
+        }
+      }
+    ],
+    "requests": [
+      "/api/images/0e68d7ec-7828-4bb9-9ffa-38d4503cf65b/apply-edits"
+    ],
+    "admission": {
+      "x": 29,
+      "y": 707,
+      "width": 113.390625,
+      "height": 40,
+      "right": 142.390625,
+      "bottom": 747,
+      "contained": true,
+      "hit": true,
+      "scrollY": 0,
+      "scrollTop": 0,
+      "clientHeight": 38,
+      "scrollHeight": 38,
+      "focused": false,
+      "focusVisible": false
+    },
+    "scrolled": {
+      "x": 29,
+      "y": 707,
+      "width": 113.390625,
+      "height": 40,
+      "right": 142.390625,
+      "bottom": 747,
+      "contained": true,
+      "hit": true,
+      "scrollY": 400,
+      "scrollTop": 0,
+      "clientHeight": 38,
+      "scrollHeight": 38,
+      "focused": false,
+      "focusVisible": false
+    },
+    "reopened": {
+      "x": 29,
+      "y": 707,
+      "width": 113.390625,
+      "height": 40,
+      "right": 142.390625,
+      "bottom": 747,
+      "contained": true,
+      "hit": true,
+      "scrollY": 400,
+      "scrollTop": 0,
+      "clientHeight": 38,
+      "scrollHeight": 38,
+      "focused": false,
+      "focusVisible": false
+    },
+    "list": {
+      "x": 29,
+      "y": 596.453125,
+      "width": 332,
+      "height": 202.546875,
+      "right": 361,
+      "bottom": 799,
+      "contained": true,
+      "hit": true,
+      "scrollY": 400,
+      "scrollTop": 0,
+      "clientHeight": 203,
+      "scrollHeight": 468,
+      "focused": false,
+      "focusVisible": false
+    },
+    "last": {
+      "x": 47,
+      "y": 763.453125,
+      "width": 314,
+      "height": 36,
+      "right": 361,
+      "bottom": 799.453125,
+      "contained": true,
+      "hit": true,
+      "scrollY": 400,
+      "scrollTop": 0,
+      "clientHeight": 36,
+      "scrollHeight": 36,
+      "focused": false,
+      "focusVisible": false
+    },
+    "close": {
+      "x": 29,
+      "y": 548.453125,
+      "width": 58.6875,
+      "height": 40,
+      "right": 87.6875,
+      "bottom": 588.453125,
+      "contained": true,
+      "hit": true,
+      "scrollY": 400,
+      "scrollTop": 0,
+      "clientHeight": 38,
+      "scrollHeight": 38,
+      "focused": false,
+      "focusVisible": false
+    },
+    "cleanup": "all owned images deleted and 404 verified"
+  },
+  "server_log_counts": {
+    "server.log": {
+      "requests_including_setup_readback_cleanup": 299,
+      "status_counts": {
+        "200": 163,
+        "201": 13,
+        "304": 123
+      },
+      "method_endpoint_counts": {
+        "GET /": 5,
+        "GET /api/health": 13,
+        "GET /api/images": 14,
+        "GET /api/images/{id}": 6,
+        "GET /api/images/{id}/thumbnail": 178,
+        "GET /assets/bundle.css": 4,
+        "GET /assets/bundle.js": 4,
+        "PATCH /api/images/{id}/review": 12,
+        "POST /api/images": 13,
+        "POST /api/images/{id}/detail": 21,
+        "POST /api/images/{id}/preview": 26,
+        "PUT /api/images/{id}/adjustments": 3
+      },
+      "non_info_messages": {
+        "PNG file does not have exif data.": 12
+      }
+    },
+    "feature/server.log": {
+      "requests_including_setup_readback_cleanup": 432,
+      "status_counts": {
+        "200": 351,
+        "201": 24,
+        "204": 24,
+        "304": 33
+      },
+      "method_endpoint_counts": {
+        "DELETE /api/images/{id}": 12,
+        "DELETE /api/presets/{id}": 12,
+        "GET /": 7,
+        "GET /api/health": 8,
+        "GET /api/images": 9,
+        "GET /api/images/{id}": 87,
+        "GET /api/images/{id}/thumbnail": 111,
+        "GET /api/presets": 39,
+        "GET /api/presets/{id}/export": 3,
+        "GET /assets/bundle.css": 3,
+        "GET /assets/bundle.js": 3,
+        "PATCH /api/presets/{id}": 3,
+        "POST /api/images": 12,
+        "POST /api/images/{id}/apply-edits": 45,
+        "POST /api/images/{id}/preview": 42,
+        "POST /api/presets": 12,
+        "PUT /api/images/{id}/adjustments": 24
+      },
+      "non_info_messages": {
+        "PNG file does not have exif data.": 12
+      }
+    }
+  },
+  "cleanup": {
+    "recorded_pids": [
+      697791,
+      697861,
+      697871,
+      698099
+    ],
+    "recorded_pids_gone": true,
+    "live_uvicorn": [],
+    "port_8000_reuse_bind": true,
+    "listener_output": "State Recv-Q Send-Q Local Address:Port Peer Address:PortProcess\n",
+    "baseline_scratch_before": [],
+    "baseline_scratch_after": [],
+    "feature_scratch_removed": true,
+    "layout_storage_file_count": 0,
+    "prior_test_storage_restored_equal": true,
+    "harness_bundle_storage_identity_equal": true
+  },
+  "vision": {
+    "image": "feature/390-presets-before-control-scroll.png",
+    "success": false,
+    "error": "Error analyzing image: An error occurred (ValidationException) when calling the Converse operation: This model doesn't support the temperature field. Remove temperature and try again.",
+    "conclusion": "No visual-model or image-quality inspection claimed; use DOM/CSS/geometry/hit testing."
+  },
+  "failed_probe_attempts": [],
+  "transport_note": "One DELETE preset requestfailed net::ERR_ABORTED after HTTP204 per feature viewport retained; collection absence and retained records verified by harness. No deletion failure observed.",
+  "screenshots": {
+    "baseline": 48,
+    "feature": 36,
+    "layout": 29
+  },
+  "observer_verification": {
+    "verified": true,
+    "checks": [
+      "exact console counts and intentional statuses",
+      "exact DELETE 204 transport abort count",
+      "two added requests per viewport",
+      "one apply and five total browser requests maximum in flight"
+    ],
+    "backend_deltas": {
+      "cold_pair": {
+        "delta_median_ms": -3.133982536382973,
+        "delta_median_pct": -0.1527579215727881
+      },
+      "warm_alternating_pair": {
+        "delta_median_ms": 0.23842800874263048,
+        "delta_median_pct": 0.13099110695613536
+      },
+      "same_B_warm": {
+        "delta_median_ms": -0.28267939342185855,
+        "delta_median_pct": -0.15536338085540002
+      }
+    },
+    "server_log_counts": {
+      "server.log": {
+        "requests_including_setup_readback_cleanup": 299,
+        "status_counts": {
+          "200": 163,
+          "201": 13,
+          "304": 123
+        }
+      },
+      "feature/server.log": {
+        "requests_including_setup_readback_cleanup": 432,
+        "status_counts": {
+          "200": 351,
+          "201": 24,
+          "204": 24,
+          "304": 33
+        }
+      }
+    },
+    "feature_medians": {
+      "1440": {
+        "category_copy": 630.34,
+        "category_apply": 141.76,
+        "preset_create": 561.93,
+        "preset_apply": 114.77
+      },
+      "1280": {
+        "category_copy": 488.5,
+        "category_apply": 116.56,
+        "preset_create": 432.47,
+        "preset_apply": 95.64
+      },
+      "390": {
+        "category_copy": 298.44,
+        "category_apply": 74.83,
+        "preset_create": 278.84,
+        "preset_apply": 73.74
+      }
+    },
+    "observer_attempt_1": "verification-attempt-1.txt: syntax error before execution; corrected verification passed"
+  },
+  "observer_failed_attempts": [
+    "verification-attempt-1.txt: inline post-aggregation verifier SyntaxError before execution; corrected verifier passed; no product measurement discarded."
+  ]
+}

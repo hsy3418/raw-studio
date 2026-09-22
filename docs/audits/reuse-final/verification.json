@@ -1,0 +1,63 @@
+{
+  "verified": true,
+  "checks": [
+    "exact console counts and intentional statuses",
+    "exact DELETE 204 transport abort count",
+    "two added requests per viewport",
+    "one apply and five total browser requests maximum in flight"
+  ],
+  "backend_deltas": {
+    "cold_pair": {
+      "delta_median_ms": -3.133982536382973,
+      "delta_median_pct": -0.1527579215727881
+    },
+    "warm_alternating_pair": {
+      "delta_median_ms": 0.23842800874263048,
+      "delta_median_pct": 0.13099110695613536
+    },
+    "same_B_warm": {
+      "delta_median_ms": -0.28267939342185855,
+      "delta_median_pct": -0.15536338085540002
+    }
+  },
+  "server_log_counts": {
+    "server.log": {
+      "requests_including_setup_readback_cleanup": 299,
+      "status_counts": {
+        "200": 163,
+        "201": 13,
+        "304": 123
+      }
+    },
+    "feature/server.log": {
+      "requests_including_setup_readback_cleanup": 432,
+      "status_counts": {
+        "200": 351,
+        "201": 24,
+        "204": 24,
+        "304": 33
+      }
+    }
+  },
+  "feature_medians": {
+    "1440": {
+      "category_copy": 630.34,
+      "category_apply": 141.76,
+      "preset_create": 561.93,
+      "preset_apply": 114.77
+    },
+    "1280": {
+      "category_copy": 488.5,
+      "category_apply": 116.56,
+      "preset_create": 432.47,
+      "preset_apply": 95.64
+    },
+    "390": {
+      "category_copy": 298.44,
+      "category_apply": 74.83,
+      "preset_create": 278.84,
+      "preset_apply": 73.74
+    }
+  },
+  "observer_attempt_1": "verification-attempt-1.txt: syntax error before execution; corrected verification passed"
+}

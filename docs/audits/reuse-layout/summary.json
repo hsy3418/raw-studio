@@ -1,0 +1,105 @@
+{
+  "viewports": [
+    {
+      "width": 1280,
+      "menuBeforeX": -62.96875,
+      "menuAfterX": 25,
+      "catalogMenuAfterX": 29,
+      "presetScrollBefore": 151,
+      "presetScrollAfter": 0,
+      "cancelBeforeY": 652,
+      "cancelAfterY": 601,
+      "cancelAfterReopenY": 601,
+      "admissionScrollY": 0,
+      "photoBefore": {
+        "x": 238.25,
+        "y": 140,
+        "width": 487.5,
+        "height": 325,
+        "scrollY": 0
+      },
+      "photoAfter": {
+        "x": 238.25,
+        "y": 140,
+        "width": 487.5,
+        "height": 325,
+        "scrollY": 0
+      },
+      "exactRequestCount": 1,
+      "pageErrors": []
+    },
+    {
+      "width": 1440,
+      "menuBeforeX": -62.96875,
+      "menuAfterX": 25,
+      "catalogMenuAfterX": 29,
+      "presetScrollBefore": 0,
+      "presetScrollAfter": 0,
+      "cancelBeforeY": 832,
+      "cancelAfterY": 781,
+      "cancelAfterReopenY": 781,
+      "admissionScrollY": 0,
+      "photoBefore": {
+        "x": 183.25,
+        "y": 140,
+        "width": 757.5,
+        "height": 505,
+        "scrollY": 0
+      },
+      "photoAfter": {
+        "x": 183.25,
+        "y": 140,
+        "width": 757.5,
+        "height": 505,
+        "scrollY": 0
+      },
+      "exactRequestCount": 1,
+      "pageErrors": []
+    },
+    {
+      "width": 390,
+      "menuBeforeX": -70.96875,
+      "menuAfterX": 17,
+      "catalogMenuAfterX": 17,
+      "presetScrollBefore": 21,
+      "presetScrollAfter": 0,
+      "cancelBeforeY": 1362.09375,
+      "cancelAfterY": 707,
+      "cancelAfterReopenY": 707,
+      "admissionScrollY": 0,
+      "photoBefore": {
+        "x": 8.00390625,
+        "y": 271.703125,
+        "width": 373.9921875,
+        "height": 249.328125,
+        "scrollY": 0
+      },
+      "photoAfter": {
+        "x": 8.00390625,
+        "y": 226.703125,
+        "width": 373.9921875,
+        "height": 249.328125,
+        "scrollY": 0
+      },
+      "exactRequestCount": 1,
+      "pageErrors": []
+    }
+  ],
+  "bundle": {
+    "index-DQ0G4saP.css": "62efc0db7f04db7a5c40f23bf788b723acda22d00ad0c874453a0ca2bfa2f54a",
+    "index-HkwtLN6g.js": "cca0c77a3e1423741d2c1e8f33a00a12537f095ab26088df56a86bb6f7203e46"
+  },
+  "sourceSha256": {
+    "frontend/src/editor.ts": "f50be8880e77665bb1a3af66b6efde8c6198432d1706710153f20cf79c2fd6a7",
+    "frontend/src/App.tsx": "999130366088863c7c996b7046345facc1be1ec9ceeb8fa8891d552760ab300f",
+    "frontend/src/EditReuse.css": "a5b885f20052ab28dae6b612c3e159eb5cb3f67ac8d6a53d3a99c8e5a1617595",
+    "frontend/src/PresetDialog.tsx": "e28a479af9e0d2d6e785bd3e4b6c3bbdaf4d296cd67dc4f273528e1e01da4f84"
+  },
+  "redSourceWriterMatchesGreen": true,
+  "finalBrowserPass": 13,
+  "finalFrontendPass": 881,
+  "redBrowserFailures": 3,
+  "redUnitFailures": 4,
+  "greenLayoutTestCount": 4,
+  "finalScreenshotCount": 29
+}

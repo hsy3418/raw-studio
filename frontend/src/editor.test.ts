@@ -11,8 +11,9 @@ function server(images = [record('a', 1), record('b', -1)]) {
     if (url === '/api/health') return response({ status: 'ok', raw_supported: true, version: '0.1.0' });
     if (url === '/api/images') return response(images);
     const id = url.split('/')[3];
+    if (url === `/api/images/${id}`) return response(images.find(image => image.id === id));
     if (url.endsWith('/preview')) return response(preview(id));
-    if (url.endsWith('/adjustments')) return response({ ...record(id), adjustments: JSON.parse(init!.body as string) });
+    if (url.endsWith('/adjustments')) return response({ ...record(id), adjustments: JSON.parse(init!.body as string).adjustments });
     throw Error(`Unexpected fetch ${url}`);
   });
   vi.stubGlobal('fetch', mock);
@@ -66,7 +67,7 @@ describe('editor lifecycle', () => {
     const fetchMock = server([legacy, record('b')]);
     const original = fetchMock.getMockImplementation()!;
     fetchMock.mockImplementation((url, init) => url === '/api/images/a/adjustments'
-      ? Promise.resolve(response({ ...legacy, adjustments: JSON.parse(init!.body as string) })) : original(url, init));
+      ? Promise.resolve(response({ ...legacy, adjustments: JSON.parse(init!.body as string).adjustments })) : original(url, init));
     editor = new Editor(); await editor.load();
     const base = editor.getSnapshot().adjustments!;
     expect(base.detail).toEqual({ luminance: 0, color: 0, sharpening: 0 });
@@ -82,7 +83,7 @@ describe('editor lifecycle', () => {
     editor.redo(); expect(editor.getSnapshot().adjustments?.detail).toEqual(defaults().detail);
     editor.undo(); await editor.flush();
     const save = fetchMock.mock.calls.filter(([url]) => url.endsWith('/adjustments')).at(-1)!;
-    const persisted = JSON.parse(save[1]!.body as string);
+    const persisted = JSON.parse(save[1]!.body as string).adjustments;
     expect(persisted).toEqual(edited);
     await editor.select('b'); await editor.select('a');
     expect(editor.getSnapshot().adjustments).toEqual(edited);
@@ -108,7 +109,7 @@ describe('editor lifecycle', () => {
     editor.undo(); expect(editor.getSnapshot().adjustments?.lens).toEqual(saved.adjustments.lens);
     editor.redo(); await vi.advanceTimersByTimeAsync(700);
     const lastSave = fetchMock.mock.calls.filter(([url]) => url.endsWith('/adjustments')).at(-1)!;
-    const persisted = JSON.parse(lastSave[1]!.body as string);
+    const persisted = JSON.parse(lastSave[1]!.body as string).adjustments;
     expect(persisted.lens).toEqual(defaults().lens);
     await editor.select('a'); await editor.select('b'); expect(editor.getSnapshot().adjustments?.lens).toEqual(defaults().lens);
     editor.dispose(); server([{ ...saved, adjustments: persisted }]); editor = new Editor(); await editor.load();
@@ -124,7 +125,7 @@ describe('editor lifecycle', () => {
     const exported = fetchMock.mock.calls.find(([url]) => url.endsWith('/export'))!;
     expect(JSON.parse(exported[1]!.body as string).adjustments.lens).toEqual(lens);
     expect(editor.getSnapshot().saveStatus).toBe('Save failed');
-    fetchMock.mockImplementation(original); expect(await editor.flush()).toBe(true);
+    fetchMock.mockImplementation(original); expect(await editor.recoverWrite('a')).toBe(true);
     expect(editor.getSnapshot().saveStatus).toBe('Saved locally');
   });
   it('hydrates legacy white balance and tonal defaults without writing saved records', async () => {
@@ -147,7 +148,7 @@ describe('editor lifecycle', () => {
     expect(editor.getSnapshot().adjustments?.frame).toEqual(frame);
     await editor.setBefore(false); await editor.select('b');
     const saves = fetchMock.mock.calls.filter(([, init]) => init?.method === 'PUT');
-    expect(JSON.parse(saves[0][1]!.body as string).frame).toEqual(frame);
+    expect(JSON.parse(saves[0][1]!.body as string).adjustments.frame).toEqual(frame);
     await editor.select('a'); expect(editor.getSnapshot().adjustments?.frame).toEqual(frame);
     editor.reset(); expect(editor.getSnapshot().adjustments?.frame).toEqual(defaults().frame);
     editor.undo(); expect(editor.getSnapshot().adjustments?.frame).toEqual(frame);
@@ -195,7 +196,7 @@ describe('editor lifecycle', () => {
     await vi.advanceTimersByTimeAsync(751);
     const saves = fetchMock.mock.calls.filter(([, init]) => init?.method === 'PUT');
     expect(saves).toHaveLength(1);
-    expect(JSON.parse(saves[0][1]!.body as string).exposure).toBe(3);
+    expect(JSON.parse(saves[0][1]!.body as string).adjustments.exposure).toBe(3);
     expect(editor.getSnapshot().saveStatus).toBe('Saved locally');
     editor.undo();
     expect(editor.getSnapshot().adjustments?.exposure).toBe(2);
@@ -226,7 +227,7 @@ describe('editor lifecycle', () => {
     finishSave(response(record('a', 2)));
     await switching;
     const saves = fetchMock.mock.calls.filter(([, init]) => init?.method === 'PUT');
-    expect(saves.map(([, init]) => JSON.parse(init!.body as string).exposure)).toEqual([2, 3]);
+    expect(saves.map(([, init]) => JSON.parse(init!.body as string).adjustments.exposure)).toEqual([2, 3]);
     expect(saves.every(([url]) => url === '/api/images/a/adjustments')).toBe(true);
     expect(editor.getSnapshot().selectedId).toBe('b');
     expect(editor.getSnapshot().adjustments?.exposure).toBe(-1);
@@ -292,7 +293,7 @@ describe('editor lifecycle', () => {
     expect(editor.getSnapshot().saveStatus).toBe('Save failed');
     expect(editor.hasUnsaved()).toBe(true);
     fetchMock.mockImplementation(original);
-    expect(await editor.flush()).toBe(true);
+    expect(await editor.recoverWrite('a')).toBe(true);
     expect(editor.hasUnsaved()).toBe(false);
     await editor.select('b');
     expect(editor.getSnapshot().selectedId).toBe('b');

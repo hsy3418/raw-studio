@@ -1,0 +1,51 @@
+{
+  "bundle_before": {
+    "frontend/dist/assets/index-C7_ZNZ4u.css": "43e2a1cbd14b53f03fa6f5d6116ec43e5daeb8da223a13d8161a19c3e6e3e7fb",
+    "frontend/dist/assets/index-D-8Ff-Mw.js": "e8d66ff9fb0dca78b27b553b282ecc5a2e841529827d4065e5e7c57c8397afce",
+    "frontend/dist/index.html": "857f04f4b85c7bda25566a24be313502d409304934d9811a04c2bb36826b7704"
+  },
+  "scratch": "/tmp/raw-studio-edit-reuse-red-hyje3mh4",
+  "server_pid": 619150,
+  "health": {
+    "status": 200,
+    "body": "{\"status\":\"ok\",\"raw_supported\":true,\"version\":\"0.1.0\"}"
+  },
+  "production_route": {
+    "status": 200,
+    "body": "<!doctype html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n    <meta name=\"theme-color\" content=\"#171918\" />\n    <meta name=\"description\" content=\"A quiet, local workspace for your photographs. Non-destructive RAW and image editing.\" />\n    <title>RAW Studio \u2014 Local photo editor</title>\n    <script type=\"module\" crossorigin src=\"/assets/index-D-8Ff-Mw.js\"></script>\n    <link rel=\"stylesheet\" crossorigin href=\"/assets/index-C7_ZNZ4u.css\">\n  </head>\n  <body><div id=\"root\"></div></body>\n</html>\n"
+  },
+  "exit_code": 1,
+  "stats": {
+    "startTime": "2026-09-22T05:31:54.701Z",
+    "duration": 3181.7419999999997,
+    "expected": 0,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  },
+  "command": [
+    "/tmp/raw-folder-node22/node_modules/node/bin/node",
+    "/root/projects/raw-studio-workspace/e2e/node_modules/@playwright/test/cli.js",
+    "test",
+    "--config",
+    "e2e/playwright.config.js",
+    "edit-reuse.spec.js",
+    "--workers=1",
+    "--output",
+    "/root/projects/raw-studio-workspace/docs/audits/reuse-baseline/edit-reuse-red",
+    "--reporter=json"
+  ],
+  "expected_missing_button": true,
+  "catalog_after_cleanup": [],
+  "server_closed": true,
+  "scratch_removed": true,
+  "server_pid_gone": true,
+  "port_8000_free": true,
+  "bundle_after": {
+    "frontend/dist/assets/index-C7_ZNZ4u.css": "43e2a1cbd14b53f03fa6f5d6116ec43e5daeb8da223a13d8161a19c3e6e3e7fb",
+    "frontend/dist/assets/index-D-8Ff-Mw.js": "e8d66ff9fb0dca78b27b553b282ecc5a2e841529827d4065e5e7c57c8397afce",
+    "frontend/dist/index.html": "857f04f4b85c7bda25566a24be313502d409304934d9811a04c2bb36826b7704"
+  },
+  "bundle_unchanged": true,
+  "tracked_diff": ""
+}

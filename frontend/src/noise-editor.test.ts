@@ -161,7 +161,7 @@ it.each([true, false])('flushes pending edits before stacking and recovers previ
   if (success) save.mockResolvedValue({ ...photo('a'), adjustments: { ...defaults(), exposure: 1 } });
   else save.mockRejectedValue(new Error('Disk full'));
   await editor.startNoise(request);
-  expect(save).toHaveBeenCalledWith('a', expect.objectContaining({ exposure: 1 }));
+  expect(save).toHaveBeenCalledWith('a', expect.objectContaining({ exposure: 1 }), { expected_generation: null, expected_adjustments: defaults() });
   if (success) {
     expect(save.mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(api.startNoise).mock.invocationCallOrder[0]);
   } else {

@@ -1,0 +1,307 @@
+{
+  "config": {
+    "argv": [
+      "/tmp/raw-folder-node22/node_modules/node/bin/node",
+      "/root/projects/raw-studio-workspace/e2e/node_modules/@playwright/test/cli.js",
+      "test",
+      "-c",
+      "/root/projects/raw-studio-workspace/e2e/playwright.config.js",
+      "e2e/edit-reuse-layout.spec.js",
+      "--reporter=json",
+      "--output=/root/projects/raw-studio-workspace/docs/audits/reuse-final/layout-verification/playwright"
+    ],
+    "configFile": "/root/projects/raw-studio-workspace/e2e/playwright.config.js",
+    "rootDir": "/root/projects/raw-studio-workspace/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/root/projects/raw-studio-workspace/docs/audits/reuse-final/layout-verification/playwright",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "/root/projects/raw-studio-workspace/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "*.spec.js"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.63.0",
+    "workers": 1,
+    "webServer": {
+      "command": "\"/root/projects/raw-studio-workspace/.venv/bin/python\" -m uvicorn raw_studio.app:app --host 127.0.0.1 --port 8000",
+      "cwd": "/root/projects/raw-studio-workspace/",
+      "url": "http://127.0.0.1:8000/api/health",
+      "reuseExistingServer": false,
+      "timeout": 60000,
+      "env": {
+        "RAW_STUDIO_DATA_DIR": "/root/projects/raw-studio-workspace/.local-data/browser-tests"
+      }
+    }
+  },
+  "suites": [
+    {
+      "title": "edit-reuse-layout.spec.js",
+      "file": "edit-reuse-layout.spec.js",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "reuse layout: contained keyboard menus, native preset focus, foreground cancel and photo at 1440",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4839,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "buffer": ""
+                    },
+                    {
+                      "buffer": ""
+                    },
+                    {
+                      "buffer": ""
+                    },
+                    {
+                      "buffer": ""
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-09-22T07:00:04.510Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "51aa6c5445ed015ee0b8-3f1b158ff7ccb442b804",
+          "file": "edit-reuse-layout.spec.js",
+          "line": 25,
+          "column": 3
+        },
+        {
+          "title": "reuse layout: contained keyboard menus, native preset focus, foreground cancel and photo at 1280",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4103,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "buffer": ""
+                    },
+                    {
+                      "buffer": ""
+                    },
+                    {
+                      "buffer": ""
+                    },
+                    {
+                      "buffer": ""
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-09-22T07:00:09.424Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "51aa6c5445ed015ee0b8-94326529aedb07760bfc",
+          "file": "edit-reuse-layout.spec.js",
+          "line": 25,
+          "column": 3
+        },
+        {
+          "title": "reuse layout: contained keyboard menus, native preset focus, foreground cancel and photo at 390",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3702,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "buffer": ""
+                    },
+                    {
+                      "buffer": ""
+                    },
+                    {
+                      "buffer": ""
+                    },
+                    {
+                      "buffer": ""
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-09-22T07:00:13.535Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "51aa6c5445ed015ee0b8-21f3689b0466494e0551",
+          "file": "edit-reuse-layout.spec.js",
+          "line": 25,
+          "column": 3
+        },
+        {
+          "title": "mobile long target results scroll independently while cancellation survives page scroll and reopen",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2542,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "buffer": ""
+                    },
+                    {
+                      "buffer": ""
+                    },
+                    {
+                      "buffer": ""
+                    },
+                    {
+                      "buffer": ""
+                    },
+                    {
+                      "buffer": ""
+                    },
+                    {
+                      "buffer": ""
+                    },
+                    {
+                      "buffer": ""
+                    },
+                    {
+                      "buffer": ""
+                    },
+                    {
+                      "buffer": ""
+                    },
+                    {
+                      "buffer": ""
+                    },
+                    {
+                      "buffer": ""
+                    },
+                    {
+                      "buffer": ""
+                    },
+                    {
+                      "buffer": ""
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-09-22T07:00:17.245Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "51aa6c5445ed015ee0b8-ab826cb5652e845b5228",
+          "file": "edit-reuse-layout.spec.js",
+          "line": 215,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-09-22T07:00:03.262Z",
+    "duration": 16590.655,
+    "expected": 4,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

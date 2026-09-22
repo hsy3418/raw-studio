@@ -8,6 +8,7 @@ afterEach(() => { editor?.dispose(); vi.useRealTimers(); });
 async function setup() {
   vi.useFakeTimers();
   vi.spyOn(api, 'list').mockResolvedValue([photo('a')]);
+  vi.spyOn(api, 'image').mockResolvedValue(photo('a'));
   vi.spyOn(api, 'health').mockResolvedValue({ status: 'ok', raw_supported: true, version: '' });
   vi.spyOn(api, 'preview').mockResolvedValue({ image: 'cached', width: 100, height: 80, histogram: { red: [], green: [], blue: [], luminance: [] }, clipping: { shadows: 0, highlights: 0 } });
   editor = new Editor(); await editor.load();
@@ -96,6 +97,7 @@ it('develops only the successful added set explicitly, after flushing edits, wit
   vi.spyOn(api, 'save').mockRejectedValueOnce(new Error('Disk full')).mockResolvedValue(photo('a', 2));
   expect(await editor.developFolderBatch()).toBeNull();
   expect(editor.getSnapshot()).toMatchObject({ selectedId: 'a', adjustments: { exposure: 2 }, saveStatus: 'Save failed' });
+  expect(await editor.recoverWrite('a')).toBe(true);
   expect(await editor.developFolderBatch()).toEqual(['b', 'c']);
   expect(editor.getSnapshot()).toMatchObject({ selectedId: 'b', adjustments: { exposure: -1 }, switching: false });
   expect(api.folderOpen).toHaveBeenCalledTimes(3); expect(api.list).toHaveBeenCalledTimes(1);
@@ -162,6 +164,7 @@ it('blocks folder open on failed flush and preserves adjustments, history, selec
   expect(editor.getSnapshot()).toMatchObject({ selectedId: 'a', adjustments: { exposure: 2 }, canUndo: true, preview: { image: 'cached' }, saveStatus: 'Save failed', switching: false });
   expect(editor.hasUnsaved()).toBe(true);
   vi.mocked(api.save).mockResolvedValue(photo('a', 2));
+  expect(await editor.recoverWrite('a')).toBe(true);
   vi.mocked(api.list).mockResolvedValue([photo('a', 2), photo('b', -1)]);
   open.mockResolvedValue(photo('b', -1));
   expect(await editor.openFolder('disk', 'b.CR2')).toBe('b');

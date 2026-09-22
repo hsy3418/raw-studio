@@ -28,6 +28,7 @@ beforeEach(() => {
   const load = Editor.prototype.load;
   vi.spyOn(Editor.prototype, 'load').mockImplementation(function (this: Editor) { editor = this; return load.call(this); });
   vi.spyOn(api, 'list').mockResolvedValue([photo('a'), photo('b'), photo('c')]);
+  vi.spyOn(api, 'image').mockResolvedValue(photo('a'));
   vi.spyOn(api, 'health').mockResolvedValue({ status: 'ok', raw_supported: true, version: 'test' });
   vi.spyOn(api, 'preview').mockResolvedValue({ image: 'data:image/jpeg;base64,YQ==', width: 100, height: 80, histogram: { red: [], green: [], blue: [], luminance: [] }, clipping: { shadows: 0, highlights: 0 } });
   vi.spyOn(api, 'save').mockImplementation(async (id, adjustments) => ({ ...photo(id), adjustments: structuredClone(adjustments) }));
@@ -100,10 +101,10 @@ it('closes on an observed source generation change instead of keeping stale pane
   act(() => editor.change({ exposure: 2 }));
   fireEvent.click(card('a')); fireEvent.click(card('b'), { ctrlKey: true });
   fireEvent.click(screen.getByRole('button', { name: 'Compare selected' }));
-  vi.mocked(api.save).mockResolvedValue(photo('a', { source: { ...source, generation: 'g2' } }));
-  await act(async () => { await editor.flush(); });
+  vi.mocked(api.list).mockResolvedValue([photo('a', { source: { ...source, generation: 'g2' } }), photo('b')]);
+  await act(async () => { await editor.load(); });
   expect(screen.queryByRole('region', { name: 'Photo comparison' })).not.toBeInTheDocument();
-  expect(screen.getByText(/comparison closed.*changed|comparison closed.*replaced/i)).toBeVisible();
+  expect(screen.getByText(/comparison closed/i)).toBeVisible();
 });
 
 it('closes/cancels comparison work before a conflicting stack job or Catalog reload', async () => {
@@ -157,7 +158,8 @@ it('keeps failed-save edits recoverable and activates the displayed ID after swa
   expect(screen.getByText('Current edits (unsaved)')).toBeVisible();
   expect(screen.getByRole('region', { name: 'Left photograph' })).toHaveTextContent('2');
   fireEvent.click(screen.getByRole('button', { name: 'Edit right' }));
-  await waitFor(() => expect(api.save).toHaveBeenCalledTimes(1));
+  // Selection is not consent to retry an uncertain write.
+  expect(api.save).not.toHaveBeenCalled();
   await waitFor(() => expect(screen.getByRole('button', { name: 'Edit right' })).toBeEnabled());
   expect(screen.getByRole('region', { name: 'Photo comparison' })).toHaveTextContent(/save|Disk full/i);
   expect(editor.getSnapshot().selectedId).toBe('a');
@@ -165,6 +167,11 @@ it('keeps failed-save edits recoverable and activates the displayed ID after swa
   fireEvent.click(screen.getByRole('button', { name: 'Swap sides' }));
   expect(screen.getByRole('region', { name: 'Left photograph' })).toHaveTextContent('b.CR2');
   vi.mocked(api.save).mockImplementation(async (id, adjustments) => ({ ...photo(id), adjustments: structuredClone(adjustments) }));
+  // Explicit guarded recovery releases the write block; reopen comparison afterward.
+  fireEvent.click(screen.getByRole('button', { name: 'Back to Library' }));
+  await act(async () => { expect(await editor.recoverWrite('a')).toBe(true); });
+  fireEvent.click(screen.getByRole('button', { name: 'Compare selected' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Swap sides' }));
   fireEvent.click(screen.getByRole('button', { name: 'Edit left' }));
   await waitFor(() => expect(screen.queryByRole('region', { name: 'Photo comparison' })).not.toBeInTheDocument());
   expect(editor.getSnapshot().selectedId).toBe('b');

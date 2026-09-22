@@ -1,0 +1,83 @@
+{
+  "identity": {
+    "docs/audits/performance_review.mjs": {
+      "sha256": "2d0eba5e6efd682cd3f0161eedc529a600ef0ecd06f13d9f8a47473b50538954",
+      "identical_to_baseline_commit": true
+    },
+    "backend/benchmarks/performance_review.py": {
+      "sha256": "11a7733a9d38ea8b14747241fde9493d5d9e9801a2791650af682c625c26e79c",
+      "identical_to_baseline_commit": true
+    }
+  },
+  "unchanged_baseline": {
+    "attempts": 1,
+    "backend_exit": 0,
+    "browser_exit": 0,
+    "runner": "runpy.run_path original run_baseline.py; only OUT global redirected to reuse-after; original probes unchanged"
+  },
+  "feature_attempts": [
+    {
+      "dir": "feature-attempt-1",
+      "exit": 0,
+      "complete": true,
+      "samples": 36,
+      "excluded": true,
+      "observer_issues": [
+        "http-origin init script also ran on about:blank: cleanup localStorage access denied",
+        "source/selection setup inherited preceding flow phase"
+      ],
+      "product_findings_retained": true
+    },
+    {
+      "dir": "feature",
+      "exit": 0,
+      "complete": true,
+      "samples": 36,
+      "excluded": false,
+      "observer_changes": [
+        "http-only init script",
+        "explicit setup phase labels",
+        "menu and after-close geometry screenshots"
+      ]
+    }
+  ],
+  "vision_attempts": [
+    {
+      "image": "feature-attempt-1/390-presets-before-control-scroll.png",
+      "success": false,
+      "error": "An error occurred (ValidationException) when calling the Converse operation: This model doesn't support the temperature field. Remove temperature and try again."
+    },
+    {
+      "image": "feature/1440-menu-before-control-scroll.png",
+      "success": false,
+      "error": "An error occurred (ValidationException) when calling the Converse operation: This model doesn't support the temperature field. Remove temperature and try again."
+    }
+  ],
+  "cleanup": [
+    {
+      "evidence": "baseline-execution.json",
+      "server_pid": 675629,
+      "pid_gone": true,
+      "scratch": null,
+      "scratch_removed": true
+    },
+    {
+      "evidence": "feature-attempt-1/feature.json",
+      "server_pid": 677057,
+      "pid_gone": true,
+      "scratch": "/tmp/raw-studio-reuse-feature-Di1wRf",
+      "scratch_removed": true
+    },
+    {
+      "evidence": "feature/feature.json",
+      "server_pid": 678632,
+      "pid_gone": true,
+      "scratch": "/tmp/raw-studio-reuse-feature-IdJsXk",
+      "scratch_removed": true
+    }
+  ],
+  "port_8000_reuse_bind_passed": true,
+  "listener_check": "State Recv-Q Send-Q Local Address:Port Peer Address:PortProcess\n",
+  "denied_commands": [],
+  "parent_steering": "Source-only deferred422 autosave retry race fix in progress while old production bundle frozen. Targeted frontend tests may run on host. Measurements are pre-final compiled fix; no claim final source fix validated."
+}

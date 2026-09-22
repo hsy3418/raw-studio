@@ -13,7 +13,7 @@ function server(images: ImageRecord[] = [photo(), photo('b')]) {
     if (url === '/api/health') value = { status: 'ok', raw_supported: true };
     else if (url === '/api/images') value = images;
     else if (url.endsWith('/preview')) value = preview;
-    else if (url.endsWith('/adjustments')) value = { ...photo(url.split('/')[3]), adjustments: JSON.parse(init!.body as string) };
+    else if (url.endsWith('/adjustments')) value = { ...photo(url.split('/')[3]), adjustments: JSON.parse(init!.body as string).adjustments };
     else throw Error(`Unexpected fetch: ${url}`);
     return new Response(JSON.stringify(value));
   });
@@ -154,7 +154,7 @@ it('navigates the full filtered sorted outing with a bounded filmstrip and prese
   fireEvent.change(screen.getByRole('slider', { name: 'Exposure' }), { target: { value: '2' } });
   await user.click(screen.getByRole('button', { name: 'Next photograph' }));
   expect(await screen.findByTestId('photo-preview')).toHaveAttribute('alt', 'Edited preview of trip-57.CR2');
-  expect(fetcher.mock.calls.some(([url, init]) => url === '/api/images/trip-58/adjustments' && JSON.parse(init!.body as string).exposure === 2)).toBe(true);
+  expect(fetcher.mock.calls.some(([url, init]) => url === '/api/images/trip-58/adjustments' && JSON.parse(init!.body as string).adjustments.exposure === 2)).toBe(true);
   await user.click(screen.getByRole('button', { name: 'Previous photograph' }));
   await user.click(screen.getByRole('button', { name: 'Previous photograph' }));
   expect(await screen.findByTestId('photo-preview')).toHaveAttribute('alt', 'Edited preview of trip-59.CR2');
@@ -281,7 +281,7 @@ it('browses without rendering and safely opens a different image after flushing 
   expect(fetcher.mock.calls.filter(([url]) => url.endsWith('/preview'))).toHaveLength(before);
   await user.click(screen.getByRole('button', { name: 'Open in Develop' }));
   expect(await screen.findByTestId('photo-preview')).toHaveAttribute('alt', 'Edited preview of b.CR2');
-  expect(fetcher.mock.calls.some(([url, init]) => url === '/api/images/a/adjustments' && JSON.parse(init!.body as string).exposure === 2)).toBe(true);
+  expect(fetcher.mock.calls.some(([url, init]) => url === '/api/images/a/adjustments' && JSON.parse(init!.body as string).adjustments.exposure === 2)).toBe(true);
   await user.click(screen.getByRole('button', { name: 'Library' }));
   await user.dblClick(screen.getByRole('button', { name: /a.CR2/ }));
   expect(await screen.findByTestId('photo-preview')).toHaveAttribute('alt', 'Edited preview of a.CR2');

@@ -1,0 +1,6 @@
+{
+  "image": "feature/390-presets-before-control-scroll.png",
+  "success": false,
+  "error": "Error analyzing image: An error occurred (ValidationException) when calling the Converse operation: This model doesn't support the temperature field. Remove temperature and try again.",
+  "conclusion": "No visual-model or image-quality inspection claimed; use DOM/CSS/geometry/hit testing."
+}

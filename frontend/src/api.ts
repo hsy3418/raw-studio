@@ -26,6 +26,8 @@ const imagePath = (id: string) => `/images/${encodeURIComponent(id)}`;
 const folderPath = (id: string) => `/folders/${encodeURIComponent(id)}`;
 export const folderThumbnailURL = (id: string, path: string) => `/api${folderPath(id)}/thumbnail?path=${encodeURIComponent(path)}`;
 export const api = {
+  image: (id: string) => json<ImageRecord>(imagePath(id), 'GET'),
+  applyEdits: (id: string, body: import('./edit-transfer').ApplyEditsRequest) => json<import('./edit-transfer').ApplyEditsResponse>(`${imagePath(id)}/apply-edits`, 'POST', body),
   review: (id: string, patch: import('./types').ReviewPatch) => json<{ id: string; review: import('./types').Review }>(`${imagePath(id)}/review`, 'PATCH', patch),
   folderPlaces: (signal?: AbortSignal) => json<{ places: import('./types').FolderPlace[] }>('/folder-browser/places', 'GET', undefined, signal),
   folderBrowserEntries: (placeId: string, directory = '', offset = 0, signal?: AbortSignal) => json<import('./types').FolderBrowserListing>('/folder-browser/entries', 'POST', { place_id: placeId, directory, offset, limit: 48 }, signal),
@@ -73,5 +75,5 @@ export const api = {
   list: () => json<ImageRecord[]>('/images', 'GET'),
   preview: (id: string, adjustments: Adjustments, signal?: AbortSignal) => json<Preview>(`${imagePath(id)}/preview`, 'POST', adjustments, signal),
   detail: (id: string, body: DetailRequest, signal?: AbortSignal) => json<DetailRegion>(`${imagePath(id)}/detail`, 'POST', body, signal),
-  save: (id: string, adjustments: Adjustments) => json<ImageRecord>(`${imagePath(id)}/adjustments`, 'PUT', adjustments),
+  save: (id: string, adjustments: Adjustments, guard?: import('./edit-transfer').SaveGuard) => json<ImageRecord>(`${imagePath(id)}/adjustments`, 'PUT', guard ? { adjustments, ...guard } : adjustments),
 };

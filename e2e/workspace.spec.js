@@ -150,6 +150,8 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       // instead of accepting arbitrary focus loss when the menu closes.
       await expect(page.getByRole('button', { name: 'Compare selected', exact: true })).toBeFocused();
       await page.keyboard.press('Shift+Tab');
+      await expect(page.getByRole('button', { name: 'Edit reuse', exact: true })).toBeFocused();
+      await page.keyboard.press('Shift+Tab');
       await expect(page.getByRole('button', { name: 'Open in Develop', exact: true })).toBeFocused();
       await merge.focus(); await page.keyboard.press('Space'); await expect(hdr).toBeFocused();
       await page.keyboard.press('Enter');

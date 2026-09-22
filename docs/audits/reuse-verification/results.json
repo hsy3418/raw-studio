@@ -1,0 +1,1557 @@
+{
+  "backend": {
+    "name": "pytest",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "tests": "1425",
+    "time": "241.933",
+    "timestamp": "2026-09-22T06:09:39.594935+00:00",
+    "hostname": "ip-172-31-38-224"
+  },
+  "frontend_summary": "> raw-studio-frontend@0.1.0 test\n> vitest run --run\n\n\n RUN  v4.1.11 /root/projects/raw-studio-workspace/frontend\n\n\n Test Files  61 passed (61)\n      Tests  881 passed (881)\n   Start at  06:35:36\n   Duration  15.83s (transform 5.53s, setup 6.60s, import 8.56s, tests 96.04s, environment 19.47s)",
+  "browser_stats": {
+    "startTime": "2026-09-22T06:47:57.846Z",
+    "duration": 451607.494,
+    "expected": 113,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "browser_tests": [
+    {
+      "file": "comparison-detail.spec.js",
+      "title": "linked portrait/landscape comparison uses real output pixels and bounded paired requests at DPR 1",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 6951
+        }
+      ]
+    },
+    {
+      "file": "comparison-detail.spec.js",
+      "title": "linked portrait/landscape comparison uses real output pixels and bounded paired requests at DPR 2",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 6798
+        }
+      ]
+    },
+    {
+      "file": "comparison-detail.spec.js",
+      "title": "mobile original/result comparison is explicit, usable, and matches the real derived export",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 2052
+        }
+      ]
+    },
+    {
+      "file": "comparison-recovery.spec.js",
+      "title": "comparison snapshots unsaved edits, keeps swapped targets explicit and respects failed-save recovery",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 2764
+        }
+      ]
+    },
+    {
+      "file": "comparison-recovery.spec.js",
+      "title": "busy comparison pane retries finitely while its partner progresses and exit discards delayed detail",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 3961
+        }
+      ]
+    },
+    {
+      "file": "comparison.spec.js",
+      "title": "two explicit Catalog selections open labeled comparison and return to browsing",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 554
+        }
+      ]
+    },
+    {
+      "file": "culling-races.spec.js",
+      "title": "self-removing classification keeps next, previous and empty-query focus with auto-advance off",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 543
+        }
+      ]
+    },
+    {
+      "file": "culling-races.spec.js",
+      "title": "late classification preserves pending Develop edits and never navigates back",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 1537
+        }
+      ]
+    },
+    {
+      "file": "culling.spec.js",
+      "title": "manual flags and optional stars persist independently without deleting photographs",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 754
+        }
+      ]
+    },
+    {
+      "file": "culling.spec.js",
+      "title": "classification batches target only selected query results and filters compose",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 874
+        }
+      ]
+    },
+    {
+      "file": "culling.spec.js",
+      "title": "keyboard culling crosses result pages and retains query and focus at 1440px",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 1246
+        }
+      ]
+    },
+    {
+      "file": "culling.spec.js",
+      "title": "keyboard culling crosses result pages and retains query and focus at 390px",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 1261
+        }
+      ]
+    },
+    {
+      "file": "culling.spec.js",
+      "title": "failed classification preserves successes and reports the failed update",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 655
+        }
+      ]
+    },
+    {
+      "file": "curve-pointer.spec.js",
+      "title": "mobile letterboxed graph captures new-point drags outside bounds and blocks Before edits",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 3789
+        }
+      ]
+    },
+    {
+      "file": "curve-pointer.spec.js",
+      "title": "mouse adds and drags tone points, saves changed preview and restores after reload",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 4422
+        }
+      ]
+    },
+    {
+      "file": "edit-reuse-flow.spec.js",
+      "title": "copy live edits, selectively paste to Library B/C, and undo each photo without changing A or originals",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 7504
+        }
+      ]
+    },
+    {
+      "file": "edit-reuse-flow.spec.js",
+      "title": "partial apply reports each failure, preserves unsupported target, and continues without rendering every photo",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 1942
+        }
+      ]
+    },
+    {
+      "file": "edit-reuse-flow.spec.js",
+      "title": "cancel applying finishes the current target and skips remaining explicit targets",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 2260
+        }
+      ]
+    },
+    {
+      "file": "edit-reuse-flow.spec.js",
+      "title": "lost apply response keeps an activated target visibly unresolved until explicit guarded recovery",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 2280
+        }
+      ]
+    },
+    {
+      "file": "edit-reuse-flow.spec.js",
+      "title": "Edit reuse keyboard/dialog opt-in and framing are reachable at 1440px",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 2086
+        }
+      ]
+    },
+    {
+      "file": "edit-reuse-flow.spec.js",
+      "title": "Edit reuse keyboard/dialog opt-in and framing are reachable at 390px",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 1699
+        }
+      ]
+    },
+    {
+      "file": "edit-reuse-layout.spec.js",
+      "title": "reuse layout: contained keyboard menus, native preset focus, foreground cancel and photo at 1440",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 4593
+        }
+      ]
+    },
+    {
+      "file": "edit-reuse-layout.spec.js",
+      "title": "reuse layout: contained keyboard menus, native preset focus, foreground cancel and photo at 1280",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 4155
+        }
+      ]
+    },
+    {
+      "file": "edit-reuse-layout.spec.js",
+      "title": "reuse layout: contained keyboard menus, native preset focus, foreground cancel and photo at 390",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 3720
+        }
+      ]
+    },
+    {
+      "file": "edit-reuse-layout.spec.js",
+      "title": "mobile long target results scroll independently while cancellation survives page scroll and reopen",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 2635
+        }
+      ]
+    },
+    {
+      "file": "edit-reuse.spec.js",
+      "title": "Edit reuse opens the Copy edits dialog for the active photograph",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 605
+        }
+      ]
+    },
+    {
+      "file": "editor.spec.js",
+      "title": "real HTTP import, histogram, persistent edits, full-size export, and cleanup",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 58
+        }
+      ]
+    },
+    {
+      "file": "editor.spec.js",
+      "title": "real browser imports, edits, saves across reload, and downloads",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 1554
+        }
+      ]
+    },
+    {
+      "file": "editor.spec.js",
+      "title": "real Canon CR2 in Chromium: import, curve edit, save, full-size JPEG download",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 6064
+        }
+      ]
+    },
+    {
+      "file": "editor.spec.js",
+      "title": "malformed RAW has honest error; web app never fakes a successful import",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 11
+        }
+      ]
+    },
+    {
+      "file": "export-target.spec.js",
+      "title": "Library selection cannot export the previous Develop photo; explicit opening downloads the right pixels",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 1995
+        }
+      ]
+    },
+    {
+      "file": "export-target.spec.js",
+      "title": "export snapshots live edits after a save failure and locks navigation until its download completes",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 2178
+        }
+      ]
+    },
+    {
+      "file": "export-target.spec.js",
+      "title": "empty catalog has no export target in either workspace (mocked empty metadata response)",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 333
+        }
+      ]
+    },
+    {
+      "file": "focus.spec.js",
+      "title": "synthetic focus bracket: production UI merge, edits, reload, TIFF/JPEG downloads, unchanged originals",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 4493
+        }
+      ]
+    },
+    {
+      "file": "focus.spec.js",
+      "title": "real focus cancellation remains available after reload before any library request",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 8810
+        }
+      ]
+    },
+    {
+      "file": "focus.spec.js",
+      "title": "real focus alignment failure is honest and restores the visible library",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 1979
+        }
+      ]
+    },
+    {
+      "file": "folder-workflow.spec.js",
+      "title": "adding a folder opens a browsable chooser rather than requiring a pasted path",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 492
+        }
+      ]
+    },
+    {
+      "file": "folder-workflow.spec.js",
+      "title": "adding selected photos never reloads unrelated or failed folder previews",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 2187
+        }
+      ]
+    },
+    {
+      "file": "folder-workflow.spec.js",
+      "title": "cancelling a folder addition finishes one file, skips the rest and does not activate after navigation",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 1427
+        }
+      ]
+    },
+    {
+      "file": "folder-workflow.spec.js",
+      "title": "a failed source is reported without losing successful additions or silently adding it to Develop",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 1609
+        }
+      ]
+    },
+    {
+      "file": "folder-workflow.spec.js",
+      "title": "browse without paths, preview without indexing and add a selected Develop set at 1440px",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 2506
+        }
+      ]
+    },
+    {
+      "file": "folder-workflow.spec.js",
+      "title": "browse without paths, preview without indexing and add a selected Develop set at 390px",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 1950
+        }
+      ]
+    },
+    {
+      "file": "folders.spec.js",
+      "title": "registered disk folder browses originals in place and reopens saved edits",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 1682
+        }
+      ]
+    },
+    {
+      "file": "folders.spec.js",
+      "title": "folder grid is bounded and unobscured, supports nested folders and paging at 1280x720",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 3719
+        }
+      ]
+    },
+    {
+      "file": "folders.spec.js",
+      "title": "folder grid is bounded and unobscured, supports nested folders and paging at 1280x500",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 3723
+        }
+      ]
+    },
+    {
+      "file": "folders.spec.js",
+      "title": "folder grid is bounded and unobscured, supports nested folders and paging at 390x844",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 3640
+        }
+      ]
+    },
+    {
+      "file": "folders.spec.js",
+      "title": "external-drive disconnect keeps cached browsing and edits, reconnect restores export and removal preserves disk",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 2640
+        }
+      ]
+    },
+    {
+      "file": "folders.spec.js",
+      "title": "changed files are rejected without replacing saved edits, and failed saves block opening another disk photo",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 2141
+        }
+      ]
+    },
+    {
+      "file": "folders.spec.js",
+      "title": "actual linked Canon CR2 supports cropped export and full-resolution inspection without an imported copy",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 9876
+        }
+      ]
+    },
+    {
+      "file": "folders.spec.js",
+      "title": "pending folder open cannot override a newer Catalog navigation",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 1325
+        }
+      ]
+    },
+    {
+      "file": "frame.spec.js",
+      "title": "Frame numeric crop persists, undoes and exports the actual selected source rectangle",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 3061
+        }
+      ]
+    },
+    {
+      "file": "frame.spec.js",
+      "title": "Frame pointer resize is one undo step and can move without losing the crop at 1440px",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 3972
+        }
+      ]
+    },
+    {
+      "file": "frame.spec.js",
+      "title": "Frame pointer resize is one undo step and can move without losing the crop at 390px",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 3052
+        }
+      ]
+    },
+    {
+      "file": "frame.spec.js",
+      "title": "Frame quarter-turn, flips, locked aspect and straightening have matching output dimensions",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 2944
+        }
+      ]
+    },
+    {
+      "file": "frame.spec.js",
+      "title": "real Canon CR2 framing saves and exports at the declared dimensions without changing the source",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 7277
+        }
+      ]
+    },
+    {
+      "file": "hdr.spec.js",
+      "title": "synthetic brackets merge through the UI into a persistent editable float32 HDR master",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 3468
+        }
+      ]
+    },
+    {
+      "file": "inspection.spec.js",
+      "title": "detail follows current edits, Before, rotated crop and navigation without saving view state",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 18845
+        }
+      ]
+    },
+    {
+      "file": "inspection.spec.js",
+      "title": "detail failure and bounded busy retries recover, and leaving cancels a delayed response",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 5593
+        }
+      ]
+    },
+    {
+      "file": "inspection.spec.js",
+      "title": "supplied Canon CR2 has genuine inspected detail equal to export and unchanged original bytes",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 35639
+        }
+      ]
+    },
+    {
+      "file": "inspection.spec.js",
+      "title": "double-click on a delayed Before preview anchors the subject that is actually displayed",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 4552
+        }
+      ]
+    },
+    {
+      "file": "inspection.spec.js",
+      "title": "rapid edits coalesce while a detail fetch is pending instead of issuing one fetch per edit",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 3375
+        }
+      ]
+    },
+    {
+      "file": "inspection.spec.js",
+      "title": "clicking the detail surface gives keyboard pan focus without a scripted focus call",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 3647
+        }
+      ]
+    },
+    {
+      "file": "inspection.spec.js",
+      "title": "real detail pixels match export, pointer/keyboard pan and zoom retain the anchor",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 8215
+        }
+      ]
+    },
+    {
+      "file": "inspection.spec.js",
+      "title": "real detail pixels match export, pointer/keyboard pan and zoom retain the anchor",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 8337
+        }
+      ]
+    },
+    {
+      "file": "lens.spec.js",
+      "title": "lens profile is explicit, unavailable corrections disabled, distortion persists and changes exported pixels",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 5346
+        }
+      ]
+    },
+    {
+      "file": "lens.spec.js",
+      "title": "independent calibrated corrections, framing and lossless detail agree at 1440px",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 10661
+        }
+      ]
+    },
+    {
+      "file": "lens.spec.js",
+      "title": "independent calibrated corrections, framing and lossless detail agree at 390px",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 9899
+        }
+      ]
+    },
+    {
+      "file": "lens.spec.js",
+      "title": "missing camera metadata is explicitly unsupported and remains editable",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 1669
+        }
+      ]
+    },
+    {
+      "file": "lens.spec.js",
+      "title": "actual Canon CR2 distortion survives reload and matches downloaded full-resolution detail",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 31259
+        }
+      ]
+    },
+    {
+      "file": "lens.spec.js",
+      "title": "switching to a distortion-only profile clears incompatible enabled edits without breaking export",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 2896
+        }
+      ]
+    },
+    {
+      "file": "library-layout.spec.js",
+      "title": "Library exposes complete clickable thumbnails without auto-scrolling at 1440px",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 781
+        }
+      ]
+    },
+    {
+      "file": "library-layout.spec.js",
+      "title": "Library exposes complete clickable thumbnails without auto-scrolling at 1280px",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 787
+        }
+      ]
+    },
+    {
+      "file": "library-layout.spec.js",
+      "title": "Library exposes complete clickable thumbnails without auto-scrolling at 390px",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 742
+        }
+      ]
+    },
+    {
+      "file": "library-query.spec.js",
+      "title": "filename search finds an older photo beyond the first page and resets safely",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 1326
+        }
+      ]
+    },
+    {
+      "file": "library-query.spec.js",
+      "title": "real EXIF import drives capture sorting, explicit import fallback, and durable query state",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 939
+        }
+      ]
+    },
+    {
+      "file": "library-query.spec.js",
+      "title": "combined kind filters use OR and saved-edit filtering uses AND with kind-specific defaults",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 995
+        }
+      ]
+    },
+    {
+      "file": "library-query.spec.js",
+      "title": "saved Develop edits enter and leave Edited only without changing the active photograph",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 2324
+        }
+      ]
+    },
+    {
+      "file": "library-workspace.spec.js",
+      "title": "library auto-thumbnails, bounded pages, saved edits and navigation survive reload",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 2908
+        }
+      ]
+    },
+    {
+      "file": "library-workspace.spec.js",
+      "title": "large synthetic catalog keeps grid DOM and thumbnail traffic bounded",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 13646
+        }
+      ]
+    },
+    {
+      "file": "library-workspace.spec.js",
+      "title": "library is keyboard usable at a narrow viewport",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 451
+        }
+      ]
+    },
+    {
+      "file": "library.spec.js",
+      "title": "visible library retains imports and safely deletes only the mistaken copy at 1440px",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 1152
+        }
+      ]
+    },
+    {
+      "file": "library.spec.js",
+      "title": "visible library retains imports and safely deletes only the mistaken copy at 390px",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 1006
+        }
+      ]
+    },
+    {
+      "file": "library.spec.js",
+      "title": "many synthetic imports stay in a bounded scrollable filmstrip with honest placeholders",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 943
+        }
+      ]
+    },
+    {
+      "file": "noise.spec.js",
+      "title": "synthetic noise burst: production stack reduces error, edits/reloads/exports, originals unchanged",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 5781
+        }
+      ]
+    },
+    {
+      "file": "noise.spec.js",
+      "title": "real noise cancellation survives reload before library requests and excludes other modes",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 11580
+        }
+      ]
+    },
+    {
+      "file": "noise.spec.js",
+      "title": "real noise alignment failure is honest and restores library and editing",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 2831
+        }
+      ]
+    },
+    {
+      "file": "presets.spec.js",
+      "title": "presets save chosen categories, survive reload, rename, export/import, apply and delete safely",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 3346
+        }
+      ]
+    },
+    {
+      "file": "presets.spec.js",
+      "title": "invalid, unsupported and oversized preset files show feedback without creating or overwriting presets",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 1377
+        }
+      ]
+    },
+    {
+      "file": "preview-view.spec.js",
+      "title": "zoom is bounded, pan cannot lose the photo, and switching images resets fit",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 813
+        }
+      ]
+    },
+    {
+      "file": "preview-view.spec.js",
+      "title": "laptop preview uses the workspace and supports zoom, pan, and fit",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 2987
+        }
+      ]
+    },
+    {
+      "file": "selection-recovery.spec.js",
+      "title": "failed startup reconnects the outing and deletion never opens a hidden catalog photo",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 946
+        }
+      ]
+    },
+    {
+      "file": "selection.spec.js",
+      "title": "Library supports toggle/range selection and removes hidden selections before actions",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 588
+        }
+      ]
+    },
+    {
+      "file": "selection.spec.js",
+      "title": "Catalog merge seeds each mode, enforces count limits and stays out of folders",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 1592
+        }
+      ]
+    },
+    {
+      "file": "selection.spec.js",
+      "title": "Develop follows the outing and preserves failed-save edits and Library position",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 2335
+        }
+      ]
+    },
+    {
+      "file": "selection.spec.js",
+      "title": "keyboard selection spans pages with bounded cards and visible focus at 1440px",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 1867
+        }
+      ]
+    },
+    {
+      "file": "selection.spec.js",
+      "title": "keyboard selection spans pages with bounded cards and visible focus at 390px",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 2089
+        }
+      ]
+    },
+    {
+      "file": "single-frame-detail.spec.js",
+      "title": "single-frame luminance noise control changes real export and persists without changing other edits",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 5289
+        }
+      ]
+    },
+    {
+      "file": "single-frame-detail.spec.js",
+      "title": "independent single-frame controls and framed 100% pixels agree with download at 1440px",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 11109
+        }
+      ]
+    },
+    {
+      "file": "single-frame-detail.spec.js",
+      "title": "independent single-frame controls and framed 100% pixels agree with download at 390px",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 10365
+        }
+      ]
+    },
+    {
+      "file": "single-frame-detail.spec.js",
+      "title": "single-frame export uses current filters even when saving fails",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 2455
+        }
+      ]
+    },
+    {
+      "file": "single-frame-detail.spec.js",
+      "title": "actual Canon single-frame filters preserve originals and match cropped lossless detail",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 13474
+        }
+      ]
+    },
+    {
+      "file": "white-balance.spec.js",
+      "title": "neutral pointer picker changes actual export, persists and resets only WB at 1440px",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 5470
+        }
+      ]
+    },
+    {
+      "file": "white-balance.spec.js",
+      "title": "neutral pointer picker changes actual export, persists and resets only WB at 390px",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 5415
+        }
+      ]
+    },
+    {
+      "file": "white-balance.spec.js",
+      "title": "picker follows a rotated crop: clipped output patch rejects and a neutral output patch succeeds",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 1654
+        }
+      ]
+    },
+    {
+      "file": "white-balance.spec.js",
+      "title": "closing a pending neutral sample cannot apply a late result to the active photograph",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 1510
+        }
+      ]
+    },
+    {
+      "file": "white-balance.spec.js",
+      "title": "clipped neutral patch is rejected; keyboard sampling can retry without accumulating WB",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 1954
+        }
+      ]
+    },
+    {
+      "file": "workspace.spec.js",
+      "title": "cached filmstrip is page-bounded, preserves selection visibility and keeps focus through autosave",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 5967
+        }
+      ]
+    },
+    {
+      "file": "workspace.spec.js",
+      "title": "empty workspace prioritizes real import, not disabled tools at 1440px",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 533
+        }
+      ]
+    },
+    {
+      "file": "workspace.spec.js",
+      "title": "Library offers import and accepts a real file drop without leaving browsing at 1440px",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 561
+        }
+      ]
+    },
+    {
+      "file": "workspace.spec.js",
+      "title": "disclosure and Merge keyboard flow retain edits and visible photograph at 1440px",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 2173
+        }
+      ]
+    },
+    {
+      "file": "workspace.spec.js",
+      "title": "empty workspace prioritizes real import, not disabled tools at 390px",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 516
+        }
+      ]
+    },
+    {
+      "file": "workspace.spec.js",
+      "title": "Library offers import and accepts a real file drop without leaving browsing at 390px",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 550
+        }
+      ]
+    },
+    {
+      "file": "workspace.spec.js",
+      "title": "disclosure and Merge keyboard flow retain edits and visible photograph at 390px",
+      "status": "expected",
+      "runs": [
+        {
+          "status": "passed",
+          "duration": 2102
+        }
+      ]
+    }
+  ],
+  "isolation": {
+    "node": "v22.23.2",
+    "prior_storage": "/root/projects/raw-studio-workspace/.local-data/browser-tests",
+    "preserved_path": "/root/projects/raw-studio-workspace/.local-data/browser-tests-preserved-5881195136ae40c6a44553a33490e6bf",
+    "before": {
+      ".folders/roots.json": "367abf4affef6d0bcfd39946710c0e83cd2f6afcdc786e46b1eda1b136a119af",
+      ".folders/listings/05d3285693f28e7571fc1e13aa807f6e7ccf4d4d6bdd4c89926a5d116d494fdd.json": "f170f90d9098bd79690651dac8f947a94ce029f36f2176ccdbd7050997a3d7ee",
+      ".folders/listings/06561b2527f6e7891f4590d2b228b342684bc83d3c7559c1760291d955227bbf.json": "f6433797bf4b397203391ab8e4cb7b7bd78c5e7d1355549645c9501694653492",
+      ".folders/listings/0c1f2f89d00c2922e58f608492f789c482279353985912ce3614eef758f70e69.json": "e90a9bc6dfe83a63a25d91c1517edff14138ec6046b70662b20b806a397005f3",
+      ".folders/listings/0df039009064568cdf3533de5b4de2f07658e03a3a40f22134548ea69d7cae17.json": "5f86f44eb42f9888794ccf8050ef5e451257921a5f1494d76652fc2dc1538844",
+      ".folders/listings/0ede4335baaa0e48dc808c8e2dc8e8ad0695a7c0ef23e0d39c8508e55890c3b6.json": "1d020803667d3ca8cf1077562c9f0753662ef9c91c28ecf39c3bd26faf505f1b",
+      ".folders/listings/0fb407fdaa0345060d5266aea82650cbfdf02efc75cd64c9aec0c624911d2580.json": "e614ac51cd3b4e8d630d0f3ee0a55ba5418832cdc85156f99d0d7245139bed08",
+      ".folders/listings/0ff92f4f8c949266e0d791e0a81cb9ed705bf3e24275749d8beb55b7e318d2f7.json": "8256a7ec9383cdfd01cc758d8b142799231ca5392995c945f68231c8d49061b0",
+      ".folders/listings/12194e6757995968a12eb109c1456e7c5ddc1cf787f6ba1d49d73551881b4a77.json": "627a8eaffc082e585dbfb44d8b8d9759f6ce443ecfdb34ad6d85f0f805ef38c4",
+      ".folders/listings/13773f4ab4148cba4e76f3b7532d707835bf0c7c5c42b0d0d70608b1606df563.json": "5b97c0aff23aafb8d41982f96351189a526014afbb6c51f676e4566608781ec7",
+      ".folders/listings/148c4cf6a56db262290a9a98b8c73f97114cf7ead156cd9e008e964ed0bac54e.json": "1ffd7508de31bd00c8cd2ce50d550f49071df6b8f94ff124ee182e8beb291457",
+      ".folders/listings/1661db6187192c53771ee4a2becb9280b8e6435376c6dfe0253c3b5789729e0e.json": "48a01b2d5e624536fff8dc40360983da940703788b5ff85c08feda95da130256",
+      ".folders/listings/1893e8f3551f6fadc40151761caf06e00cad710f28604d1faa9c6a3fd809f697.json": "3b7a2cd4c7aa0708cdaaa25bee79a78828115bdeeaf2df46155f7398732aef22",
+      ".folders/listings/1cbe69924f0bb43ea880ffd677768dae0aebe3b03f3b0b42e381d3ce134474ac.json": "04085618d7a0cd4bf4b107eff75fc3ba997d93365d71c95c5f10e23de45399f3",
+      ".folders/listings/1d67627705443612e9b21dca8231c913f3d4ab71fcea16990ea67f268b7e6c96.json": "7178b833f2e483e8e9a145028c33461034021ad26f2deefb61e16e9316cc2ac8",
+      ".folders/listings/1e3078db5cdb95f9ab9faec9525a7658f866e98ec529be6bafd6b53c9d0aba49.json": "c63253ca3d618818de2266deabc7c1c83b7bb2eb209b0fa34dc32442559c529b",
+      ".folders/listings/1e7cf9fc8bfbbb949677677f147cd9fcea2a49a76ffaebcc480d18bc522952fc.json": "c8563d68ffa962a9341f63fe08bf4373fa9b20041a9429ae0ace0c19e011379d",
+      ".folders/listings/1ece4ad684aab88250b4254874005f5c88657485a96f63e08d0b45aa0141ab28.json": "8bfd18bc78d34a7bfaaa55e7dee6facd03ceda4d61637d8c1be942e591566cbf",
+      ".folders/listings/1fc49cb77bb91fac3986b717061dc85cbced9b5e291dd7dbc20b799203e10089.json": "d6290f7530135b5aae45c5d1d5621b1c826ad897637255e6d2fcd0bf4d75cc54",
+      ".folders/listings/215d8880d12d9b3bf088374355a2d5c2fef4c32a92c3618ecde1d5dd77099416.json": "8306f3b56a36008bc7626944d57a73f94a4943dffdcb48041b3c696d5b66bd16",
+      ".folders/listings/22869a0423b5369115514e37206b910df3b6af715a1a0ae91507ffd82a39eaa7.json": "9cae484c305287f01bdc124dc60672cef9e024c9aa931bf355046ab6c5936c57",
+      ".folders/listings/22d0db709ff36bc7324515268172202eecb6d53130d5e5dc92846d176d0176d2.json": "e08f028286fcc21ea8c64df8362f262df362005791e66dc59b99fe6886957c14",
+      ".folders/listings/2304835104b9b5832f3cbb8ddd6c4960c5bd5fe2c4748672c3f0b4440400acef.json": "af9ffb1124f5c24c5725cec560ba801cbf45c7f3d3ffac418e8f1bb1e630a664",
+      ".folders/listings/2382ef81c555f6bebb5dc4d973d2a4f456e5ff1a90d541fc445074d1ee54c13b.json": "ee55921a2667cb0c37b97cf7180510a294fa292c5c8e8b2018ee3ba852e7e2db",
+      ".folders/listings/25d874927932cf2648ffaa80d4852878f1f204464eab9c72b047628d7f829d28.json": "05ed53aca46367b003e785de07396e5fb1646fb2186b74d10893d31183e6846f",
+      ".folders/listings/2b78e594c1782340dcdb862dd99310dc1017c37e1a50aa6c936b4414784a60fe.json": "6ab04088c79ad15931d9e38a4c95b0ee9471c16ef8a7292807b48d91a7fd85ad",
+      ".folders/listings/2c64b09bd579bc8101550f6244c96e1be580d9f509fe6832f8f4287bc1c64953.json": "e63189343c05d046a4f9687d2f19c91978df1a5c613b3764a60052a9e6a6ead4",
+      ".folders/listings/2ca23e64a0810280803f3596612543e7d382dca7541aa8ba685df311f13b007a.json": "1fe4ace0977adb64456fbebf44b48a183517477652035893247795b1a2438784",
+      ".folders/listings/2f390009ba0e7bfad920819b7c63b0c1370788e8e1f18c89ab99d8e823880d65.json": "e21e985912149697a6d2bd65e8815e8fac72d045a43df6bb8f4f9d01d0cfe34f",
+      ".folders/listings/339f3961db598f997ec902857d7e9c6d9c9f1cbe291c862cd50b29e69659c5f9.json": "71ce3f1d0e31767d7d6d19b5a38bbf64149f97455a305e43b4d51e73f7689050",
+      ".folders/listings/357f6a923562556c0288cdcc13000a971108b5d8829a5055bc6d08e28a36fb33.json": "bc17f9710465e932a68d8d069d8a542b6a44e81e9cdccff68bd467f64b8ac939",
+      ".folders/listings/35eb8b1aea4ba92e1f15fefa58303fbade00d89d198e4145f86476034a3377d7.json": "5121027ff25df09b3685bafd31780567470452f714881003aeeeb2ce8f11d666",
+      ".folders/listings/3a011d84fe8bcc13fc866ca5055c5bf689608faefb8b53b2a25617599fa10cd9.json": "b6e4e1b6c92e8082a1cead9081f703d8bffed7e3e92453d3156c5d0ff43702c9",
+      ".folders/listings/3c76def0b89360422a99391f4c9cd13882af5ebb225a95876e6843f0ab77cbd6.json": "f95c063f336a87fa73cbc5ecc15aff8293676722cd1d6d11998f39cfe94b5d1f",
+      ".folders/listings/3d2e84909464a44a1c897fd21e72c2c4120e5be5d769ee6e56c00eac05c77f27.json": "e93b199b63e39ebbcc7f45b93ae11e7075300a0e97458d322d2a7ed15a345a69",
+      ".folders/listings/3dd8a25454241c256751df424d7ec0cfe5615a75f7b2b37e2fe029471f17aa4a.json": "892979a3dbc2cdf26217cdf2f862a197eab8b4a380df899f7cbd11c9ea0a2926",
+      ".folders/listings/3dd9dbb93f07606f241c580f9afdcc08d6d89d42a0fd53f8318057f3aa51cebd.json": "c32b7ece6f4162904d2ead862c0924fa9627a23687050463197d37aa36f5a2e0",
+      ".folders/listings/4005372059ff3634c88da39bbd2f075e33bfc7035b1c8f107ba98682e68a2091.json": "12f97f33e963c179f058eac52ab7c2028cfd0098b6ccc543f0627d4260bd81e6",
+      ".folders/listings/439984ce9917f8f19c61e82edc710f71a0805ff73fc801f4428ce64b04d92141.json": "19a4089d271668088855adc4b80c51fc45046db5ed27510fb429eb4706d902d2",
+      ".folders/listings/4d81e9587c8ddd336d16d3c4d4bcd08343ee40cd1e6ace8f44552533f5d2efb7.json": "d5a92330df2b816e487d9def423ffdfab713543df985994379f8d37fcc67313b",
+      ".folders/listings/4e3b134c8150a78ab28a71d4ae4280258c68a44acae1a9415049f99dbfdaecf5.json": "750e457c6075487fae618f14ef10fa5a43f8f55d60d437300cea425a52dd7cad",
+      ".folders/listings/4eb8dcf674e03ab0bdb2bfb6eea73b7d2f7f6314f2c91095ddc4a9d4fe996e77.json": "e396947559bfc04854270dd37cd1ff55e4a3977c605befa0cef9c5bee33aa10d",
+      ".folders/listings/50d68456735b33488e6ef9edbe1c3eb9915af58dda7f4c65c6de80f7660caffa.json": "7ef351c8c5df0d770f30c107854a2436b724f34f5ddfd5da16d37633e74d3675",
+      ".folders/listings/5707c8479871001a023ec4d77ead9afa69fd75602e52cef96b25b20650cab9b8.json": "bc8785ccd1a8cd75ccba368f3e978b1ce3a998e772959ad3933d272d5c210efe",
+      ".folders/listings/57ad93e7a06d1eca51a6c005308f52d38d71a3a4cf97f953f6d409b1b5608a1a.json": "b08037896c510d7dc315480d0f77f09733cf808fe335089befbd483ff6fcbabb",
+      ".folders/listings/58e04a4920149e036e0c0f1841b6928ddde92ea21a0bc1c078bfc5b3773bcaf8.json": "e9fb8fbac09cce0f75e6aeaa5b5c07af170fd67a5579afd7a82fe4121af6b1bb",
+      ".folders/listings/5d0cd0dabaefd4de6111dab5a5380026381c442f998bccb938df04bc9df0c853.json": "7060b806ba64038de7f871b574a162b104be0986b7351e51c398b14a50eb4593",
+      ".folders/listings/5e287e31420ca9665c67266087056dd3963da63c3152f345171a2a77ffe341bc.json": "2ccb08c90547cff1682e6f12646dec0de0159c00c1fbab9d769e647315419535",
+      ".folders/listings/60176ded75f600a908d09cf8f03492d8026efb994a1ff02e1cdbb90ff282ddb0.json": "5f2a3dd2331eef69b59e625bcd55ee440e5ff95c26d6df13a6b54696ee1259d3",
+      ".folders/listings/61245ca01057ebf163dddf8988246c5687781acd026e323ac798a8f45a3d300b.json": "997d8db9479b6bc6831718b07c713f0afe20e3fdfb4e7c330066d821cc1048de",
+      ".folders/listings/6735f8189e68e4b03aa7cb5408dee5bcb85c55453f7baf134880526cc496d546.json": "e06ffcbe9c7738dcdbb9f78acae475b8245191dba20b3e8fc507e54fb621b87f",
+      ".folders/listings/6a4c667fae100390bb6cb8a4071d102a4b9f9b0b1e5d38fb320ec90ddb8c3bc4.json": "37c8ce912e256fc11f21ad9cc852b80d6060158b63c81bab5892d110e44105d0",
+      ".folders/listings/6a500d017f791a7c84d3fdb285b66255eb1bac78dab6b57ea679b1c1e0392da5.json": "c62ee79c3d91013f7a4e0ce2c2abd5332563df297181cb68beb2bf0741757494",
+      ".folders/listings/6abf6259873e3f3d47371a73121ec7777b3841bb1d4714cb9ab460f53d7cbfc8.json": "3c8fa3b0634eca6cd63b1f0128aed5f746de9389fe61a1e5b967c511fa0390e7",
+      ".folders/listings/6fec1dc9aaa19945427c6b261c0b8179e72e43d10bb127fbf34a5ab9ae3cdd0c.json": "e46850348218f7c9e3eed74f20808f02ae5d06a2f59f01d6d8747219d7a4d483",
+      ".folders/listings/716274370498741934ed1927e221071a9b301a6a862bde88e06e436bcb8b2885.json": "1e5d46ae8fdb2da2a1e9e5387df5a6d0542489956309cf8ce7e805844cb15e42",
+      ".folders/listings/7452a87cdfdb18044e8606ec1fc41ed525d2a056cbb5605c0699831490d158e2.json": "e2d373dcd52079b7e56c8495efcaababc58ef83a350184fae0301aec74d74ac3",
+      ".folders/listings/7498b4fb81a183813216cfff4a6b7bc70195ea255b594fce2dfbb23e2ecc6384.json": "208d365adf5cea2c759b7314bceb1006c9d3d60f0507679a05553fc75312ef80",
+      ".folders/listings/7531cca08e8d2f7656cd7aeae95e59972a28f90207eb6930f02fce969cf180ca.json": "77a529a7ed9637b00a7ced03c15232a9f19efec8e8bd6a50601a3ef0c54e131b",
+      ".folders/listings/7a0fe68f6278bd658d3aee2db658ca5826fe7b7b87d405e01d5da1f739f56df0.json": "87671fe9d76e507df777bf2a4c99d9dd3ddf306f74619b517405183b9e3dd5f5",
+      ".folders/listings/7a8d29d80278f8bdfe9e5dd5440c140aca594bc1958c6fdf6dedf847399154ee.json": "6cc41d9bc412687ef3aefbb8b92a60f250198f741afd0e31bc6e0c7e6362a404",
+      ".folders/listings/7c656f32b2adff75340c25784293aa8dbf005c753dd703e0821f1052bbf23cd2.json": "d0d5fc9928b6547adbf4c9fa253bb1b1b9fc911a6a78aae8571e215eedf8357a",
+      ".folders/listings/7fe5cdba2bc6004bc4421861d5d5c4de6c840a9ce98a9a6241d630b3505e2b0a.json": "5be39a685f23233731e667167a2e34492cd31900955d3f697f5eaed4b8c0dc4c",
+      ".folders/listings/803760903d7aeceb915b520697369f5c6fd0b85cc6d590f8896936704591cf9e.json": "ec4f341c294c6f34b255295b810b7789f0becb5eee7670c01fcce3644350dea9",
+      ".folders/listings/8164502c3b185c3d2fb21fca3f2e36b28783cf78c7776b4bc1bab9527b76114d.json": "8cc9e21b2c7ae5735c0d9e97c2cc4e1403b8144e279957a0b1b66e85fa61498b",
+      ".folders/listings/837c8033d6e7386293ac78be9ab70774fdadf0b569a3951b294ed767a22b535b.json": "d78262ad634497336cf28ed0749fc01a183499eb381829e80ee44d047e4e9c80",
+      ".folders/listings/891fad1f2f9109adee5c870b12dce21f40b9937c02ddb9260d03e3d075b3ce59.json": "7d45c6c9aed1e746d868cef78b74f1b39aa7ce7e36aed6ea85b2ac84e465e8ef",
+      ".folders/listings/92b2eccd55e20d61fcef9242bf60a77d810387a524776d488d7bb1e6345b63fe.json": "487a8b0a97d7ae8dfce6fef24efa2dae53c302c3465972c1626f42966573139a",
+      ".folders/listings/937ff156e66a4089fe16687a24ee682c63ea42e8b8b7035d31655d67c20a349f.json": "4168ff1e35f781d860b06da64fcfafca9a3bc9cabd75d728e56d4f48821c6e85",
+      ".folders/listings/94b4614273acc909cdaa50348b77357deb83a1c3a263d9911eac382d0685ce8e.json": "b9710d1f061feb2fb7619329ef40f42940428e35870ac563f357bc57a2247c4f",
+      ".folders/listings/95be4bbaecd23418b5aa53c7411d07a18048632cc4e6e210463c505c4d6bb974.json": "d23b5772a25c38cbffae690268e84ad80b13b678c1a00f24b5e05abe22326ea0",
+      ".folders/listings/97923c562fa2b7678962ed8f5cfd6582fff796c8a5837e2e7c31f582f367c090.json": "08ba14897df05c5bdc800c7b6e8ce6e597e6f3e19b44665c16ad3fb991ef6727",
+      ".folders/listings/97e48ff7a091eb607257fee91ea21bb9f757690e78e3e69c4d3111169f354e7b.json": "342a035e6f428a38a46f2aeb53ed8740da34c5b94fa80d3e7aeea4c87daa7818",
+      ".folders/listings/991935f9731846da82a22b9e2d5efe88e296bb3bd840de8a45abac6186f19e96.json": "722e319d323d9efe0f2059451b8b8c03083129d0b6c731e78ee1e9e5071d551d",
+      ".folders/listings/9ad8babe151d6653d25493e3c9fb6bdd54d94262c12b31fdd9f3e25b69943245.json": "3c75872ab99ad12fbf46d613337e27c076bf952bbff275819b7d5f54e7d39cf1",
+      ".folders/listings/9be24324008c2fbff2f413e516503f3503d1fd9cd73070643eb2c73669bb2c68.json": "e70435866adb9be869808d1691ba1b4fc8d029bd8f87bc3a042e7d1c644ab5c6",
+      ".folders/listings/9c01a42819765d14f5a5f6684514518561ab60583ca9bd02a4fc021339c8c33a.json": "ab0c58ed051a938acf6a17e9d2d2a63bb107bf90feba39ca726918702a8b30ed",
+      ".folders/listings/9cdcbdf842d323ea506845250c4289c06bb7f1c59c7861d158f746d38cd69d8b.json": "be4fc2e9aa2a3cf78a58d8e933aae8c0f67e2bb5969f7950834c1fc524c5cd18",
+      ".folders/listings/a4720784ee66beb873d8086ae08c7fccde0cf08b31a77a1031e8a04f4a79ec92.json": "e13e2fc4f363d77b3434e1938882b97cf7d53237b483a04e864b945f7cfe7737",
+      ".folders/listings/a4d721494532ecef6726c39ac515f0c8874aae783177bc1f137269213b4fe19a.json": "85654abac7d058fc715084fc8e3e6aa51cd0c1a702ae0728f2f1959a97663a6a",
+      ".folders/listings/a69a51a6a2eb8431ac6bafec56ed66bc1788b2ef5d059927a2c247eea2a242e6.json": "eaa1d2d57d072d1c5c142cd0a85681f3920bfbff3e0fa15ba857cd6b9f8bb3de",
+      ".folders/listings/a8a4e920dcbcd3af0f53eca9a3f16adf2f5b07dc9436fc612d0a8e0adac955a5.json": "f4cfae4d8c5bcd4190733d04119e2601b1e33e52d7f86d0bc28e45bdeda9dc7b",
+      ".folders/listings/a95af036d0d65d86e65149e6e82f65c08f80278875a646140a938585adb7663b.json": "0e97f716218bd2b48087e52ac7acb426d82426ac72b2fb392b27400667a532b3",
+      ".folders/listings/ac5e09f6bc6fdb563ace8f1fb5450b71642643f5c7924fd097c25feb9cd963ba.json": "e3b11709eefdb757a676678c870747a4b952f3dfb90c97213a9a2f3ae7b3be65",
+      ".folders/listings/aed83e42e210e1a0d93c338c768fa0da1f21554d3faf27b5d7d0bd6b122df7b8.json": "0400cf5ca7b77d90ab784e4e3090fbf008e3b24625c226a04781bc50abd2ca4e",
+      ".folders/listings/b08a15601a9e7b7a5038587f85cb0549d7778c0d4503406c650dc2c1be02acac.json": "2cbfd70ab494806706d2225661566cabc9a38d7bde59153f5297a0386a1f1946",
+      ".folders/listings/b2b45805414778b1103768567ed5c67d1149200993d4daaf205c208dcf1525ee.json": "a7dcbc628460f451dac49a9f4232e2bbab80b238a02bb51cfa8f65f1c7474c21",
+      ".folders/listings/b3cd8ff36828765f586ef3c03bbf781ec95681ffb6f1f24d96cc01dfa6e1dae9.json": "757a356f924360852ff1f0e8e1f6a705007c7e65e14e72f2c08def91d562ff81",
+      ".folders/listings/b7a3a0ee8c73c3198a03760a00578dc064c9ffafa2390ca6f3573f0ef8b01420.json": "72597b8ea5e99a0515cc50c8ca4e5570f2259b82d1be1422e8a5b835515a6c96",
+      ".folders/listings/b969885581886c5b005b9f8cdeac6a3aff1df0042445b3fcab06758e40142925.json": "eb460421cf19d9f6ab8efb9d7f1f18cc143ccda3df29201a048c2e247a3709e5",
+      ".folders/listings/bb9317a4d6a1e476dce6d20d36ccf0f51d8d77fef23d643636cecac1d23e9fb3.json": "7bd2d0c7efbcfd3fe936d11485ec31d04ae6e5c7c39ce3b26055b70825e24736",
+      ".folders/listings/bdab7a4ba529f9486ddd6739b364eed0d64ac23209af827d02a6530d002f7c4d.json": "388eee18760412a8bea9bccab533728390156d525b939cb27b9997443c453d5b",
+      ".folders/listings/bde2c3c06d620ff5d6054efb578f9b27048f15a942765c8314cd6b1cf2e20edd.json": "54456b1f877cace1d8cda0bf46a761ce7e0ae0a65b83327310358c1a046de4c5",
+      ".folders/listings/c0a700d78257ce1be4ac036ea412fb7e203afb2c4d3a8a6f514fc6b2aec85850.json": "cf11e1a4ec4fdfe897441a148115c85e94acc2d043c4195e446f9916ddefdc3a",
+      ".folders/listings/c2cf4b4209d143478c27aa05b037543e4dda3b2b8a13c4c4c0c63fa9f11ed39a.json": "f3e87abc309e1a5dfd6321b3a2f1087871f1bb0b2f67d48df38a8000d989149b",
+      ".folders/listings/c30ef17820dafb758d8fed4fdec4a7b64e029a9f424b136cbab93fd563ca9d33.json": "197f60ae311845ffda090c61bcccdc4de7507f46a68740515bdffa7fbd3a8ee4",
+      ".folders/listings/c66e481daa033ed66acaaa380afc45f6a351a05e7db7aafa8e0f682f5dd6d090.json": "7654bd9128090135d23c627c9de4783802eed406e078995c4c1dee7abf86fa9d",
+      ".folders/listings/c7982a4f7fd274ae58b2f83a36bee4b8437fb3fd5a6a33d3ac145e6409ee0be5.json": "88937b3bcbfd882a4099de365d2142562da2631d3662e9367894da9b738e4356",
+      ".folders/listings/caba02eb550ee2bfc60ae3782efe225a500af07cec9e87e433be17b05a91c22b.json": "21cd76af17586e74b4cc497d8df24398ee7d8137f0a3c4f75ac7fbda8907489c",
+      ".folders/listings/cd895d6c15e8ed8cc554770fdbafea1a13506cc0c0e6d4fc6c742ea1d4a9b0d4.json": "faad2dbc9ab565227b87fab1f811b0ea071ef00e8f6c9a7913a43483bd96d481",
+      ".folders/listings/cf94ddff93e51822e8f2578d1de5397136663945a1c873e63791ac2a14ecf154.json": "8d22dcacca129a01d78d14023ba3880adb60b1b36641384936467f95eca3916f",
+      ".folders/listings/cffc6d7f0c614218fb55bad0a6767865619b852629b04d31dad42a65006d9119.json": "faa0a9b703c767d911ca74042b29cc8a32f102e11a365efb26db8bda6036a071",
+      ".folders/listings/d1e01cdef19583289fe100f148cd0570aee7f1bed7751d952a7342f25c730fd2.json": "8f3adf93333b8f178b9ba1be540b013bbc46cd0876c4a45802162cb80d4056a0",
+      ".folders/listings/d25c6474d436f9daf0207918651a94da8bd53f9aaf6940d0dfa62f54f8777425.json": "30b213cd63070c7ab63d06f75a65582bc348137d72f0e115883c3fb174d53223",
+      ".folders/listings/d2ef8c2f8de8b99f522232ec400eb2e90f45baaafe2906997312f46d42b61c2d.json": "24573be215dfada63e322aad19a1e004e639a01159f60a2568f7b80c283853ee",
+      ".folders/listings/d485337e401a41b737dcb9ac1edc2a6fc0b41bdc3fa5ebd749f01a5cc476b53a.json": "219d1e90d85f270949bbc21efebd2199a151b6004242b5d7735cd284238b85d7",
+      ".folders/listings/d62bab2dcf371e1c6250b91f21a7d3764cee578169bcdc2dfa244221986cf980.json": "7b08c8d17d1d955d25379721f4fee2fecee0a6f8659ce7e901db4b1bb5b00e74",
+      ".folders/listings/d81692fe5a4ba4de223dcf9c0715a784139b3fb9c103e36fff65686c77ea45ea.json": "d82cba35d3ac670dd96bb09465c585f8352dfa5da6742f21987fc2021d5de1ca",
+      ".folders/listings/d8af38242ef07549a2fcf07837f3bdb015d3c75024bce77dda56ddbe5001d3ad.json": "4a65855d534f0088fdf425fc44ff422ad83cc02b33c29eb162b67bf65797a409",
+      ".folders/listings/d9e3452380b8490a9d9cee1837fbb31b7922b939e597980ba1be26aa8d112c91.json": "b117838bd66b49d303f01c02b5e6a5c963ffe281f6ff96846e9b0ba69e80beca",
+      ".folders/listings/da8e70bb64475a350017469f150f8010c3c56b8185aa5d80b16bf23ac2f13c40.json": "be93ffac8ce828a73aea82e17ac5fa9fec81314d69355ff57a647c47be0f4d7e",
+      ".folders/listings/dacc631fdc5d268f3a437d4938cdb80465a014324b5b6dc970cdbc0349406d0f.json": "97260bf618e0b3ba7c2d79fb16ee00ed75a53090b34cc3f55991c227d4dba0cb",
+      ".folders/listings/ded7ac05fbd03d18a3cb8c0150d3f1eb1cd025f07477f0da1c3a368ee6e8576a.json": "52be85bb3ce4edf4857f8685d6f814e8f45ecfc193ced418dba9ffeca1a30454",
+      ".folders/listings/df91aaaf43664a3b8b365f2e61f85277db8deb5a153f7c02b4eed2951fcad6a3.json": "e273f7b1561738e5cfb93c6c9cc0182b777dea5bc091d29319ffd18a4f98e9d3",
+      ".folders/listings/e4e267e0cccc6fd7721988a84e023bbd99d84a6f5da7583791c9a3d681878b08.json": "890c75b9460e8586ab7ac712bdf7f48bd6387ebaf6a6116a85d4798a7bb5d894",
+      ".folders/listings/e81edc9a5d603a3da753487291098e64b12cbafc06def9c89568ba1f6bc0d7de.json": "1da0bd916799e78f5f30cca8073ee9ba2c0a097afadb8d9aae2495fba358a499",
+      ".folders/listings/e89a2b5af984f55a8d61bf5d4a443db9599e9c3952465ca39aa9fe583c60f695.json": "0b2e80e21380a5e7bcbdbfa0a8b2c4dab4835370c42ce4bfbbd0a2c4188329e5",
+      ".folders/listings/e9043ee3dcc78da24a09bca3c348b0cc67d9775594d427711c80ac3a012ed1e4.json": "fea61b5d65f67f8fc435918fe6ec3d2cb68b6d9321d04411fd2702361524ab57",
+      ".folders/listings/e926f7d6e8a9719a1e1b785d20db10085f92a501e875699cc43e2c26e90ded3e.json": "92420fa28b6f2bcfd4ffbb35adb816822ac737d6bc70081658f9167f475ff19a",
+      ".folders/listings/ed306a5cfefabf414bcce350f1f8780e10da46ddda4be0bddc9ef4f82d3acc0e.json": "d24bfb03efe92b25177982ee8100261f4fc244bcc3f7b8127de68024153c057e",
+      ".folders/listings/ee344a0b001c2ac4ba6adfac462bdcd505f514306e52414606b8d91df2abb693.json": "6261c7156bc6e3e93b4c86ec7711f769e2d4da07e6e25adfe1246dec397b4b95",
+      ".folders/listings/f01fa7a9e02e47802cc8dc59d5e721e6606aa76e2496d353d777fde64f412866.json": "dc9fef51d3025e7a47ad3b7a2a59973cb39c17e62794ba6f1ae8d08e496b4e26",
+      ".folders/listings/f3601bf87138da1d1d65ab7d0068d4e8e6952652247ba29c9a7a3358ae18beba.json": "fbec404a96be95df01e75b522ca1646926afc142a969628b1cd6251c3feeaed8",
+      ".folders/listings/f3bb7118c1ddc1833e0b7bbacb8b24f5e11f90ee0ad1a045cf1b527aa789bd07.json": "6cded75b389ae463a23984e0d634819ba4b3913a131e12452ffd722766b52a98",
+      ".folders/listings/f8e8515e2a52fc5e4cab142c8a0b975e9acd0fab6b90d441f057bcac9488b92b.json": "5228843dd5a1e593ba8b92efc42f2534c7e6da5884bef94ba1fa068dcdd4c807",
+      ".folders/listings/fa4a7a2a415d73a309c6a19e1180869894d5d0ebcd9973dc55ed090c03191f4d.json": "2631bf0333c3e2ed9f4a9b1e2b60625075c59483b38d0e58ca2eb849147c955c",
+      ".folders/listings/fca82466860066fecb00d2f709f78916cc5a4944882d7519f763e42bc049f81a.json": "b10f7da0274cdb18165fe3bb230aa0651037990b69c052acf9ec6c28936c5e79",
+      ".folders/listings/fdb6e056bd6bb7b04167e20e6d019f882b739f614e443eb5f2b2952d4c8ada29.json": "43604de0e923111789c34a398e9ab6fd0fab33f863334ae5683a3f2de59b520f",
+      ".folders/listings/feecb9deed4e3287bc162015b792c75bd7158a33e6e6971b1c990aa9bc103f37.json": "12fa73f661867207d605cbbe46e0d5c36af57cd0799df1864078e3ea641462d9"
+    },
+    "bundle_before": {
+      "index.html": "c074a191ecde9a1448eefc11e48220abb105557efecf91c916f911883e025d2e",
+      "assets/index-DQ0G4saP.css": "62efc0db7f04db7a5c40f23bf788b723acda22d00ad0c874453a0ca2bfa2f54a",
+      "assets/index-HkwtLN6g.js": "cca0c77a3e1423741d2c1e8f33a00a12537f095ab26088df56a86bb6f7203e46"
+    },
+    "command": [
+      "/tmp/raw-folder-node22/node_modules/node/bin/node",
+      "/root/projects/raw-studio-workspace/e2e/node_modules/@playwright/test/cli.js",
+      "test",
+      "-c",
+      "/root/projects/raw-studio-workspace/e2e/playwright.config.js",
+      "--reporter=json",
+      "--output=/tmp/raw-reuse-final-suite/playwright"
+    ],
+    "exit_code": 0,
+    "after": {
+      ".folders/roots.json": "367abf4affef6d0bcfd39946710c0e83cd2f6afcdc786e46b1eda1b136a119af",
+      ".folders/listings/05d3285693f28e7571fc1e13aa807f6e7ccf4d4d6bdd4c89926a5d116d494fdd.json": "f170f90d9098bd79690651dac8f947a94ce029f36f2176ccdbd7050997a3d7ee",
+      ".folders/listings/06561b2527f6e7891f4590d2b228b342684bc83d3c7559c1760291d955227bbf.json": "f6433797bf4b397203391ab8e4cb7b7bd78c5e7d1355549645c9501694653492",
+      ".folders/listings/0c1f2f89d00c2922e58f608492f789c482279353985912ce3614eef758f70e69.json": "e90a9bc6dfe83a63a25d91c1517edff14138ec6046b70662b20b806a397005f3",
+      ".folders/listings/0df039009064568cdf3533de5b4de2f07658e03a3a40f22134548ea69d7cae17.json": "5f86f44eb42f9888794ccf8050ef5e451257921a5f1494d76652fc2dc1538844",
+      ".folders/listings/0ede4335baaa0e48dc808c8e2dc8e8ad0695a7c0ef23e0d39c8508e55890c3b6.json": "1d020803667d3ca8cf1077562c9f0753662ef9c91c28ecf39c3bd26faf505f1b",
+      ".folders/listings/0fb407fdaa0345060d5266aea82650cbfdf02efc75cd64c9aec0c624911d2580.json": "e614ac51cd3b4e8d630d0f3ee0a55ba5418832cdc85156f99d0d7245139bed08",
+      ".folders/listings/0ff92f4f8c949266e0d791e0a81cb9ed705bf3e24275749d8beb55b7e318d2f7.json": "8256a7ec9383cdfd01cc758d8b142799231ca5392995c945f68231c8d49061b0",
+      ".folders/listings/12194e6757995968a12eb109c1456e7c5ddc1cf787f6ba1d49d73551881b4a77.json": "627a8eaffc082e585dbfb44d8b8d9759f6ce443ecfdb34ad6d85f0f805ef38c4",
+      ".folders/listings/13773f4ab4148cba4e76f3b7532d707835bf0c7c5c42b0d0d70608b1606df563.json": "5b97c0aff23aafb8d41982f96351189a526014afbb6c51f676e4566608781ec7",
+      ".folders/listings/148c4cf6a56db262290a9a98b8c73f97114cf7ead156cd9e008e964ed0bac54e.json": "1ffd7508de31bd00c8cd2ce50d550f49071df6b8f94ff124ee182e8beb291457",
+      ".folders/listings/1661db6187192c53771ee4a2becb9280b8e6435376c6dfe0253c3b5789729e0e.json": "48a01b2d5e624536fff8dc40360983da940703788b5ff85c08feda95da130256",
+      ".folders/listings/1893e8f3551f6fadc40151761caf06e00cad710f28604d1faa9c6a3fd809f697.json": "3b7a2cd4c7aa0708cdaaa25bee79a78828115bdeeaf2df46155f7398732aef22",
+      ".folders/listings/1cbe69924f0bb43ea880ffd677768dae0aebe3b03f3b0b42e381d3ce134474ac.json": "04085618d7a0cd4bf4b107eff75fc3ba997d93365d71c95c5f10e23de45399f3",
+      ".folders/listings/1d67627705443612e9b21dca8231c913f3d4ab71fcea16990ea67f268b7e6c96.json": "7178b833f2e483e8e9a145028c33461034021ad26f2deefb61e16e9316cc2ac8",
+      ".folders/listings/1e3078db5cdb95f9ab9faec9525a7658f866e98ec529be6bafd6b53c9d0aba49.json": "c63253ca3d618818de2266deabc7c1c83b7bb2eb209b0fa34dc32442559c529b",
+      ".folders/listings/1e7cf9fc8bfbbb949677677f147cd9fcea2a49a76ffaebcc480d18bc522952fc.json": "c8563d68ffa962a9341f63fe08bf4373fa9b20041a9429ae0ace0c19e011379d",
+      ".folders/listings/1ece4ad684aab88250b4254874005f5c88657485a96f63e08d0b45aa0141ab28.json": "8bfd18bc78d34a7bfaaa55e7dee6facd03ceda4d61637d8c1be942e591566cbf",
+      ".folders/listings/1fc49cb77bb91fac3986b717061dc85cbced9b5e291dd7dbc20b799203e10089.json": "d6290f7530135b5aae45c5d1d5621b1c826ad897637255e6d2fcd0bf4d75cc54",
+      ".folders/listings/215d8880d12d9b3bf088374355a2d5c2fef4c32a92c3618ecde1d5dd77099416.json": "8306f3b56a36008bc7626944d57a73f94a4943dffdcb48041b3c696d5b66bd16",
+      ".folders/listings/22869a0423b5369115514e37206b910df3b6af715a1a0ae91507ffd82a39eaa7.json": "9cae484c305287f01bdc124dc60672cef9e024c9aa931bf355046ab6c5936c57",
+      ".folders/listings/22d0db709ff36bc7324515268172202eecb6d53130d5e5dc92846d176d0176d2.json": "e08f028286fcc21ea8c64df8362f262df362005791e66dc59b99fe6886957c14",
+      ".folders/listings/2304835104b9b5832f3cbb8ddd6c4960c5bd5fe2c4748672c3f0b4440400acef.json": "af9ffb1124f5c24c5725cec560ba801cbf45c7f3d3ffac418e8f1bb1e630a664",
+      ".folders/listings/2382ef81c555f6bebb5dc4d973d2a4f456e5ff1a90d541fc445074d1ee54c13b.json": "ee55921a2667cb0c37b97cf7180510a294fa292c5c8e8b2018ee3ba852e7e2db",
+      ".folders/listings/25d874927932cf2648ffaa80d4852878f1f204464eab9c72b047628d7f829d28.json": "05ed53aca46367b003e785de07396e5fb1646fb2186b74d10893d31183e6846f",
+      ".folders/listings/2b78e594c1782340dcdb862dd99310dc1017c37e1a50aa6c936b4414784a60fe.json": "6ab04088c79ad15931d9e38a4c95b0ee9471c16ef8a7292807b48d91a7fd85ad",
+      ".folders/listings/2c64b09bd579bc8101550f6244c96e1be580d9f509fe6832f8f4287bc1c64953.json": "e63189343c05d046a4f9687d2f19c91978df1a5c613b3764a60052a9e6a6ead4",
+      ".folders/listings/2ca23e64a0810280803f3596612543e7d382dca7541aa8ba685df311f13b007a.json": "1fe4ace0977adb64456fbebf44b48a183517477652035893247795b1a2438784",
+      ".folders/listings/2f390009ba0e7bfad920819b7c63b0c1370788e8e1f18c89ab99d8e823880d65.json": "e21e985912149697a6d2bd65e8815e8fac72d045a43df6bb8f4f9d01d0cfe34f",
+      ".folders/listings/339f3961db598f997ec902857d7e9c6d9c9f1cbe291c862cd50b29e69659c5f9.json": "71ce3f1d0e31767d7d6d19b5a38bbf64149f97455a305e43b4d51e73f7689050",
+      ".folders/listings/357f6a923562556c0288cdcc13000a971108b5d8829a5055bc6d08e28a36fb33.json": "bc17f9710465e932a68d8d069d8a542b6a44e81e9cdccff68bd467f64b8ac939",
+      ".folders/listings/35eb8b1aea4ba92e1f15fefa58303fbade00d89d198e4145f86476034a3377d7.json": "5121027ff25df09b3685bafd31780567470452f714881003aeeeb2ce8f11d666",
+      ".folders/listings/3a011d84fe8bcc13fc866ca5055c5bf689608faefb8b53b2a25617599fa10cd9.json": "b6e4e1b6c92e8082a1cead9081f703d8bffed7e3e92453d3156c5d0ff43702c9",
+      ".folders/listings/3c76def0b89360422a99391f4c9cd13882af5ebb225a95876e6843f0ab77cbd6.json": "f95c063f336a87fa73cbc5ecc15aff8293676722cd1d6d11998f39cfe94b5d1f",
+      ".folders/listings/3d2e84909464a44a1c897fd21e72c2c4120e5be5d769ee6e56c00eac05c77f27.json": "e93b199b63e39ebbcc7f45b93ae11e7075300a0e97458d322d2a7ed15a345a69",
+      ".folders/listings/3dd8a25454241c256751df424d7ec0cfe5615a75f7b2b37e2fe029471f17aa4a.json": "892979a3dbc2cdf26217cdf2f862a197eab8b4a380df899f7cbd11c9ea0a2926",
+      ".folders/listings/3dd9dbb93f07606f241c580f9afdcc08d6d89d42a0fd53f8318057f3aa51cebd.json": "c32b7ece6f4162904d2ead862c0924fa9627a23687050463197d37aa36f5a2e0",
+      ".folders/listings/4005372059ff3634c88da39bbd2f075e33bfc7035b1c8f107ba98682e68a2091.json": "12f97f33e963c179f058eac52ab7c2028cfd0098b6ccc543f0627d4260bd81e6",
+      ".folders/listings/439984ce9917f8f19c61e82edc710f71a0805ff73fc801f4428ce64b04d92141.json": "19a4089d271668088855adc4b80c51fc45046db5ed27510fb429eb4706d902d2",
+      ".folders/listings/4d81e9587c8ddd336d16d3c4d4bcd08343ee40cd1e6ace8f44552533f5d2efb7.json": "d5a92330df2b816e487d9def423ffdfab713543df985994379f8d37fcc67313b",
+      ".folders/listings/4e3b134c8150a78ab28a71d4ae4280258c68a44acae1a9415049f99dbfdaecf5.json": "750e457c6075487fae618f14ef10fa5a43f8f55d60d437300cea425a52dd7cad",
+      ".folders/listings/4eb8dcf674e03ab0bdb2bfb6eea73b7d2f7f6314f2c91095ddc4a9d4fe996e77.json": "e396947559bfc04854270dd37cd1ff55e4a3977c605befa0cef9c5bee33aa10d",
+      ".folders/listings/50d68456735b33488e6ef9edbe1c3eb9915af58dda7f4c65c6de80f7660caffa.json": "7ef351c8c5df0d770f30c107854a2436b724f34f5ddfd5da16d37633e74d3675",
+      ".folders/listings/5707c8479871001a023ec4d77ead9afa69fd75602e52cef96b25b20650cab9b8.json": "bc8785ccd1a8cd75ccba368f3e978b1ce3a998e772959ad3933d272d5c210efe",
+      ".folders/listings/57ad93e7a06d1eca51a6c005308f52d38d71a3a4cf97f953f6d409b1b5608a1a.json": "b08037896c510d7dc315480d0f77f09733cf808fe335089befbd483ff6fcbabb",
+      ".folders/listings/58e04a4920149e036e0c0f1841b6928ddde92ea21a0bc1c078bfc5b3773bcaf8.json": "e9fb8fbac09cce0f75e6aeaa5b5c07af170fd67a5579afd7a82fe4121af6b1bb",
+      ".folders/listings/5d0cd0dabaefd4de6111dab5a5380026381c442f998bccb938df04bc9df0c853.json": "7060b806ba64038de7f871b574a162b104be0986b7351e51c398b14a50eb4593",
+      ".folders/listings/5e287e31420ca9665c67266087056dd3963da63c3152f345171a2a77ffe341bc.json": "2ccb08c90547cff1682e6f12646dec0de0159c00c1fbab9d769e647315419535",
+      ".folders/listings/60176ded75f600a908d09cf8f03492d8026efb994a1ff02e1cdbb90ff282ddb0.json": "5f2a3dd2331eef69b59e625bcd55ee440e5ff95c26d6df13a6b54696ee1259d3",
+      ".folders/listings/61245ca01057ebf163dddf8988246c5687781acd026e323ac798a8f45a3d300b.json": "997d8db9479b6bc6831718b07c713f0afe20e3fdfb4e7c330066d821cc1048de",
+      ".folders/listings/6735f8189e68e4b03aa7cb5408dee5bcb85c55453f7baf134880526cc496d546.json": "e06ffcbe9c7738dcdbb9f78acae475b8245191dba20b3e8fc507e54fb621b87f",
+      ".folders/listings/6a4c667fae100390bb6cb8a4071d102a4b9f9b0b1e5d38fb320ec90ddb8c3bc4.json": "37c8ce912e256fc11f21ad9cc852b80d6060158b63c81bab5892d110e44105d0",
+      ".folders/listings/6a500d017f791a7c84d3fdb285b66255eb1bac78dab6b57ea679b1c1e0392da5.json": "c62ee79c3d91013f7a4e0ce2c2abd5332563df297181cb68beb2bf0741757494",
+      ".folders/listings/6abf6259873e3f3d47371a73121ec7777b3841bb1d4714cb9ab460f53d7cbfc8.json": "3c8fa3b0634eca6cd63b1f0128aed5f746de9389fe61a1e5b967c511fa0390e7",
+      ".folders/listings/6fec1dc9aaa19945427c6b261c0b8179e72e43d10bb127fbf34a5ab9ae3cdd0c.json": "e46850348218f7c9e3eed74f20808f02ae5d06a2f59f01d6d8747219d7a4d483",
+      ".folders/listings/716274370498741934ed1927e221071a9b301a6a862bde88e06e436bcb8b2885.json": "1e5d46ae8fdb2da2a1e9e5387df5a6d0542489956309cf8ce7e805844cb15e42",
+      ".folders/listings/7452a87cdfdb18044e8606ec1fc41ed525d2a056cbb5605c0699831490d158e2.json": "e2d373dcd52079b7e56c8495efcaababc58ef83a350184fae0301aec74d74ac3",
+      ".folders/listings/7498b4fb81a183813216cfff4a6b7bc70195ea255b594fce2dfbb23e2ecc6384.json": "208d365adf5cea2c759b7314bceb1006c9d3d60f0507679a05553fc75312ef80",
+      ".folders/listings/7531cca08e8d2f7656cd7aeae95e59972a28f90207eb6930f02fce969cf180ca.json": "77a529a7ed9637b00a7ced03c15232a9f19efec8e8bd6a50601a3ef0c54e131b",
+      ".folders/listings/7a0fe68f6278bd658d3aee2db658ca5826fe7b7b87d405e01d5da1f739f56df0.json": "87671fe9d76e507df777bf2a4c99d9dd3ddf306f74619b517405183b9e3dd5f5",
+      ".folders/listings/7a8d29d80278f8bdfe9e5dd5440c140aca594bc1958c6fdf6dedf847399154ee.json": "6cc41d9bc412687ef3aefbb8b92a60f250198f741afd0e31bc6e0c7e6362a404",
+      ".folders/listings/7c656f32b2adff75340c25784293aa8dbf005c753dd703e0821f1052bbf23cd2.json": "d0d5fc9928b6547adbf4c9fa253bb1b1b9fc911a6a78aae8571e215eedf8357a",
+      ".folders/listings/7fe5cdba2bc6004bc4421861d5d5c4de6c840a9ce98a9a6241d630b3505e2b0a.json": "5be39a685f23233731e667167a2e34492cd31900955d3f697f5eaed4b8c0dc4c",
+      ".folders/listings/803760903d7aeceb915b520697369f5c6fd0b85cc6d590f8896936704591cf9e.json": "ec4f341c294c6f34b255295b810b7789f0becb5eee7670c01fcce3644350dea9",
+      ".folders/listings/8164502c3b185c3d2fb21fca3f2e36b28783cf78c7776b4bc1bab9527b76114d.json": "8cc9e21b2c7ae5735c0d9e97c2cc4e1403b8144e279957a0b1b66e85fa61498b",
+      ".folders/listings/837c8033d6e7386293ac78be9ab70774fdadf0b569a3951b294ed767a22b535b.json": "d78262ad634497336cf28ed0749fc01a183499eb381829e80ee44d047e4e9c80",
+      ".folders/listings/891fad1f2f9109adee5c870b12dce21f40b9937c02ddb9260d03e3d075b3ce59.json": "7d45c6c9aed1e746d868cef78b74f1b39aa7ce7e36aed6ea85b2ac84e465e8ef",
+      ".folders/listings/92b2eccd55e20d61fcef9242bf60a77d810387a524776d488d7bb1e6345b63fe.json": "487a8b0a97d7ae8dfce6fef24efa2dae53c302c3465972c1626f42966573139a",
+      ".folders/listings/937ff156e66a4089fe16687a24ee682c63ea42e8b8b7035d31655d67c20a349f.json": "4168ff1e35f781d860b06da64fcfafca9a3bc9cabd75d728e56d4f48821c6e85",
+      ".folders/listings/94b4614273acc909cdaa50348b77357deb83a1c3a263d9911eac382d0685ce8e.json": "b9710d1f061feb2fb7619329ef40f42940428e35870ac563f357bc57a2247c4f",
+      ".folders/listings/95be4bbaecd23418b5aa53c7411d07a18048632cc4e6e210463c505c4d6bb974.json": "d23b5772a25c38cbffae690268e84ad80b13b678c1a00f24b5e05abe22326ea0",
+      ".folders/listings/97923c562fa2b7678962ed8f5cfd6582fff796c8a5837e2e7c31f582f367c090.json": "08ba14897df05c5bdc800c7b6e8ce6e597e6f3e19b44665c16ad3fb991ef6727",
+      ".folders/listings/97e48ff7a091eb607257fee91ea21bb9f757690e78e3e69c4d3111169f354e7b.json": "342a035e6f428a38a46f2aeb53ed8740da34c5b94fa80d3e7aeea4c87daa7818",
+      ".folders/listings/991935f9731846da82a22b9e2d5efe88e296bb3bd840de8a45abac6186f19e96.json": "722e319d323d9efe0f2059451b8b8c03083129d0b6c731e78ee1e9e5071d551d",
+      ".folders/listings/9ad8babe151d6653d25493e3c9fb6bdd54d94262c12b31fdd9f3e25b69943245.json": "3c75872ab99ad12fbf46d613337e27c076bf952bbff275819b7d5f54e7d39cf1",
+      ".folders/listings/9be24324008c2fbff2f413e516503f3503d1fd9cd73070643eb2c73669bb2c68.json": "e70435866adb9be869808d1691ba1b4fc8d029bd8f87bc3a042e7d1c644ab5c6",
+      ".folders/listings/9c01a42819765d14f5a5f6684514518561ab60583ca9bd02a4fc021339c8c33a.json": "ab0c58ed051a938acf6a17e9d2d2a63bb107bf90feba39ca726918702a8b30ed",
+      ".folders/listings/9cdcbdf842d323ea506845250c4289c06bb7f1c59c7861d158f746d38cd69d8b.json": "be4fc2e9aa2a3cf78a58d8e933aae8c0f67e2bb5969f7950834c1fc524c5cd18",
+      ".folders/listings/a4720784ee66beb873d8086ae08c7fccde0cf08b31a77a1031e8a04f4a79ec92.json": "e13e2fc4f363d77b3434e1938882b97cf7d53237b483a04e864b945f7cfe7737",
+      ".folders/listings/a4d721494532ecef6726c39ac515f0c8874aae783177bc1f137269213b4fe19a.json": "85654abac7d058fc715084fc8e3e6aa51cd0c1a702ae0728f2f1959a97663a6a",
+      ".folders/listings/a69a51a6a2eb8431ac6bafec56ed66bc1788b2ef5d059927a2c247eea2a242e6.json": "eaa1d2d57d072d1c5c142cd0a85681f3920bfbff3e0fa15ba857cd6b9f8bb3de",
+      ".folders/listings/a8a4e920dcbcd3af0f53eca9a3f16adf2f5b07dc9436fc612d0a8e0adac955a5.json": "f4cfae4d8c5bcd4190733d04119e2601b1e33e52d7f86d0bc28e45bdeda9dc7b",
+      ".folders/listings/a95af036d0d65d86e65149e6e82f65c08f80278875a646140a938585adb7663b.json": "0e97f716218bd2b48087e52ac7acb426d82426ac72b2fb392b27400667a532b3",
+      ".folders/listings/ac5e09f6bc6fdb563ace8f1fb5450b71642643f5c7924fd097c25feb9cd963ba.json": "e3b11709eefdb757a676678c870747a4b952f3dfb90c97213a9a2f3ae7b3be65",
+      ".folders/listings/aed83e42e210e1a0d93c338c768fa0da1f21554d3faf27b5d7d0bd6b122df7b8.json": "0400cf5ca7b77d90ab784e4e3090fbf008e3b24625c226a04781bc50abd2ca4e",
+      ".folders/listings/b08a15601a9e7b7a5038587f85cb0549d7778c0d4503406c650dc2c1be02acac.json": "2cbfd70ab494806706d2225661566cabc9a38d7bde59153f5297a0386a1f1946",
+      ".folders/listings/b2b45805414778b1103768567ed5c67d1149200993d4daaf205c208dcf1525ee.json": "a7dcbc628460f451dac49a9f4232e2bbab80b238a02bb51cfa8f65f1c7474c21",
+      ".folders/listings/b3cd8ff36828765f586ef3c03bbf781ec95681ffb6f1f24d96cc01dfa6e1dae9.json": "757a356f924360852ff1f0e8e1f6a705007c7e65e14e72f2c08def91d562ff81",
+      ".folders/listings/b7a3a0ee8c73c3198a03760a00578dc064c9ffafa2390ca6f3573f0ef8b01420.json": "72597b8ea5e99a0515cc50c8ca4e5570f2259b82d1be1422e8a5b835515a6c96",
+      ".folders/listings/b969885581886c5b005b9f8cdeac6a3aff1df0042445b3fcab06758e40142925.json": "eb460421cf19d9f6ab8efb9d7f1f18cc143ccda3df29201a048c2e247a3709e5",
+      ".folders/listings/bb9317a4d6a1e476dce6d20d36ccf0f51d8d77fef23d643636cecac1d23e9fb3.json": "7bd2d0c7efbcfd3fe936d11485ec31d04ae6e5c7c39ce3b26055b70825e24736",
+      ".folders/listings/bdab7a4ba529f9486ddd6739b364eed0d64ac23209af827d02a6530d002f7c4d.json": "388eee18760412a8bea9bccab533728390156d525b939cb27b9997443c453d5b",
+      ".folders/listings/bde2c3c06d620ff5d6054efb578f9b27048f15a942765c8314cd6b1cf2e20edd.json": "54456b1f877cace1d8cda0bf46a761ce7e0ae0a65b83327310358c1a046de4c5",
+      ".folders/listings/c0a700d78257ce1be4ac036ea412fb7e203afb2c4d3a8a6f514fc6b2aec85850.json": "cf11e1a4ec4fdfe897441a148115c85e94acc2d043c4195e446f9916ddefdc3a",
+      ".folders/listings/c2cf4b4209d143478c27aa05b037543e4dda3b2b8a13c4c4c0c63fa9f11ed39a.json": "f3e87abc309e1a5dfd6321b3a2f1087871f1bb0b2f67d48df38a8000d989149b",
+      ".folders/listings/c30ef17820dafb758d8fed4fdec4a7b64e029a9f424b136cbab93fd563ca9d33.json": "197f60ae311845ffda090c61bcccdc4de7507f46a68740515bdffa7fbd3a8ee4",
+      ".folders/listings/c66e481daa033ed66acaaa380afc45f6a351a05e7db7aafa8e0f682f5dd6d090.json": "7654bd9128090135d23c627c9de4783802eed406e078995c4c1dee7abf86fa9d",
+      ".folders/listings/c7982a4f7fd274ae58b2f83a36bee4b8437fb3fd5a6a33d3ac145e6409ee0be5.json": "88937b3bcbfd882a4099de365d2142562da2631d3662e9367894da9b738e4356",
+      ".folders/listings/caba02eb550ee2bfc60ae3782efe225a500af07cec9e87e433be17b05a91c22b.json": "21cd76af17586e74b4cc497d8df24398ee7d8137f0a3c4f75ac7fbda8907489c",
+      ".folders/listings/cd895d6c15e8ed8cc554770fdbafea1a13506cc0c0e6d4fc6c742ea1d4a9b0d4.json": "faad2dbc9ab565227b87fab1f811b0ea071ef00e8f6c9a7913a43483bd96d481",
+      ".folders/listings/cf94ddff93e51822e8f2578d1de5397136663945a1c873e63791ac2a14ecf154.json": "8d22dcacca129a01d78d14023ba3880adb60b1b36641384936467f95eca3916f",
+      ".folders/listings/cffc6d7f0c614218fb55bad0a6767865619b852629b04d31dad42a65006d9119.json": "faa0a9b703c767d911ca74042b29cc8a32f102e11a365efb26db8bda6036a071",
+      ".folders/listings/d1e01cdef19583289fe100f148cd0570aee7f1bed7751d952a7342f25c730fd2.json": "8f3adf93333b8f178b9ba1be540b013bbc46cd0876c4a45802162cb80d4056a0",
+      ".folders/listings/d25c6474d436f9daf0207918651a94da8bd53f9aaf6940d0dfa62f54f8777425.json": "30b213cd63070c7ab63d06f75a65582bc348137d72f0e115883c3fb174d53223",
+      ".folders/listings/d2ef8c2f8de8b99f522232ec400eb2e90f45baaafe2906997312f46d42b61c2d.json": "24573be215dfada63e322aad19a1e004e639a01159f60a2568f7b80c283853ee",
+      ".folders/listings/d485337e401a41b737dcb9ac1edc2a6fc0b41bdc3fa5ebd749f01a5cc476b53a.json": "219d1e90d85f270949bbc21efebd2199a151b6004242b5d7735cd284238b85d7",
+      ".folders/listings/d62bab2dcf371e1c6250b91f21a7d3764cee578169bcdc2dfa244221986cf980.json": "7b08c8d17d1d955d25379721f4fee2fecee0a6f8659ce7e901db4b1bb5b00e74",
+      ".folders/listings/d81692fe5a4ba4de223dcf9c0715a784139b3fb9c103e36fff65686c77ea45ea.json": "d82cba35d3ac670dd96bb09465c585f8352dfa5da6742f21987fc2021d5de1ca",
+      ".folders/listings/d8af38242ef07549a2fcf07837f3bdb015d3c75024bce77dda56ddbe5001d3ad.json": "4a65855d534f0088fdf425fc44ff422ad83cc02b33c29eb162b67bf65797a409",
+      ".folders/listings/d9e3452380b8490a9d9cee1837fbb31b7922b939e597980ba1be26aa8d112c91.json": "b117838bd66b49d303f01c02b5e6a5c963ffe281f6ff96846e9b0ba69e80beca",
+      ".folders/listings/da8e70bb64475a350017469f150f8010c3c56b8185aa5d80b16bf23ac2f13c40.json": "be93ffac8ce828a73aea82e17ac5fa9fec81314d69355ff57a647c47be0f4d7e",
+      ".folders/listings/dacc631fdc5d268f3a437d4938cdb80465a014324b5b6dc970cdbc0349406d0f.json": "97260bf618e0b3ba7c2d79fb16ee00ed75a53090b34cc3f55991c227d4dba0cb",
+      ".folders/listings/ded7ac05fbd03d18a3cb8c0150d3f1eb1cd025f07477f0da1c3a368ee6e8576a.json": "52be85bb3ce4edf4857f8685d6f814e8f45ecfc193ced418dba9ffeca1a30454",
+      ".folders/listings/df91aaaf43664a3b8b365f2e61f85277db8deb5a153f7c02b4eed2951fcad6a3.json": "e273f7b1561738e5cfb93c6c9cc0182b777dea5bc091d29319ffd18a4f98e9d3",
+      ".folders/listings/e4e267e0cccc6fd7721988a84e023bbd99d84a6f5da7583791c9a3d681878b08.json": "890c75b9460e8586ab7ac712bdf7f48bd6387ebaf6a6116a85d4798a7bb5d894",
+      ".folders/listings/e81edc9a5d603a3da753487291098e64b12cbafc06def9c89568ba1f6bc0d7de.json": "1da0bd916799e78f5f30cca8073ee9ba2c0a097afadb8d9aae2495fba358a499",
+      ".folders/listings/e89a2b5af984f55a8d61bf5d4a443db9599e9c3952465ca39aa9fe583c60f695.json": "0b2e80e21380a5e7bcbdbfa0a8b2c4dab4835370c42ce4bfbbd0a2c4188329e5",
+      ".folders/listings/e9043ee3dcc78da24a09bca3c348b0cc67d9775594d427711c80ac3a012ed1e4.json": "fea61b5d65f67f8fc435918fe6ec3d2cb68b6d9321d04411fd2702361524ab57",
+      ".folders/listings/e926f7d6e8a9719a1e1b785d20db10085f92a501e875699cc43e2c26e90ded3e.json": "92420fa28b6f2bcfd4ffbb35adb816822ac737d6bc70081658f9167f475ff19a",
+      ".folders/listings/ed306a5cfefabf414bcce350f1f8780e10da46ddda4be0bddc9ef4f82d3acc0e.json": "d24bfb03efe92b25177982ee8100261f4fc244bcc3f7b8127de68024153c057e",
+      ".folders/listings/ee344a0b001c2ac4ba6adfac462bdcd505f514306e52414606b8d91df2abb693.json": "6261c7156bc6e3e93b4c86ec7711f769e2d4da07e6e25adfe1246dec397b4b95",
+      ".folders/listings/f01fa7a9e02e47802cc8dc59d5e721e6606aa76e2496d353d777fde64f412866.json": "dc9fef51d3025e7a47ad3b7a2a59973cb39c17e62794ba6f1ae8d08e496b4e26",
+      ".folders/listings/f3601bf87138da1d1d65ab7d0068d4e8e6952652247ba29c9a7a3358ae18beba.json": "fbec404a96be95df01e75b522ca1646926afc142a969628b1cd6251c3feeaed8",
+      ".folders/listings/f3bb7118c1ddc1833e0b7bbacb8b24f5e11f90ee0ad1a045cf1b527aa789bd07.json": "6cded75b389ae463a23984e0d634819ba4b3913a131e12452ffd722766b52a98",
+      ".folders/listings/f8e8515e2a52fc5e4cab142c8a0b975e9acd0fab6b90d441f057bcac9488b92b.json": "5228843dd5a1e593ba8b92efc42f2534c7e6da5884bef94ba1fa068dcdd4c807",
+      ".folders/listings/fa4a7a2a415d73a309c6a19e1180869894d5d0ebcd9973dc55ed090c03191f4d.json": "2631bf0333c3e2ed9f4a9b1e2b60625075c59483b38d0e58ca2eb849147c955c",
+      ".folders/listings/fca82466860066fecb00d2f709f78916cc5a4944882d7519f763e42bc049f81a.json": "b10f7da0274cdb18165fe3bb230aa0651037990b69c052acf9ec6c28936c5e79",
+      ".folders/listings/fdb6e056bd6bb7b04167e20e6d019f882b739f614e443eb5f2b2952d4c8ada29.json": "43604de0e923111789c34a398e9ab6fd0fab33f863334ae5683a3f2de59b520f",
+      ".folders/listings/feecb9deed4e3287bc162015b792c75bd7158a33e6e6971b1c990aa9bc103f37.json": "12fa73f661867207d605cbbe46e0d5c36af57cd0799df1864078e3ea641462d9"
+    },
+    "bundle_after": {
+      "index.html": "c074a191ecde9a1448eefc11e48220abb105557efecf91c916f911883e025d2e",
+      "assets/index-DQ0G4saP.css": "62efc0db7f04db7a5c40f23bf788b723acda22d00ad0c874453a0ca2bfa2f54a",
+      "assets/index-HkwtLN6g.js": "cca0c77a3e1423741d2c1e8f33a00a12537f095ab26088df56a86bb6f7203e46"
+    },
+    "preserved_equal": true,
+    "bundle_equal": true,
+    "port_free": true
+  },
+  "review": "Backend, frontend writer fixes and final layout independent reviews passed; retained in session history. Exact-head CI pending."
+}

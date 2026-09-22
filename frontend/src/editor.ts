@@ -1,4 +1,5 @@
 import { api } from './api';
+import { transferFromAdjustments, type EditTarget, type EditTransfer } from './edit-transfer';
 import type { ComparisonItem } from './comparison-types';
 import type { ReviewPatch } from './types';
 import { validateHDR } from './hdr';
@@ -15,7 +16,11 @@ export interface ReviewBatch {
   running: boolean; total: number; succeeded: { id: string; filename: string }[];
   failed: { id: string; filename: string; message: string }[];
 }
+export interface EditResult extends EditTarget { status: 'succeeded' | 'unchanged' | 'failed' | 'uncertain' | 'skipped'; message?: string }
+export interface EditBatch { running: boolean; total: number; current: string | null; cancelling: boolean; results: EditResult[] }
 export interface EditorState {
+  writeIssues: { id: string; filename: string; kind: 'conflict' | 'uncertain'; message: string }[]; recovering: boolean;
+  editBatch: EditBatch | null;
   reviewBatch: ReviewBatch | null;
   folderBatch: FolderBatch | null; folderRevisions: Readonly<Record<string, number>>;
   noiseJob: NoiseJob | null; noiseBusy: boolean; noiseError: string | null; noiseCancelling: boolean;
@@ -26,7 +31,12 @@ export interface EditorState {
   preview: Preview | null; previewBusy: boolean; previewError: string | null; previewBefore: boolean; thumbnails: Record<string, string>; loading: boolean; health: Health | null;
   error: string | null; saveStatus: string; canUndo: boolean; canRedo: boolean; switching: boolean; before: boolean; importing: string | null; exporting: boolean; deleting: boolean;
 }
-interface Session { generation?: string; present: Adjustments; past: Adjustments[]; future: Adjustments[]; version: number; savedVersion: number; saving?: Promise<boolean> }
+interface WriteIssue { kind: 'conflict' | 'uncertain'; message: string; attempted: Adjustments }
+type SaveOutcome = 'saved' | 'paused' | 'failed';
+interface Session { blocked?: WriteIssue; generation?: string; persisted: Adjustments; present: Adjustments; past: Adjustments[]; future: Adjustments[]; version: number; savedVersion: number; saving?: Promise<SaveOutcome> }
+function sessionSaveStatus(session: Session, savedLabel = 'Saved locally') {
+  return session.blocked ? 'Save failed' : session.version !== session.savedVersion ? 'Unsaved changes' : savedLabel;
+}
 function rememberNoise(id: string | null) {
   try { if (id) sessionStorage.setItem('raw-studio.noise-job', id); else sessionStorage.removeItem('raw-studio.noise-job'); }
   catch { /* Tracking still works if storage is unavailable. */ }
@@ -45,7 +55,7 @@ function rememberedHDR() {
 }
 const message = (error: unknown) => error instanceof Error ? error.message : 'Something went wrong. Please try again.';
 export class Editor {
-  private state: EditorState = { reviewBatch: null, folderBatch: null, folderRevisions: {}, noiseJob: null, noiseBusy: false, noiseError: null, noiseCancelling: false, focusJob: null, focusBusy: false, focusError: null, focusCancelling: false, hdrJob: null, hdrBusy: false, hdrError: null, hdrCancelling: false, images: [], selectedId: null, adjustments: null, preview: null, previewFrame: null, previewBusy: false, previewError: null, previewBefore: false, thumbnails: {}, loading: true, health: null, error: null, saveStatus: 'No image selected', canUndo: false, canRedo: false, switching: false, before: false, importing: null, exporting: false, deleting: false };
+  private state: EditorState = { writeIssues: [], recovering: false, editBatch: null, reviewBatch: null, folderBatch: null, folderRevisions: {}, noiseJob: null, noiseBusy: false, noiseError: null, noiseCancelling: false, focusJob: null, focusBusy: false, focusError: null, focusCancelling: false, hdrJob: null, hdrBusy: false, hdrError: null, hdrCancelling: false, images: [], selectedId: null, adjustments: null, preview: null, previewFrame: null, previewBusy: false, previewError: null, previewBefore: false, thumbnails: {}, loading: true, health: null, error: null, saveStatus: 'No image selected', canUndo: false, canRedo: false, switching: false, before: false, importing: null, exporting: false, deleting: false };
   // Protect overlapping responses, not future authoritative catalog reads.
   private requestSequence = 0;
   private reviews = new Map<string, { review: ImageRecord['review']; generation: string | undefined; sequence: number; pending: boolean }>();
@@ -70,7 +80,7 @@ export class Editor {
   private previewPauses = 0;
   private previewAbort?: AbortController;
   private listeners = new Set<() => void>();
-  private get stackBusy() { return this.state.noiseBusy || this.state.focusBusy || this.state.hdrBusy || this.state.folderBatch?.status === 'running'; }
+  private get stackBusy() { return this.state.recovering || !!this.state.editBatch?.running || this.state.noiseBusy || this.state.focusBusy || this.state.hdrBusy || this.state.folderBatch?.status === 'running'; }
   getSnapshot = () => this.state;
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
   private mergeReview(image: ImageRecord, requestSequence?: number): ImageRecord {
@@ -88,10 +98,181 @@ export class Editor {
   }
   private emit(patch: Partial<EditorState>) {
     if (patch.images) patch = { ...patch, images: patch.images.map(image => this.mergeReview(image)) };
-    this.state = { ...this.state, ...patch }; this.listeners.forEach((listener) => listener());
+    this.state = { ...this.state, ...patch, writeIssues: [...this.sessions].flatMap(([id, session]) => session.blocked ? [{ id, filename: this.state.images.find(image => image.id === id)?.filename ?? id, kind: session.blocked.kind, message: session.blocked.message }] : []) }; this.listeners.forEach((listener) => listener());
   }
 
   constructor(private readonly initialSelectedId: string | null = null) {}
+
+  captureEditTargets(ids: readonly string[]): EditTarget[] | null {
+    if (!ids.length || ids.length > 200 || new Set(ids).size !== ids.length) return null;
+    const targets: EditTarget[] = [];
+    for (const id of ids) {
+      const image = this.state.images.find(image => image.id === id);
+      const session = this.sessions.get(id);
+      if (!image || !session || session.generation !== image.source?.generation) return null;
+      targets.push({ id, filename: image.filename, generation: image.source?.generation ?? null });
+    }
+    return targets;
+  }
+
+  async applyEdits(ids: readonly string[], transfer: EditTransfer, captured?: readonly EditTarget[]): Promise<EditBatch | null> {
+    if (this.disposed || this.stackBusy || this.state.editBatch?.running || this.state.loading || this.state.switching || this.state.importing || this.state.deleting || this.state.exporting || this.state.reviewBatch?.running) return null;
+    const targets = this.captureEditTargets(ids);
+    if (!targets || (captured && JSON.stringify(targets) !== JSON.stringify(captured))) {
+      this.emit({ error: 'Select 1–200 current photographs; a captured target may have been removed or replaced.' }); return null;
+    }
+    const frozen = structuredClone(transfer);
+    let batch: EditBatch = { running: true, total: targets.length, current: null, cancelling: false, results: [] };
+    const reserved = new Map(targets.map(target => [target.id, this.sessions.get(target.id)!]));
+    const writers = [...this.sessions.values()].flatMap(session => session.saving ? [session.saving] : []);
+    const activeId = this.state.selectedId;
+    const active = this.sessions.get(activeId ?? '');
+    const interruptedPreview = this.state.previewBusy;
+    const activeWriter = active?.saving;
+    const interruptedSave = this.saveTimer !== undefined || !!activeWriter;
+    const activeCurrent = () => !!activeId && !!active && this.state.selectedId === activeId && this.sessionCurrent(activeId, active);
+    this.emit({ editBatch: batch });
+    clearTimeout(this.saveTimer); this.saveTimer = undefined;
+    this.invalidatePreview();
+    let changedActive = false;
+    await Promise.all(writers);
+    const activeSaveOutcome = await activeWriter;
+    if (this.disposed) return null;
+    for (const target of targets) {
+      const session = reserved.get(target.id)!;
+      const current = () => !this.disposed && this.sessions.get(target.id) === session && this.state.images.some(image => image.id === target.id && (image.source?.generation ?? null) === target.generation);
+      batch = { ...batch, cancelling: !!this.state.editBatch?.cancelling, current: target.filename };
+      this.emit({ editBatch: batch });
+      let result: EditResult;
+      let attempted: Adjustments | undefined;
+      if (batch.cancelling) result = { ...target, status: 'skipped', message: 'Cancelled before this photograph.' };
+      else try {
+        if (!current()) throw new Error('The photograph was removed or replaced.');
+        await session.saving;
+        if (!current()) throw new Error('The photograph was removed or replaced.');
+        if (session.blocked) throw new Error(session.blocked.message);
+        const base = structuredClone(session.present);
+        attempted = Object.assign(structuredClone(base), ...Object.values(structuredClone(frozen.categories)));
+        const sequence = ++this.requestSequence;
+        const response = await api.applyEdits(target.id, { transfer: frozen, expected_generation: target.generation,
+          expected_adjustments: structuredClone(session.persisted), base_adjustments: base });
+        if (!current() || response.image.id !== target.id || (response.image.source?.generation ?? null) !== target.generation) throw new Error('The photograph was removed or replaced while applying edits.');
+        const image = this.mergeReview(response.image, sequence);
+        const next = structuredClone({ ...defaults(image.kind), ...image.adjustments });
+        const liveChanged = JSON.stringify(next) !== JSON.stringify(base);
+        if (liveChanged) {
+          session.past = [...session.past.slice(-99), base]; session.future = [];
+          session.present = next; session.version++;
+          changedActive ||= this.state.selectedId === target.id;
+        }
+        session.savedVersion = session.version;
+        session.persisted = structuredClone(next);
+        this.emit({ ...(response.changed ? { images: this.state.images.map(item => item.id === target.id ? image : item) } : {}),
+          ...(this.state.selectedId === target.id ? { adjustments: session.present, canUndo: !!session.past.length, canRedo: !!session.future.length, saveStatus: 'Saved locally' } : {}) });
+        result = { ...target, status: liveChanged ? 'succeeded' : 'unchanged' };
+      } catch (error) {
+        if (attempted && current()) await this.recordWriteFailure(target.id, session, attempted, error);
+        result = { ...target, status: session.blocked?.kind === 'uncertain' ? 'uncertain' : 'failed', message: session.blocked?.message ?? message(error) };
+      }
+      batch = { ...batch, results: [...batch.results, result], cancelling: !!this.state.editBatch?.cancelling };
+      if (this.disposed) return null;
+      this.emit({ editBatch: batch });
+    }
+    batch = { ...batch, running: false, current: null };
+    this.emit({ editBatch: batch });
+    if (activeCurrent()) {
+      // Resume interrupted debounces/paused drains, never failed writers or transfers.
+      const activeResult = batch.results.find(result => result.id === activeId);
+      if (interruptedSave && activeSaveOutcome !== 'failed' && active && !active.blocked && active.version !== active.savedVersion
+        && (!activeResult || activeResult.status === 'skipped')) {
+        this.saveTimer = setTimeout(() => {
+          this.saveTimer = undefined;
+          if (activeCurrent() && !this.stackBusy && !active.blocked) void this.flush();
+        }, 700);
+      }
+      if (changedActive || interruptedPreview) await this.renderPreview();
+    }
+    return batch;
+  }
+
+  private sessionCurrent(id: string, session: Session) {
+    return !this.disposed && this.sessions.get(id) === session && this.state.images.some(image => image.id === id && image.source?.generation === session.generation);
+  }
+
+  private async recordWriteFailure(id: string, session: Session, attempted: Adjustments, error: unknown) {
+    const status = error && typeof error === 'object' && 'status' in error ? Number(error.status) : 0;
+    if (status >= 400 && status < 500 && status !== 409) return;
+    const issue: WriteIssue = { kind: status === 409 ? 'conflict' : 'uncertain', attempted: structuredClone(attempted),
+      message: `${message(error)} ${status === 409 ? 'Conflict: your draft is retained.' : 'Write outcome uncertain; visible metadata is not proof of durable storage.'} Automatic writes are blocked. Retry save explicitly to save your current draft.` };
+    session.blocked = issue;
+    this.emit({ ...(this.state.selectedId === id ? { saveStatus: 'Save failed' } : {}) });
+    if (issue.kind === 'uncertain') {
+      try {
+        const observed = await api.image(id);
+        if (!this.sessionCurrent(id, session)) return;
+        issue.message += observed.id !== id || observed.source?.generation !== session.generation
+          ? ' The source was replaced; recovery cannot write to it.'
+          : ' Current metadata was read; durability remains unconfirmed.';
+      } catch (readError) { issue.message += ` Readback failed: ${message(readError)}`; }
+    }
+    if (this.sessionCurrent(id, session)) this.emit({ error: issue.message });
+  }
+
+  /** Explicit recovery saves the preserved live draft, never silently retries a transfer. */
+  async recoverWrite(id: string, overwriteConflict = false): Promise<boolean> {
+    const session = this.sessions.get(id);
+    if (!session || !this.sessionCurrent(id, session) || this.stackBusy || this.state.loading || this.state.switching || this.state.importing || this.state.exporting || this.state.deleting || this.state.reviewBatch?.running) return false;
+    if (!session.blocked) return id === this.state.selectedId ? this.flush() : true;
+    const issue = session.blocked;
+    this.emit({ recovering: true }); clearTimeout(this.saveTimer);
+    let attempted = structuredClone(session.present);
+    let sent = false;
+    try {
+      await session.saving;
+      const observed = await api.image(id);
+      if (!this.sessionCurrent(id, session) || observed.id !== id || observed.source?.generation !== session.generation) throw new Error('The photograph was removed or replaced; your draft was not written.');
+      const expected = { ...defaults(observed.kind), ...observed.adjustments };
+      const same = (a: Adjustments, b: Adjustments) => JSON.stringify(a) === JSON.stringify(b);
+      if (!overwriteConflict && !same(expected, session.persisted) && !same(expected, issue.attempted)) {
+        issue.kind = 'conflict'; throw new Error('Saved settings changed independently. Review the conflict and explicitly choose Save my draft to replace them.');
+      }
+      attempted = structuredClone(session.present);
+      const version = session.version;
+      const sequence = ++this.requestSequence;
+      sent = true;
+      const saved = await api.save(id, attempted, { expected_generation: session.generation ?? null, expected_adjustments: structuredClone(expected) });
+      if (!this.sessionCurrent(id, session) || saved.id !== id || saved.source?.generation !== session.generation) throw new Error('The photograph was replaced during recovery.');
+      session.persisted = structuredClone({ ...defaults(saved.kind), ...saved.adjustments });
+      session.savedVersion = version; session.blocked = undefined;
+      if (this.state.editBatch) this.emit({ editBatch: { ...this.state.editBatch, results: this.state.editBatch.results.map(result => result.id === id && (result.status === 'uncertain' || result.status === 'failed')
+        ? { ...result, message: 'The original apply was not confirmed. Your preserved draft was saved by explicit guarded recovery; no transfer was retried.' } : result) } });
+      this.emit({ images: this.state.images.map(image => image.id === id ? this.mergeReview(saved, sequence) : image), error: null,
+        ...(this.state.selectedId === id ? { saveStatus: 'Saved locally' } : {}) });
+      return true;
+    } catch (error) {
+      if (this.sessionCurrent(id, session)) {
+        if (sent) await this.recordWriteFailure(id, session, attempted, error);
+        else {
+          issue.message = `${message(error)} Your draft is retained; automatic writes remain blocked.`;
+          session.blocked = issue; this.emit({ error: issue.message });
+        }
+      }
+      return false;
+    } finally { if (!this.disposed) this.emit({ recovering: false }); }
+  }
+
+  cancelEditApply() {
+    if (this.state.editBatch?.running) this.emit({ editBatch: { ...this.state.editBatch, cancelling: true } });
+  }
+
+  copyCandidate(ids: readonly string[]) {
+    if (this.disposed || this.state.loading || ids.length !== 1) return null;
+    const image = this.state.images.find(image => image.id === ids[0]);
+    const session = this.sessions.get(ids[0]);
+    if (!image || !session || session.generation !== image.source?.generation) return null;
+    return { sourceLabel: `${image.filename} · ${sessionSaveStatus(session, 'Saved edits')}`,
+      transfer: transferFromAdjustments(session.present, image.kind) };
+  }
 
   comparisonSnapshot(ids: readonly string[]): readonly [ComparisonItem, ComparisonItem] | null {
     if (this.disposed || ids.length !== 2 || ids[0] === ids[1]) return null;
@@ -103,7 +284,7 @@ export class Editor {
       if (session && session.generation !== image.source?.generation) return null;
       items.push({ image: structuredClone(image),
         adjustments: structuredClone(session?.present ?? { ...defaults(image.kind), ...image.adjustments }),
-        editState: session && session.version !== session.savedVersion ? 'unsaved' : 'saved' });
+        editState: session && (session.blocked || session.version !== session.savedVersion) ? 'unsaved' : 'saved' });
     }
     return Object.freeze([items[0], items[1]] as [ComparisonItem, ComparisonItem]);
   }
@@ -186,7 +367,7 @@ export class Editor {
       // Retry startup restoration, but never undo an intentional scoped clear.
       if (!this.state.selectedId && images[0] && !this.selectionIntentionallyCleared) {
         const image = images.find(item => item.id === this.initialSelectedId) ?? images[0];
-        this.emit({ selectedId: image.id, adjustments: this.sessions.get(image.id)!.present, saveStatus: 'Saved locally' });
+        this.emit({ selectedId: image.id, adjustments: this.sessions.get(image.id)!.present, saveStatus: sessionSaveStatus(this.sessions.get(image.id)!) });
         await this.renderPreview();
       } else if (this.state.selectedId && (!this.state.preview || this.state.previewError)) {
         await this.renderPreview();
@@ -206,7 +387,7 @@ export class Editor {
       const image = this.selectionIntentionallyCleared ? undefined : images.find(item => item.id === this.initialSelectedId) ?? images[0];
       this.emit({ images, health, loading: false, selectedId: image?.id ?? null,
         adjustments: image ? this.sessions.get(image.id)!.present : null,
-        saveStatus: image ? 'Saved locally' : this.selectionIntentionallyCleared ? this.state.saveStatus : 'No image selected' });
+        saveStatus: image ? sessionSaveStatus(this.sessions.get(image.id)!) : this.selectionIntentionallyCleared ? this.state.saveStatus : 'No image selected' });
       // Do not request a Develop preview while its worker is occupied by a stack.
     } catch (error) {
       if (epoch === this.listEpoch) this.emit({ error: message(error) });
@@ -217,7 +398,7 @@ export class Editor {
       const previous = this.sessions.get(image.id);
       if (previous && previous.generation === image.source?.generation) continue;
       // IDs survive linked-source replacement; edit history and writers must not.
-      this.sessions.set(image.id, { generation: image.source?.generation, present: { ...defaults(image.kind), ...image.adjustments }, past: [], future: [], version: 0, savedVersion: 0 });
+      this.sessions.set(image.id, { generation: image.source?.generation, persisted: structuredClone({ ...defaults(image.kind), ...image.adjustments }), present: { ...defaults(image.kind), ...image.adjustments }, past: [], future: [], version: 0, savedVersion: 0 });
       if (!previous) continue;
       const selected = this.state.selectedId === image.id;
       const error = `${image.filename} was replaced. Its previous edit session and any unsaved edits were cleared to avoid applying them to a different original. Select the photograph again to edit the replacement.`;
@@ -260,19 +441,22 @@ export class Editor {
   private edited(session: Session) {
     session.version++;
     this.invalidatePreview();
-    this.emit({ adjustments: session.present, canUndo: !!session.past.length, canRedo: !!session.future.length, saveStatus: 'Unsaved changes', previewBusy: true });
+    this.emit({ adjustments: session.present, canUndo: !!session.past.length, canRedo: !!session.future.length, saveStatus: sessionSaveStatus(session), previewBusy: true });
     clearTimeout(this.previewTimer); clearTimeout(this.saveTimer);
     this.previewTimer = setTimeout(() => { void this.renderPreview(); }, 250);
-    this.saveTimer = setTimeout(() => { void this.flush(); }, 700);
+    this.saveTimer = setTimeout(() => { this.saveTimer = undefined; void this.flush(); }, 700);
   }
   async flush(): Promise<boolean> {
-    clearTimeout(this.saveTimer);
+    if (this.state.editBatch?.running || this.state.recovering) return false;
+    clearTimeout(this.saveTimer); this.saveTimer = undefined;
     const id = this.state.selectedId;
     const session = this.sessions.get(id ?? '');
     if (!id || !session) return true;
-    if (session.saving) return session.saving;
+    if (session.blocked) return false;
+    if (session.saving) return (await session.saving) === 'saved';
     if (session.savedVersion === session.version) return true;
-    session.saving = (async () => {
+    let attempted = structuredClone(session.present);
+    session.saving = (async (): Promise<SaveOutcome> => {
       this.emit({ saveStatus: 'Saving…' });
       try {
         // A single writer drains to the latest revision; never send concurrent PUTs.
@@ -280,19 +464,27 @@ export class Editor {
           const version = session.version;
           const requestSequence = ++this.requestSequence;
           const generation = this.state.images.find(item => item.id === id)?.source?.generation;
-          const image = await api.save(id, session.present);
-          if (this.disposed || this.sessions.get(id) !== session || !this.state.images.some(item => item.id === id && item.source?.generation === generation)) return false;
+          attempted = structuredClone(session.present);
+          const image = await api.save(id, attempted, { expected_generation: session.generation ?? null, expected_adjustments: structuredClone(session.persisted) });
+          if (this.disposed || this.sessions.get(id) !== session || !this.state.images.some(item => item.id === id && item.source?.generation === generation)) return 'failed';
+          if (image.id !== id || image.source?.generation !== session.generation) throw new Error('The save response belongs to a removed or replaced photograph.');
           session.savedVersion = version;
+          session.persisted = structuredClone({ ...defaults(image.kind), ...image.adjustments });
           this.emit({ images: this.state.images.map((item) => item.id === id ? this.mergeReview(image, requestSequence) : item) });
+          if (this.state.editBatch?.running && session.savedVersion !== session.version) {
+            if (this.state.selectedId === id) this.emit({ saveStatus: 'Unsaved changes' });
+            return 'paused';
+          }
         }
         if (this.state.selectedId === id) this.emit({ saveStatus: 'Saved locally' });
-        return true;
+        return 'saved';
       } catch (error) {
+        if (this.sessionCurrent(id, session)) await this.recordWriteFailure(id, session, attempted, error);
         if (!this.disposed && this.sessions.get(id) === session && this.state.selectedId === id) this.emit({ saveStatus: 'Save failed', error: message(error) });
-        return false;
+        return 'failed';
       } finally { session.saving = undefined; }
     })();
-    return session.saving;
+    return (await session.saving) === 'saved';
   }
   async select(id: string, folderEpoch?: number, canActivate?: () => boolean): Promise<void> {
     if (folderEpoch !== undefined && folderEpoch !== this.listEpoch) return;
@@ -305,7 +497,7 @@ export class Editor {
     const session = this.sessions.get(id)!;
     this.selectionIntentionallyCleared = false;
     this.emit({ selectedId: id, adjustments: session.present, preview: null, previewFrame: null, switching: false, before: false,
-      canUndo: !!session.past.length, canRedo: !!session.future.length, saveStatus: 'Saved locally', error: null });
+      canUndo: !!session.past.length, canRedo: !!session.future.length, saveStatus: sessionSaveStatus(session), error: session.blocked?.message ?? null });
     await this.renderPreview();
   }
   cancelFolderOpen() {
@@ -405,7 +597,7 @@ export class Editor {
       this.invalidatePreview();
       this.selectionIntentionallyCleared = false;
       this.emit({ selectedId: ids[0], adjustments: session.present, preview, previewFrame: structuredClone(session.present.frame ?? identityFrame()), previewBefore: false,
-        previewBusy: false, previewError: null, before: false, canUndo: !!session.past.length, canRedo: !!session.future.length, saveStatus: 'Saved locally' });
+        previewBusy: false, previewError: null, before: false, canUndo: !!session.past.length, canRedo: !!session.future.length, saveStatus: sessionSaveStatus(session) });
       return ids;
     } catch (error) { if (epoch === this.listEpoch) this.emit({ error: message(error) }); return null; }
     finally {
@@ -425,7 +617,7 @@ export class Editor {
       try {
         if (file.size > 64 * 1024 * 1024) throw new Error('File exceeds the 64 MiB import limit.');
         const image = await api.import(file);
-        this.sessions.set(image.id, { generation: image.source?.generation, present: { ...defaults(image.kind), ...image.adjustments }, past: [], future: [], version: 0, savedVersion: 0 });
+        this.sessions.set(image.id, { generation: image.source?.generation, persisted: structuredClone({ ...defaults(image.kind), ...image.adjustments }), present: { ...defaults(image.kind), ...image.adjustments }, past: [], future: [], version: 0, savedVersion: 0 });
         this.emit({ images: [image, ...this.state.images.filter((item) => item.id !== image.id)] });
         first ??= image.id;
       } catch (error) { errors.push(`${file.name}: ${message(error)}`); }
@@ -591,7 +783,7 @@ export class Editor {
       rememberHDR(null);
       const adjustments = { ...defaults('hdr'), ...image.adjustments };
       if (restoringLibrary) this.restoreSessions(images);
-      this.sessions.set(image.id, { generation: image.source?.generation, present: adjustments, past: [], future: [], version: 0, savedVersion: 0 });
+      this.sessions.set(image.id, { generation: image.source?.generation, persisted: structuredClone({ ...defaults(image.kind), ...image.adjustments }), present: adjustments, past: [], future: [], version: 0, savedVersion: 0 });
       this.invalidatePreview();
       this.emit({ images: [image, ...(restoringLibrary ? images : this.state.images).filter((item) => item.id !== image.id)], selectedId: image.id,
         adjustments, health, loading: false, hdrBusy: false, hdrCancelling: false, before: false, preview: null, previewFrame: null, canUndo: false, canRedo: false, saveStatus: 'Saved locally' });
@@ -686,7 +878,7 @@ export class Editor {
       rememberFocus(null);
       const adjustments = { ...defaults('focus'), ...image.adjustments };
       if (restoringLibrary) this.restoreSessions(images);
-      this.sessions.set(image.id, { generation: image.source?.generation, present: adjustments, past: [], future: [], version: 0, savedVersion: 0 });
+      this.sessions.set(image.id, { generation: image.source?.generation, persisted: structuredClone({ ...defaults(image.kind), ...image.adjustments }), present: adjustments, past: [], future: [], version: 0, savedVersion: 0 });
       this.invalidatePreview();
       this.emit({ images: [image, ...(restoringLibrary ? images : this.state.images).filter((item) => item.id !== image.id)], selectedId: image.id,
         adjustments, health, loading: false, focusBusy: false, focusCancelling: false, before: false, preview: null, previewFrame: null, canUndo: false, canRedo: false, saveStatus: 'Saved locally' });
@@ -780,7 +972,7 @@ export class Editor {
       if (!image || image.kind !== 'noise') throw new Error('The noise result is not available in the library yet.');
       rememberNoise(null);
       const adjustments = { ...defaults('noise'), ...image.adjustments };
-      this.sessions.set(image.id, { generation: image.source?.generation, present: adjustments, past: [], future: [], version: 0, savedVersion: 0 });
+      this.sessions.set(image.id, { generation: image.source?.generation, persisted: structuredClone({ ...defaults(image.kind), ...image.adjustments }), present: adjustments, past: [], future: [], version: 0, savedVersion: 0 });
       this.invalidatePreview();
       this.emit({ images: [image, ...(restoringLibrary ? images : this.state.images).filter(item => item.id !== image.id)], selectedId: image.id,
         adjustments, health, loading: false, noiseBusy: false, noiseCancelling: false, before: false, preview: null, previewFrame: null, canUndo: false, canRedo: false, saveStatus: 'Saved locally' });
@@ -794,7 +986,7 @@ export class Editor {
   }
 
   dismissError() { this.emit({ error: null }); }
-  hasUnsaved() { return [...this.sessions.values()].some((session) => session.version !== session.savedVersion); }
+  hasUnsaved() { return [...this.sessions.values()].some((session) => session.version !== session.savedVersion || !!session.blocked); }
   async setBefore(before: boolean) {
     if (this.stackBusy || !this.state.selectedId || this.state.switching) return;
     this.emit({ before });
@@ -824,8 +1016,11 @@ export class Editor {
     if (this.previewPauses || this.disposed) return;
     const { selectedId, adjustments } = this.state;
     if (!selectedId || !adjustments) return;
+    const session = this.sessions.get(selectedId);
+    if (!session || !this.sessionCurrent(selectedId, session)) return;
     this.invalidatePreview();
     const epoch = this.previewEpoch;
+    const current = () => epoch === this.previewEpoch && this.state.selectedId === selectedId && this.sessionCurrent(selectedId, session);
     this.previewAbort = new AbortController();
     this.emit({ previewBusy: true, previewError: null });
     try {
@@ -834,13 +1029,13 @@ export class Editor {
       // Capture provenance before awaiting; pending/failed renders retain the old snapshot.
       const previewFrame = structuredClone(effective.frame ?? identityFrame());
       const preview = await api.preview(selectedId, effective, this.previewAbort.signal);
-      if (epoch === this.previewEpoch) {
+      if (current()) {
         // Reuse visited previews in the filmstrip, without extra server processing.
         const thumbnails = before ? this.state.thumbnails : Object.fromEntries([...Object.entries(this.state.thumbnails).filter(([id]) => id !== selectedId).slice(-23), [selectedId, preview.image]]);
         this.emit({ preview, previewFrame, previewBefore: before, thumbnails, previewBusy: false });
       }
     } catch (error) {
-      if (epoch === this.previewEpoch) this.emit({ previewBusy: false, previewError: message(error) });
+      if (current()) this.emit({ previewBusy: false, previewError: message(error) });
     }
   }
   dispose() { this.folderActivationAbort?.abort(); this.disposed = true; this.noiseEpoch++; clearTimeout(this.noiseTimer); this.noiseAbort?.abort(); this.focusEpoch++; clearTimeout(this.focusTimer); this.focusAbort?.abort(); this.hdrEpoch++; clearTimeout(this.hdrTimer); this.hdrAbort?.abort(); this.listEpoch++; clearTimeout(this.saveTimer); this.invalidatePreview(); this.listeners.clear(); }

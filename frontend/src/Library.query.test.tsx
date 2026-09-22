@@ -13,10 +13,11 @@ function server(images: ImageRecord[]) {
   const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
     if (url === '/api/health') return new Response(JSON.stringify({ status: 'ok', raw_supported: true }));
     if (url === '/api/images') return new Response(JSON.stringify(images));
+    if (/^\/api\/images\/[^/]+$/.test(url)) return new Response(JSON.stringify(images.find(image => image.id === url.split('/')[3])));
     if (url.endsWith('/preview')) return new Response(JSON.stringify(preview));
     if (url.endsWith('/adjustments')) {
       const image = images.find(image => image.id === url.split('/')[3])!;
-      return new Response(JSON.stringify({ ...image, adjustments: JSON.parse(init!.body as string) }));
+      return new Response(JSON.stringify({ ...image, adjustments: JSON.parse(init!.body as string).adjustments }));
     }
     throw Error(`Unexpected fetch: ${url}`);
   });

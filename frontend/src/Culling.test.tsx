@@ -13,7 +13,7 @@ function server(images: ImageRecord[]) {
     if (url === '/api/images') return response(images);
     if (url.endsWith('/preview')) return response({ image: 'data:image/jpeg;base64,YQ==', width: 100, height: 100, histogram: { red: [], green: [], blue: [], luminance: [] }, clipping: { shadows: 0, highlights: 0 } });
     const image = images.find(image => image.id === url.split('/')[3])!;
-    if (url.endsWith('/adjustments')) return response({ ...image, adjustments: JSON.parse(init!.body as string) });
+    if (url.endsWith('/adjustments')) return response({ ...image, adjustments: JSON.parse(init!.body as string).adjustments });
     if (url.endsWith('/review')) {
       image.review = { rating: 0, flag: 'unflagged', ...image.review, ...JSON.parse(init!.body as string) };
       return response({ id: image.id, review: image.review });

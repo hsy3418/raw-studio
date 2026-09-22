@@ -1,6 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { emptySelection, mergeEligibility, reconcileSelection, selectPhotograph, type LibrarySelection, type SelectionGesture } from './library-selection';
 import { queryCatalog } from './library-query';
+import { EditReuseMenu } from './EditReuseMenu';
+import { EditTransferDialog } from './EditTransferDialog';
+import { PresetDialog } from './PresetDialog';
+import type { EditTarget, EditTransfer } from './edit-transfer';
 import { Editor, type EditorState } from './editor';
 import { Library, PAGE_SIZE } from './Library';
 import { Comparison } from './Comparison';
@@ -36,7 +40,7 @@ function comparisonIdentity(image: ImageRecord) {
 }
 function comparisonInvalidReason(items: readonly ComparisonItem[], state: EditorState, activating: boolean) {
   if (state.loading) return 'Comparison closed while the Catalog reloads. Select two photographs again to compare current sources.';
-  if (state.hdrBusy || state.focusBusy || state.noiseBusy || state.folderBatch?.status === 'running' || state.reviewBatch?.running
+  if (state.editBatch?.running || state.recovering || state.hdrBusy || state.focusBusy || state.noiseBusy || state.folderBatch?.status === 'running' || state.reviewBatch?.running
     || state.importing || state.exporting || state.deleting || (state.switching && !activating)) return 'Comparison closed for the current operation. Return to Catalog when it finishes to compare again.';
   if (items.some(item => {
     const image = state.images.find(image => image.id === item.image.id);
@@ -69,7 +73,14 @@ export default function App() {
     updateView({ browseId: id });
   }
   const state = useSyncExternalStore(editor.subscribe, editor.getSnapshot);
-  const [modal, setModal] = useState<'white-balance' | 'frame' | 'export' | 'delete' | 'hdr' | 'focus' | 'noise' | null>(null);
+  const [modal, setModal] = useState<'copy' | 'paste' | 'presets' | 'recover' | 'white-balance' | 'frame' | 'export' | 'delete' | 'hdr' | 'focus' | 'noise' | null>(null);
+  const [clipboard, setClipboard] = useState<{ transfer: EditTransfer; sourceLabel: string } | null>(null);
+  type ReuseCapture = { scope: 'library' | 'develop'; transfer: EditTransfer | null; sourceLabel: string; targets: EditTarget[]; source: EditTarget[] | null };
+  const [reuse, setReuse] = useState<ReuseCapture | null>(null);
+  const reuseActive = useRef<ReuseCapture | null>(null);
+  const [reuseError, setReuseError] = useState<string | null>(null);
+  const [reuseExpanded, setReuseExpanded] = useState(true);
+  const [recoveryId, setRecoveryId] = useState<string | null>(null);
   const [mergeAction, setMergeAction] = useState<{ key: number; initialIds?: string[]; initialReferenceId?: string | null; candidateIds?: string[] }>({ key: 0 });
   const [progressOnly, setProgressOnly] = useState(false);
   const completedStacks = useRef(new Set<string>());
@@ -123,7 +134,7 @@ export default function App() {
     if (window.scrollX !== destination.x || window.scrollY !== destination.y) window.scrollTo(destination.x, destination.y);
   }, [comparison, workspace, folders]);
   const fileInput = useRef<HTMLInputElement>(null);
-  const busy = state.folderBatch?.status === 'running' || state.noiseBusy || state.focusBusy || state.hdrBusy || state.switching || !!state.importing || state.deleting || state.exporting;
+  const busy = !!state.editBatch?.running || state.recovering || state.folderBatch?.status === 'running' || state.noiseBusy || state.focusBusy || state.hdrBusy || state.switching || !!state.importing || state.deleting || state.exporting;
   const selected = state.images.find((image) => image.id === state.selectedId);
   const output = selected ? frameDimensions(selected.width, selected.height, state.adjustments?.frame) : null;
   const results = useMemo(() => queryCatalog(state.images, view), [state.images, view.query, view.sort, view.direction, view.kinds, view.editedOnly, view.flag, view.rating]);
@@ -143,6 +154,47 @@ export default function App() {
   const queryChanged = selectionContext.queryKey !== queryKey;
   const safeSelection = reconcileSelection(selection, resultIds, queryChanged);
   const eligibility = mergeEligibility(safeSelection.ids, results);
+  const reuseIds = workspace === 'develop' ? state.selectedId ? [state.selectedId] : [] : folders ? [] : resultIds.filter(id => safeSelection.ids.includes(id));
+  const reuseScope = useRef({ workspace, ids: reuseIds });
+  reuseScope.current = { workspace, ids: reuseIds };
+  const reuseDisabled = busy || state.loading || !!comparison || !!state.reviewBatch?.running || modal !== null;
+  function captureIsCurrent(capture: ReuseCapture, source = false) {
+    const live = editor.getSnapshot();
+    if (live.loading || live.editBatch?.running || live.recovering || live.switching || live.importing || live.exporting || live.deleting || live.reviewBatch?.running || live.hdrBusy || live.focusBusy || live.noiseBusy || live.folderBatch?.status === 'running'
+      || reuseActive.current !== capture || reuseScope.current.workspace !== capture.scope) return false;
+    const expected = source ? capture.source : capture.targets;
+    if (!expected) return false;
+    const ids = reuseScope.current.ids;
+    return JSON.stringify(ids) === JSON.stringify(expected.map(target => target.id))
+      && JSON.stringify(editor.captureEditTargets(ids)) === JSON.stringify(expected);
+  }
+  function openReuse(mode: 'copy' | 'paste' | 'presets') {
+    if (reuseDisabled) return;
+    const targets = editor.captureEditTargets(reuseIds);
+    const candidate = editor.copyCandidate(reuseIds);
+    if (mode === 'copy' && !candidate || mode === 'paste' && (!clipboard || !targets)) return;
+    const capture: ReuseCapture = { scope: workspace, targets: targets ?? [], source: candidate ? targets : null,
+      transfer: structuredClone(mode === 'paste' ? clipboard!.transfer : candidate?.transfer ?? null),
+      sourceLabel: mode === 'paste' ? clipboard!.sourceLabel : candidate?.sourceLabel ?? 'Select exactly one current photograph to save a preset.' };
+    reuseActive.current = capture; setReuse(capture); setReuseError(null); setModal(mode);
+  }
+  function closeReuse() { reuseActive.current = null; setReuse(null); setReuseError(null); setModal(null); }
+  function confirmReuse(capture: ReuseCapture, transfer: EditTransfer) {
+    if (busy || !captureIsCurrent(capture, modal === 'copy')) {
+      setReuseError('The source or target selection changed. Close this dialog and select current photographs again.'); return;
+    }
+    if (modal === 'copy') {
+      setClipboard({ transfer: structuredClone(transfer), sourceLabel: capture.sourceLabel });
+      setNotice(`Edits copied · ${capture.sourceLabel}`); closeReuse();
+    } else if (modal === 'paste') {
+      const pending = editor.applyEdits(capture.targets.map(target => target.id), transfer, capture.targets);
+      // Admission is synchronous. Release the native modal before progress/cancel becomes reachable.
+      if (editor.getSnapshot().editBatch?.running) { closeReuse(); setReuseExpanded(true); }
+      void pending.then(batch => { if (!batch) setReuseError(editor.getSnapshot().error ?? 'The operation could not start. Try again when other work finishes.'); });
+    }
+  }
+  const reuseMenu = <EditReuseMenu disabled={reuseDisabled} canCopy={reuseIds.length === 1} canPaste={!!clipboard && reuseIds.length > 0 && reuseIds.length <= 200}
+    onCopy={() => openReuse('copy')} onPaste={() => openReuse('paste')} onPresets={() => openReuse('presets')} />;
   const comparisonInvalid = comparison ? comparisonInvalidReason(comparison, state, comparisonActivation.current) : null;
   useLayoutEffect(() => {
     if (!comparisonInvalid) return;
@@ -330,6 +382,7 @@ export default function App() {
         <button aria-pressed={workspace === 'develop'} onClick={() => setWorkspace('develop')}>Develop</button>
       </nav>
       <div className="header-actions">
+        {!!state.writeIssues.length && <button disabled={busy || modal !== null} onClick={() => { closeComparison(false); setRecoveryId(state.writeIssues[0].id); setModal('recover'); }}>Save recovery</button>}
         {state.reviewBatch && !reviewExpanded && <button onClick={() => setReviewExpanded(true)}>Classification results</button>}
         {state.folderBatch && !folderBatchExpanded && <button onClick={() => setFolderBatchExpanded(true)}>Addition results</button>}
         {trackedStack && <button onClick={() => { closeComparison(false); setProgressOnly(true); setModal(trackedStack); }}>Stack progress</button>}
@@ -353,15 +406,15 @@ export default function App() {
       {!!state.folderBatch.errors.length && <details><summary>{state.folderBatch.errors.length} failed photographs</summary><ul>{state.folderBatch.errors.map(error => <li key={error.path}>{error.path}: {error.message}</li>)}</ul></details>}
     </section>}
     {comparison ? comparisonInvalid ? <section role="status">{comparisonInvalid}</section> : <Comparison items={comparison} onClose={() => closeComparison()} onEdit={editComparison} disabled={comparisonEditing || busy || state.loading} error={comparisonError} /> : workspace === 'library' ? <div className="library-workspace"><nav aria-label="Library source" className="library-source"><button aria-pressed={!folders} onClick={() => setFolders(false)}>Catalog</button><button aria-pressed={folders} onClick={() => setFolders(true)}>Browse folders</button></nav>
-    {folders ? <FolderBrowser sourceRevisions={state.folderRevisions} onAdd={(folderId, paths) => { setFolderBatchExpanded(true); void editor.addFolderPhotos(folderId, paths); }} view={folderView} onViewChange={patch => { cancelFolderOpen(); setFolderView(current => ({ ...current, ...patch })); }} busy={busy || state.loading} onOpen={async (folderId, path) => { const epoch = ++folderOpenEpoch.current; const id = await editor.openFolder(folderId, path); if (id && epoch === folderOpenEpoch.current) { setOuting([id]); setWorkspace('develop'); } }} /> : <Library classificationBusy={!!state.reviewBatch?.running || modal !== null} onClassify={patch => { void classify(patch); }} autoAdvance={autoAdvance} onAutoAdvance={setAutoAdvance} focusId={cullingFocus} onFocusHandled={() => setCullingFocus(null)} actions={<div className="library-comparison-actions"><button ref={compareButton} disabled={!!comparisonReason} aria-describedby={comparisonReason ? 'comparison-selection-help' : undefined} title={comparisonReason ?? undefined} onClick={compareSelected}>Compare selected</button>{comparisonReason && <span id="comparison-selection-help" className="visually-hidden">{comparisonReason}</span>}<MergeMenu disabled={busy || state.loading || !!eligibility.reason} reason={busy || state.loading ? 'Wait for the current operation before merging.' : eligibility.reason} available={eligibility} onChoose={launchMerge} /></div>} images={results} totalCount={state.images.length} view={view} onViewChange={updateView} selection={safeSelection} onSelect={selectBrowse} onClear={() => { setSelection(emptySelection); updateView({ browseId: null }); }} onSelectAll={() => setSelection({ ids: [...resultIds], primaryId: safeSelection.primaryId ?? resultIds[0] ?? null, anchorId: null })} onOpen={id => void openInDevelop(id)} busy={busy || state.loading} onImport={() => fileInput.current?.click()} onDropFiles={importFiles} />}</div> : <div className={`workspace ${!selected ? 'empty' : ''}`}>
+    {folders ? <FolderBrowser sourceRevisions={state.folderRevisions} onAdd={(folderId, paths) => { setFolderBatchExpanded(true); void editor.addFolderPhotos(folderId, paths); }} view={folderView} onViewChange={patch => { cancelFolderOpen(); setFolderView(current => ({ ...current, ...patch })); }} busy={busy || state.loading} onOpen={async (folderId, path) => { const epoch = ++folderOpenEpoch.current; const id = await editor.openFolder(folderId, path); if (id && epoch === folderOpenEpoch.current) { setOuting([id]); setWorkspace('develop'); } }} /> : <Library classificationBusy={!!state.reviewBatch?.running || modal !== null} onClassify={patch => { void classify(patch); }} autoAdvance={autoAdvance} onAutoAdvance={setAutoAdvance} focusId={cullingFocus} onFocusHandled={() => setCullingFocus(null)} actions={<div className="library-comparison-actions">{reuseMenu}<button ref={compareButton} disabled={!!comparisonReason} aria-describedby={comparisonReason ? 'comparison-selection-help' : undefined} title={comparisonReason ?? undefined} onClick={compareSelected}>Compare selected</button>{comparisonReason && <span id="comparison-selection-help" className="visually-hidden">{comparisonReason}</span>}<MergeMenu disabled={busy || state.loading || !!eligibility.reason} reason={busy || state.loading ? 'Wait for the current operation before merging.' : eligibility.reason} available={eligibility} onChoose={launchMerge} /></div>} images={results} totalCount={state.images.length} view={view} onViewChange={updateView} selection={safeSelection} onSelect={selectBrowse} onClear={() => { setSelection(emptySelection); updateView({ browseId: null }); }} onSelectAll={() => setSelection({ ids: [...resultIds], primaryId: safeSelection.primaryId ?? resultIds[0] ?? null, anchorId: null })} onOpen={id => void openInDevelop(id)} busy={busy || state.loading} onImport={() => fileInput.current?.click()} onDropFiles={importFiles} />}</div> : <div className={`workspace ${!selected ? 'empty' : ''}`}>
       <main className="main-pane">
-        <div className="image-toolbar"><div className="file-heading"><span className="eyebrow">DEVELOP <span aria-hidden="true">/</span></span><strong title={selected?.filename}>{selected?.filename ?? 'Untitled workspace'}</strong></div><div className="save-indicator"><span data-testid="save-status" role="status" aria-live="polite">{state.saveStatus}</span>{state.saveStatus === 'Save failed' && <button onClick={() => { editor.dismissError(); void editor.flush(); }}>Retry save</button>}</div>
+        <div className="image-toolbar"><div className="file-heading"><span className="eyebrow">DEVELOP <span aria-hidden="true">/</span></span><strong title={selected?.filename}>{selected?.filename ?? 'Untitled workspace'}</strong></div><div className="save-indicator"><span data-testid="save-status" role="status" aria-live="polite">{state.saveStatus}</span>{state.saveStatus === 'Save failed' && <button disabled={busy} onClick={() => { if (state.selectedId) void editor.recoverWrite(state.selectedId); }}>Retry save</button>}</div>
         <nav className="photograph-navigation" aria-label="Outing navigation">
           <button aria-label="Previous photograph" title="Previous photograph" disabled={busy || state.loading || outingIndex <= 0} onClick={() => { if (!busy && outingIndex > 0) void editor.select(outingImages[outingIndex - 1].id); }}>←</button>
           <button aria-label="Next photograph" title="Next photograph" disabled={busy || state.loading || outingIndex < 0 || outingIndex >= outingImages.length - 1} onClick={() => { if (!busy && outingIndex >= 0 && outingIndex < outingImages.length - 1) void editor.select(outingImages[outingIndex + 1].id); }}>→</button>
         </nav>
         </div>
-        {selected && <div className="edit-toolbar"><div className="history-actions">
+        {selected && <div className="edit-toolbar"><div className="history-actions">{reuseMenu}
           <button aria-label="Undo" title="Undo (Ctrl / ⌘ Z)" aria-keyshortcuts="Control+Z Meta+Z" disabled={!state.canUndo || busy || state.before} onClick={() => editor.undo()}>↶ <span>Undo</span></button>
           <button aria-label="Redo" title="Redo (Ctrl / ⌘ Shift Z)" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z" disabled={!state.canRedo || busy || state.before} onClick={() => editor.redo()}>↷ <span>Redo</span></button>
           <button disabled={!selected || busy || state.before} onClick={() => editor.reset()}>Reset edits</button>
@@ -416,14 +469,37 @@ export default function App() {
         <details className="adjustment-disclosure"><summary>Curves</summary><CurveEditor key={state.selectedId} points={state.adjustments?.curve ?? defaults().curve} disabled={!selected || busy || state.before} onChange={(curve) => editor.change({ curve })} /></details>
       </aside>}
     </div>}
-    {state.reviewBatch && reviewExpanded && <section className="review-results" aria-label="Classification results">
+    {state.editBatch && !reuseExpanded && <button className="edit-reuse-reopen" onClick={() => setReuseExpanded(true)}>Edit reuse results</button>}
+    {state.editBatch && reuseExpanded && <section className="edit-reuse-results" aria-label="Edit reuse results">
+      <p role="status">{state.editBatch.running ? `Applying edits · ${state.editBatch.current ?? 'Waiting for current saves'}` : 'Edit reuse complete'} · {state.editBatch.results.length} of {state.editBatch.total}</p>
+      {state.editBatch.running && <progress aria-label="Edit reuse progress" max={state.editBatch.total} value={state.editBatch.results.length} />}
+      <div className="edit-reuse-result-controls">
+        {state.editBatch.running && <button disabled={state.editBatch.cancelling} onClick={() => editor.cancelEditApply()}>Cancel applying</button>}
+        <button onClick={() => setReuseExpanded(false)}>{state.editBatch.running ? 'Hide edit reuse results' : 'Close'}</button>
+      </div>
+      {state.editBatch.running && <span>{state.editBatch.cancelling ? 'Stopping after the current request.' : 'Cancellation finishes the current request; completed edits remain.'}</span>}
+      <ul>{state.editBatch.results.map(result => <li key={result.id}>{result.filename}: {result.status}{result.message ? ` · ${result.message}` : ''}{state.writeIssues.some(issue => issue.id === result.id) && <button disabled={busy} onClick={() => { setRecoveryId(result.id); setModal('recover'); }}>Review recovery</button>}</li>)}</ul>
+    </section>}
+    {state.reviewBatch && reviewExpanded && <div className="review-results"><section aria-label="Classification results">
       <button className="review-hide" onClick={() => setReviewExpanded(false)}>Hide classification results</button>
       <p role="status">{state.reviewBatch.running ? 'Saving classifications' : 'Classifications complete'} · {state.reviewBatch.succeeded.length} succeeded · {state.reviewBatch.failed.length} failed</p>
       <details open={state.reviewBatch.failed.length > 0}><summary>Classification filenames</summary><ul>{state.reviewBatch.succeeded.map(item => <li key={item.id}>{item.filename}: saved</li>)}{state.reviewBatch.failed.map(item => <li key={item.id}>{item.filename}: {item.message}</li>)}</ul></details>
-    </section>}
+    </section></div>}
     {state.importing && <div role="status" className="toast">{state.importing}</div>}
     {state.error && !modal && <div role="alert" className="error-banner">{state.error}<div className="error-actions"><button disabled={busy || state.loading} onClick={() => void editor.load()}>Reconnect</button><button onClick={() => editor.dismissError()}>Dismiss</button></div></div>}
     {notice && <div className="toast" role="status">{notice}<button aria-label="Dismiss notification" onClick={() => setNotice('')}>×</button></div>}
+    {(modal === 'copy' || modal === 'paste') && reuse?.transfer && <EditTransferDialog mode={modal} sourceLabel={reuse.sourceLabel} transfer={reuse.transfer} targets={reuse.targets} busy={busy} error={reuseError} onConfirm={transfer => confirmReuse(reuse, transfer)} onClose={closeReuse} />}
+    {modal === 'presets' && reuse && <PresetDialog sourceTransfer={captureIsCurrent(reuse, true) ? reuse.transfer : null} sourceLabel={captureIsCurrent(reuse, true) ? reuse.sourceLabel : 'No current single source. Close and select one photograph to save a preset.'} canApply={!busy && captureIsCurrent(reuse) && reuse.targets.length > 0} onClose={closeReuse} onApply={(transfer, sourceLabel) => {
+      if (busy || !captureIsCurrent(reuse)) { setReuseError('The targets changed. Close and select current photographs again.'); return; }
+      const capture = { ...reuse, transfer: structuredClone(transfer), sourceLabel };
+      reuseActive.current = capture; setReuse(capture); setReuseError(null); setModal('paste');
+    }} />}
+    {modal === 'recover' && recoveryId && <Dialog title="Recover saved edits" locked={busy} onClose={() => setModal(null)}>
+      <p>{state.images.find(image => image.id === recoveryId)?.filename ?? recoveryId}</p>
+      <p>{state.writeIssues.find(issue => issue.id === recoveryId)?.message ?? 'This draft has already been recovered.'}</p>
+      <p>Save my draft replaces current saved settings with the preserved live draft, not the unconfirmed paste. This checks the current source and saved settings again; it does not erase your undo history.</p>
+      <div className="dialog-actions"><button data-initial-focus disabled={busy} onClick={() => setModal(null)}>Cancel</button><button disabled={busy} onClick={async () => { if (await editor.recoverWrite(recoveryId, true)) setModal(null); }}>Save my draft</button></div>
+    </Dialog>}
     {modal === 'white-balance' && selected && state.adjustments && <WhiteBalanceDialog key={selected.id} image={selected} adjustments={state.adjustments} disabled={busy || state.loading || state.before} onChange={patch => editor.change(patch)} onClose={() => setModal(null)} />}
     {modal === 'frame' && selected && state.adjustments && <FrameDialog key={selected.id} image={selected} adjustments={state.adjustments} disabled={busy || state.loading || state.before} canUndo={state.canUndo} canRedo={state.canRedo} onChange={frame => editor.change({ frame })} onUndo={() => editor.undo()} onRedo={() => editor.redo()} onClose={() => setModal(null)} />}
     {modal === 'noise' && !unavailableProgress && <NoiseDialog key={progressOnly ? 'progress' : mergeKey} {...(progressOnly ? {} : mergeSeed)} state={state} onStack={request => void editor.startNoise(request)} onCancel={() => void editor.cancelNoise()} onClose={() => setModal(null)} />}
