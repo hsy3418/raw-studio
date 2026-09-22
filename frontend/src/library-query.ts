@@ -3,7 +3,9 @@ import { defaults, type Adjustments, type ImageRecord } from './types';
 export interface CatalogQuery {
   query: string;
   kinds: NonNullable<ImageRecord['kind']>[];
-  sort: 'import' | 'capture' | 'filename';
+  sort: 'import' | 'capture' | 'filename' | 'rating' | 'flag';
+  flag: 'all' | 'unflagged' | 'picked' | 'rejected';
+  rating: 'all' | 'unrated' | '1' | '2' | '3' | '4' | '5';
   direction: 'asc' | 'desc';
   editedOnly: boolean;
 }
@@ -47,12 +49,16 @@ function timestamp(value: string | null | undefined): number | null {
 /** Query full metadata before pagination; never mutate catalog order or records. */
 export function queryCatalog(images: readonly ImageRecord[], query: Partial<CatalogQuery> = {}): ImageRecord[] {
   const { sort = 'import', direction = 'desc' } = query;
-  const key = (image: ImageRecord) => sort === 'filename' ? image.filename.toLowerCase()
+  const key = (image: ImageRecord) => sort === 'rating' ? image.review?.rating ?? 0
+    : sort === 'flag' ? ['unflagged', 'picked', 'rejected'].indexOf(image.review?.flag ?? 'unflagged')
+    : sort === 'filename' ? image.filename.toLowerCase()
     : (sort === 'capture' ? timestamp(image.captured_at) : null) ?? timestamp(image.created_at);
   const needle = (query.query ?? '').trim().toLowerCase();
   return images.filter(image => image.filename.toLowerCase().includes(needle)
     && (!query.kinds?.length || query.kinds.includes(image.kind ?? 'original'))
     && (!query.editedOnly || hasSavedEdits(image))
+    && (!query.flag || query.flag === 'all' || (image.review?.flag ?? 'unflagged') === query.flag)
+    && (!query.rating || query.rating === 'all' || (query.rating === 'unrated' ? (image.review?.rating ?? 0) === 0 : (image.review?.rating ?? 0) >= Number(query.rating)))
   ).map((image, index) => ({ image, index, key: key(image) })).sort((a, b) => {
     // Missing keys remain last in either direction. Equal keys retain catalog order.
     if (a.key === null) return b.key === null ? a.index - b.index : 1;

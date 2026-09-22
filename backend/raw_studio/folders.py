@@ -15,7 +15,7 @@ from pydantic import Field
 
 from .exposure import capture_metadata
 from .imaging import decode, downsample
-from .models import Adjustments, StrictModel
+from .models import Adjustments, Review, StrictModel
 from .sources import (
     IMAGE_EXTENSIONS,
     RAW_EXTENSIONS,
@@ -90,6 +90,7 @@ class FolderRegistry:
                             "captured_at": capture["captured_at"],
                             "created_at": datetime.now(UTC).isoformat(),
                             "adjustments": Adjustments().model_dump(),
+                            "review": Review().model_dump(),
                             "source": {**source, "fingerprint": fingerprint, "generation": str(uuid4())},
                         }
                         with (stage / "preview.npy").open("wb") as stream:

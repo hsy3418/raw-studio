@@ -46,8 +46,11 @@ export interface FolderRoot { id: string; name: string; path: string; status: 'o
 export interface FolderEntry { name: string; relative_path: string; kind: 'directory' | 'image'; image_id: string | null }
 export interface FolderListing { folder: FolderRoot; directory: string; entries: FolderEntry[]; total: number; truncated: boolean; skipped_unsupported_names?: number }
 
+export interface Review { rating: 0 | 1 | 2 | 3 | 4 | 5; flag: 'unflagged' | 'picked' | 'rejected' }
+export type ReviewPatch = Partial<Review>;
 export interface ImageRecord {
-  source?: { kind: 'linked'; folder_id: string; relative_path: string };
+  review?: Review;
+  source?: { kind: 'linked'; folder_id: string; relative_path: string; generation?: string };
   id: string; filename: string; width: number; height: number; is_raw: boolean;
   created_at: string; captured_at?: string | null; adjustments: Adjustments;
   kind?: 'original' | 'hdr' | 'focus' | 'noise'; exposure_ev?: number | null;

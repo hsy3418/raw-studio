@@ -6,9 +6,18 @@ beforeEach(() => {
   vi.stubGlobal('localStorage', { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => data.set(key, value) });
 });
 
+it.each(['rating', 'flag'] as const)('persists %s sorting and strictly validated culling filters', sort => {
+  saveLibraryView({ ...readLibraryView(), sort, flag: 'picked', rating: '4' });
+  expect(readLibraryView()).toMatchObject({ sort, flag: 'picked', rating: '4' });
+  for (const invalid of [null, [], {}, true, 4, '0', '6', 'bad']) {
+    localStorage.setItem(LIBRARY_STORAGE_KEY, JSON.stringify({ flag: invalid, rating: invalid }));
+    expect(readLibraryView()).toMatchObject({ flag: 'all', rating: 'all' });
+  }
+});
+
 it('restores legacy navigation with default query controls', () => {
   localStorage.setItem(LIBRARY_STORAGE_KEY, JSON.stringify({ workspace: 'library', page: 2, scroll: 50, size: 'large', browseId: 'a', developId: 'b' }));
-  expect(readLibraryView()).toEqual({ workspace: 'library', page: 2, scroll: 50, size: 'large', browseId: 'a', developId: 'b', query: '', sort: 'import', direction: 'desc', kinds: [], editedOnly: false });
+  expect(readLibraryView()).toEqual({ workspace: 'library', page: 2, scroll: 50, size: 'large', browseId: 'a', developId: 'b', query: '', sort: 'import', direction: 'desc', kinds: [], editedOnly: false, flag: 'all', rating: 'all' });
 });
 
 it('persists validated bounded query controls and excludes unowned data', () => {
@@ -25,7 +34,7 @@ it.each([
   { query: null, sort: null, direction: [], kinds: [null, {}, 'unknown'], editedOnly: 1 },
 ])('rejects invalid query fields without discarding valid navigation: %j', patch => {
   localStorage.setItem(LIBRARY_STORAGE_KEY, JSON.stringify({ workspace: 'library', page: 1, ...patch }));
-  expect(readLibraryView()).toMatchObject({ workspace: 'library', page: 1, query: '', sort: 'import', direction: 'desc', kinds: [], editedOnly: false });
+  expect(readLibraryView()).toMatchObject({ workspace: 'library', page: 1, query: '', sort: 'import', direction: 'desc', kinds: [], editedOnly: false, flag: 'all', rating: 'all' });
 });
 
 it.each(['null', '[]', '{broken', '"text"', 'x'.repeat(2049)])('ignores corrupt or oversized storage', value => {

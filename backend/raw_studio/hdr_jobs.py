@@ -16,7 +16,7 @@ from fastapi import HTTPException
 from .exposure import capture_metadata
 from .hdr import HDRError, align_frames, merge_radiance
 from .imaging import decode, downsample
-from .models import Adjustments
+from .models import Adjustments, Review
 from .sources import source_batch
 from .storage import load_record, save_record, sync_directory
 
@@ -257,6 +257,7 @@ class HDRJobs:
                         "created_at": datetime.now(UTC).isoformat(),
                         "exposure_ev": None,
                         "adjustments": Adjustments(tone_mapping="reinhard").model_dump(),
+                        "review": Review().model_dump(),
                         "hdr": {
                             **request.model_dump(mode="json"),
                             "shifts": [

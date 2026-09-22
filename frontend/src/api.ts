@@ -26,6 +26,7 @@ const imagePath = (id: string) => `/images/${encodeURIComponent(id)}`;
 const folderPath = (id: string) => `/folders/${encodeURIComponent(id)}`;
 export const folderThumbnailURL = (id: string, path: string) => `/api${folderPath(id)}/thumbnail?path=${encodeURIComponent(path)}`;
 export const api = {
+  review: (id: string, patch: import('./types').ReviewPatch) => json<{ id: string; review: import('./types').Review }>(`${imagePath(id)}/review`, 'PATCH', patch),
   folderPlaces: (signal?: AbortSignal) => json<{ places: import('./types').FolderPlace[] }>('/folder-browser/places', 'GET', undefined, signal),
   folderBrowserEntries: (placeId: string, directory = '', offset = 0, signal?: AbortSignal) => json<import('./types').FolderBrowserListing>('/folder-browser/entries', 'POST', { place_id: placeId, directory, offset, limit: 48 }, signal),
   registerFolder: (placeId: string, directory: string, signal?: AbortSignal) => json<import('./types').FolderRoot>('/folder-browser/register', 'POST', { place_id: placeId, directory }, signal),

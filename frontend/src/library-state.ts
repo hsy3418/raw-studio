@@ -18,10 +18,12 @@ function validateView(raw: unknown): LibraryView {
     page: integer(value.page), scroll: integer(value.scroll),
     size: value.size === 'small' || value.size === 'large' ? value.size : 'medium',
     query: typeof value.query === 'string' ? value.query.slice(0, MAX_QUERY_LENGTH) : '',
-    sort: value.sort === 'capture' || value.sort === 'filename' ? value.sort : 'import',
+    sort: value.sort === 'capture' || value.sort === 'filename' || value.sort === 'rating' || value.sort === 'flag' ? value.sort : 'import',
     direction: value.direction === 'asc' ? 'asc' : 'desc',
     kinds: IMAGE_KINDS.filter(kind => Array.isArray(value.kinds) && value.kinds.includes(kind)),
     editedOnly: value.editedOnly === true,
+    flag: value.flag === 'unflagged' || value.flag === 'picked' || value.flag === 'rejected' ? value.flag : 'all',
+    rating: typeof value.rating === 'string' && ['unrated', '1', '2', '3', '4', '5'].includes(value.rating) ? value.rating as LibraryView['rating'] : 'all',
   };
 }
 export function readLibraryView(): LibraryView {

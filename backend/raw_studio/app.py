@@ -31,6 +31,8 @@ from .models import (
     FocusRequest,
     HDRRequest,
     NoiseRequest,
+    Review,
+    ReviewPatch,
     WhiteBalanceRequest,
 )
 from .noise_jobs import NoiseJobs
@@ -232,6 +234,7 @@ def create_app(data_dir=None, *, places_factory=trusted_places):
                     "captured_at": capture["captured_at"],
                     "created_at": datetime.now(UTC).isoformat(),
                     "adjustments": Adjustments().model_dump(),
+                    "review": Review().model_dump(),
                 }
                 np.save(folder / "preview.npy", downsample(linear), allow_pickle=False)
                 save_record(folder, record)
@@ -297,6 +300,18 @@ def create_app(data_dir=None, *, places_factory=trusted_places):
             except FileNotFoundError:
                 continue
         return sorted(records, key=lambda r: r["created_at"], reverse=True)
+
+    @app.patch("/api/images/{image_id}/review")
+    def save_review(image_id: UUID, review: ReviewPatch):
+        folder = storage / str(image_id)
+        # Metadata only: no source validation, rendering or heavy-operation lock.
+        # Re-read inside the same lock as edits/deletion; never publish a stale
+        # snapshot or recreate a deleted image directory.
+        with image_lock(folder):
+            record = load_record(folder, hydrate_adjustments=False)
+            record["review"].update(review.model_dump(exclude_unset=True))
+            save_record(folder, record)
+            return {"id": record["id"], "review": record["review"]}
 
     @app.put("/api/images/{image_id}/adjustments")
     def save_adjustments(image_id: UUID, adjustments: Adjustments):

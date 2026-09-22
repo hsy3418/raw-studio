@@ -9,6 +9,21 @@ class StrictModel(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
 
 
+class Review(StrictModel):
+    rating: int = Field(default=0, ge=0, le=5, strict=True)
+    flag: Literal["unflagged", "picked", "rejected"] = "unflagged"
+
+
+class ReviewPatch(Review):
+    """Defaults describe the domain; only explicitly set fields are patched."""
+
+    @model_validator(mode="after")
+    def nonempty(self):
+        if not self.model_fields_set:
+            raise ValueError("Set at least one of rating or flag")
+        return self
+
+
 class CurvePoint(StrictModel):
     x: float = Field(ge=0, le=1)
     y: float = Field(ge=0, le=1)
