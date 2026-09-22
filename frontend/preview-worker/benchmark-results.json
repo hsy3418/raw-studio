@@ -1,0 +1,132 @@
+{
+  "node": "v22.23.2",
+  "platform": "linux",
+  "architecture": "arm64",
+  "initializeMs": [
+    119.74008199999999,
+    119.15381599999998,
+    118.168324
+  ],
+  "formats": [
+    {
+      "format": "JPEG",
+      "sourceBytes": 32390,
+      "runs": [
+        {
+          "totalMs": 407.97911899999997,
+          "width": 200,
+          "height": 320,
+          "jpegBytes": 9566
+        },
+        {
+          "totalMs": 407.76488300000005,
+          "width": 200,
+          "height": 320,
+          "jpegBytes": 9566
+        },
+        {
+          "totalMs": 410.1024950000001,
+          "width": 200,
+          "height": 320,
+          "jpegBytes": 9566
+        }
+      ]
+    },
+    {
+      "format": "PNG",
+      "sourceBytes": 2853,
+      "runs": [
+        {
+          "totalMs": 601.5860660000003,
+          "width": 200,
+          "height": 320,
+          "jpegBytes": 7170
+        },
+        {
+          "totalMs": 608.9746970000001,
+          "width": 200,
+          "height": 320,
+          "jpegBytes": 7170
+        },
+        {
+          "totalMs": 609.0823109999997,
+          "width": 200,
+          "height": 320,
+          "jpegBytes": 7170
+        }
+      ]
+    },
+    {
+      "format": "TIFF",
+      "sourceBytes": 768984,
+      "runs": [
+        {
+          "totalMs": 496.08849699999973,
+          "width": 200,
+          "height": 320,
+          "jpegBytes": 7170
+        },
+        {
+          "totalMs": 492.59106599999996,
+          "width": 200,
+          "height": 320,
+          "jpegBytes": 7170
+        },
+        {
+          "totalMs": 493.96413699999994,
+          "width": 200,
+          "height": 320,
+          "jpegBytes": 7170
+        }
+      ]
+    },
+    {
+      "format": "WEBP",
+      "sourceBytes": 5776,
+      "runs": [
+        {
+          "totalMs": 395.62455299999965,
+          "width": 200,
+          "height": 320,
+          "jpegBytes": 7178
+        },
+        {
+          "totalMs": 416.78410299999996,
+          "width": 200,
+          "height": 320,
+          "jpegBytes": 7178
+        },
+        {
+          "totalMs": 420.94909299999927,
+          "width": 200,
+          "height": 320,
+          "jpegBytes": 7178
+        }
+      ]
+    },
+    {
+      "format": "RAW",
+      "sourceBytes": 24130245,
+      "runs": [
+        {
+          "totalMs": 458.6458700000003,
+          "width": 320,
+          "height": 213,
+          "jpegBytes": 12428
+        },
+        {
+          "totalMs": 458.389271,
+          "width": 320,
+          "height": 213,
+          "jpegBytes": 12428
+        },
+        {
+          "totalMs": 464.80648500000007,
+          "width": 320,
+          "height": 213,
+          "jpegBytes": 12428
+        }
+      ]
+    }
+  ]
+}

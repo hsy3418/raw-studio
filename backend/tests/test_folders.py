@@ -270,7 +270,8 @@ def test_folder_thumbnails_and_listing_remain_responsive_during_heavy_work(tmp_p
         cold = pool.submit(client.get, url + "/thumbnail", params={"path": "cold.png"}).result(
             timeout=1
         )
-        assert cold.status_code == 409
+        assert cold.status_code == 200
+        assert cold.headers["x-thumbnail-kind"] == "browsing-preview"
         cached = pool.submit(client.get, url + "/thumbnail", params={"path": "warm.png"}).result(
             timeout=1
         )

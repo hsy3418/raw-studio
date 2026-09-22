@@ -26,10 +26,13 @@ const imagePath = (id: string) => `/images/${encodeURIComponent(id)}`;
 const folderPath = (id: string) => `/folders/${encodeURIComponent(id)}`;
 export const folderThumbnailURL = (id: string, path: string) => `/api${folderPath(id)}/thumbnail?path=${encodeURIComponent(path)}`;
 export const api = {
+  folderPlaces: (signal?: AbortSignal) => json<{ places: import('./types').FolderPlace[] }>('/folder-browser/places', 'GET', undefined, signal),
+  folderBrowserEntries: (placeId: string, directory = '', offset = 0, signal?: AbortSignal) => json<import('./types').FolderBrowserListing>('/folder-browser/entries', 'POST', { place_id: placeId, directory, offset, limit: 48 }, signal),
+  registerFolder: (placeId: string, directory: string, signal?: AbortSignal) => json<import('./types').FolderRoot>('/folder-browser/register', 'POST', { place_id: placeId, directory }, signal),
   folderEntries: (id: string, directory = '', offset = 0, signal?: AbortSignal) => json<import('./types').FolderListing>(`${folderPath(id)}/entries?directory=${encodeURIComponent(directory)}&offset=${offset}&limit=48`, 'GET', undefined, signal),
   folderOpen: (id: string, path: string) => json<ImageRecord>(`${folderPath(id)}/open`, 'POST', { path }),
   folders: (signal?: AbortSignal) => json<import('./types').FolderRoot[]>('/folders', 'GET', undefined, signal),
-  addFolder: (path: string) => json<import('./types').FolderRoot>('/folders', 'POST', { path }),
+  addFolder: (path: string, signal?: AbortSignal) => json<import('./types').FolderRoot>('/folders', 'POST', { path }, signal),
   lensProfiles: (id: string, signal?: AbortSignal) => json<import('./types').LensProfiles>(`${imagePath(id)}/lens-profiles`, 'GET', undefined, signal),
   whiteBalance: (id: string, body: WhiteBalanceRequest, signal?: AbortSignal) => json<WhiteBalanceSample>(`${imagePath(id)}/white-balance`, 'POST', body, signal),
   startNoise: (body: NoiseRequest) => json<NoiseJob>('/noise/jobs', 'POST', body),

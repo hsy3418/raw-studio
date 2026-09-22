@@ -1,4 +1,18 @@
 @layer components {
+  .app-shell.has-folder-batch { grid-template-rows: 56px auto minmax(0, 1fr) 24px; }
+  .folder-batch { padding: 8px 24px; max-height: 25vh; overflow: auto; border-bottom: 1px solid var(--line); background: var(--panel); font-size: 12px; overflow-wrap: anywhere; }
+  .folder-batch p { margin: 4px 0; color: var(--secondary); }
+  .folder-batch button { margin: 4px 8px 4px 0; }
+  .folder-batch progress { max-width: 100%; margin-right: 8px; }
+  .folder-batch ul { padding-left: 20px; }
+  .folder-selection { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 24px; flex-shrink: 0; font-size: 12px; }
+  .chooser-navigation { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0; }
+  .chooser-navigation button, .chooser-entries button { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
+  .chooser-entries { display: grid; gap: 6px; max-height: 35vh; overflow: auto; margin: 12px 0; }
+  .chooser-entries button { text-align: left; }
+  .folder-browser .dialog details { margin: 12px 0; }
+  .folder-browser .dialog summary { cursor: pointer; }
+
   .library-workspace { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: auto; }
   .library-workspace > .photo-library { flex: 1 0 auto; min-height: 360px; }
   .library-source { display: flex; gap: 8px; padding: 8px 24px; flex-shrink: 0; border-bottom: 1px solid var(--line); }

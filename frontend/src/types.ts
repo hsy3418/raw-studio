@@ -36,6 +36,11 @@ export interface Adjustments {
   curve: Point[]; tone_mapping: 'none' | 'reinhard'; hdr_white_point: number;
 }
 export type Scalar = Exclude<keyof Adjustments, 'curve' | 'tone_mapping' | 'frame' | 'lens' | 'detail'>;
+export interface FolderPlace { id: string; name: string; path: string }
+export interface FolderBrowserListing {
+  place: FolderPlace; directory: string; entries: { name: string; directory: string }[];
+  total: number; truncated: boolean; skipped_unsupported_names: number;
+}
 export interface FolderRoot { id: string; name: string; path: string; status: 'online' | 'offline' }
 
 export interface FolderEntry { name: string; relative_path: string; kind: 'directory' | 'image'; image_id: string | null }

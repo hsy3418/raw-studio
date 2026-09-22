@@ -4,7 +4,13 @@ import { validateFocus } from './focus';
 import { validateNoise } from './noise';
 import { defaults, identityFrame, type Frame, type Adjustments, type Health, type NoiseJob, type NoiseRequest, type FocusJob, type FocusRequest, type HDRJob, type HDRRequest, type ImageRecord, type Preview } from './types';
 
+export interface FolderBatch {
+  status: 'running' | 'completed' | 'cancelled'; folderId: string; paths: readonly string[];
+  total: number; completed: number; addedIds: string[]; errors: { path: string; message: string }[];
+  currentPath: string | null; cancelling: boolean;
+}
 export interface EditorState {
+  folderBatch: FolderBatch | null; folderRevisions: Readonly<Record<string, number>>;
   noiseJob: NoiseJob | null; noiseBusy: boolean; noiseError: string | null; noiseCancelling: boolean;
   focusJob: FocusJob | null; focusBusy: boolean; focusError: string | null; focusCancelling: boolean;
   hdrJob: HDRJob | null; hdrBusy: boolean; hdrError: string | null; hdrCancelling: boolean;
@@ -32,7 +38,8 @@ function rememberedHDR() {
 }
 const message = (error: unknown) => error instanceof Error ? error.message : 'Something went wrong. Please try again.';
 export class Editor {
-  private state: EditorState = { noiseJob: null, noiseBusy: false, noiseError: null, noiseCancelling: false, focusJob: null, focusBusy: false, focusError: null, focusCancelling: false, hdrJob: null, hdrBusy: false, hdrError: null, hdrCancelling: false, images: [], selectedId: null, adjustments: null, preview: null, previewFrame: null, previewBusy: false, previewError: null, previewBefore: false, thumbnails: {}, loading: true, health: null, error: null, saveStatus: 'No image selected', canUndo: false, canRedo: false, switching: false, before: false, importing: null, exporting: false, deleting: false };
+  private state: EditorState = { folderBatch: null, folderRevisions: {}, noiseJob: null, noiseBusy: false, noiseError: null, noiseCancelling: false, focusJob: null, focusBusy: false, focusError: null, focusCancelling: false, hdrJob: null, hdrBusy: false, hdrError: null, hdrCancelling: false, images: [], selectedId: null, adjustments: null, preview: null, previewFrame: null, previewBusy: false, previewError: null, previewBefore: false, thumbnails: {}, loading: true, health: null, error: null, saveStatus: 'No image selected', canUndo: false, canRedo: false, switching: false, before: false, importing: null, exporting: false, deleting: false };
+  private disposed = false;
   private noiseEpoch = 0;
   private noiseTimer?: ReturnType<typeof setTimeout>;
   private noiseAbort?: AbortController;
@@ -48,10 +55,11 @@ export class Editor {
   private listEpoch = 0;
   private selectionIntentionallyCleared = false;
   private folderOpenEpoch: number | null = null;
+  private folderActivationAbort?: AbortController;
   private previewEpoch = 0;
   private previewAbort?: AbortController;
   private listeners = new Set<() => void>();
-  private get stackBusy() { return this.state.noiseBusy || this.state.focusBusy || this.state.hdrBusy; }
+  private get stackBusy() { return this.state.noiseBusy || this.state.focusBusy || this.state.hdrBusy || this.state.folderBatch?.status === 'running'; }
   getSnapshot = () => this.state;
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
   private emit(patch: Partial<EditorState>) { this.state = { ...this.state, ...patch }; this.listeners.forEach((listener) => listener()); }
@@ -170,13 +178,14 @@ export class Editor {
         while (session.savedVersion !== session.version) {
           const version = session.version;
           const image = await api.save(id, session.present);
+          if (this.disposed) return false;
           session.savedVersion = version;
           this.emit({ images: this.state.images.map((item) => item.id === id ? image : item) });
         }
         if (this.state.selectedId === id) this.emit({ saveStatus: 'Saved locally' });
         return true;
       } catch (error) {
-        if (this.state.selectedId === id) this.emit({ saveStatus: 'Save failed', error: message(error) });
+        if (!this.disposed && this.state.selectedId === id) this.emit({ saveStatus: 'Save failed', error: message(error) });
         return false;
       } finally { session.saving = undefined; }
     })();
@@ -197,6 +206,7 @@ export class Editor {
     await this.renderPreview();
   }
   cancelFolderOpen() {
+    this.folderActivationAbort?.abort();
     if (this.folderOpenEpoch === null) return;
     // A newer catalog request must survive cancellation of the obsolete open.
     if (this.folderOpenEpoch === this.listEpoch) ++this.listEpoch;
@@ -234,6 +244,63 @@ export class Editor {
       }
       return null;
     }
+    finally {
+      if (this.folderOpenEpoch === epoch) this.folderOpenEpoch = null;
+      if (epoch === this.listEpoch) this.emit({ switching: false });
+    }
+  }
+  async addFolderPhotos(folderId: string, selectedPaths: readonly string[]) {
+    if (this.disposed || this.stackBusy || this.state.loading || this.state.switching || this.state.importing || this.state.deleting || this.state.exporting) return;
+    const paths = Object.freeze([...new Set(selectedPaths)]);
+    if (!paths.length) return;
+    if (paths.length > 200) { this.emit({ error: 'Select at most 200 folder photographs per operation.' }); return; }
+    let batch: FolderBatch = { status: 'running', folderId, paths, total: paths.length, completed: 0, addedIds: [], errors: [], currentPath: null, cancelling: false };
+    this.emit({ folderBatch: batch });
+    for (const path of paths) {
+      if (this.state.folderBatch?.cancelling) break;
+      batch = { ...batch, currentPath: path }; this.emit({ folderBatch: batch });
+      try {
+        const image = await api.folderOpen(folderId, path);
+        if (this.disposed) return;
+        this.restoreSessions([image]);
+        // Existing records/sessions may contain newer unsaved edits. Never replace them.
+        const images = this.state.images.some(item => item.id === image.id) ? this.state.images : [...this.state.images, image];
+        batch = { ...batch, completed: batch.completed + 1, addedIds: [...new Set([...batch.addedIds, image.id])], cancelling: !!this.state.folderBatch?.cancelling };
+        // One logical revision per source, not an event log or a browser-wide cache bust.
+        const source = JSON.stringify([folderId, path]);
+        const folderRevisions = { ...this.state.folderRevisions, [source]: (this.state.folderRevisions[source] ?? 0) + 1 };
+        this.emit({ images, folderBatch: batch, folderRevisions });
+      } catch (error) {
+        if (this.disposed) return;
+        batch = { ...batch, errors: [...batch.errors, { path, message: message(error) }], cancelling: !!this.state.folderBatch?.cancelling };
+        this.emit({ folderBatch: batch });
+      }
+    }
+    this.emit({ folderBatch: { ...batch, status: batch.cancelling ? 'cancelled' : 'completed', currentPath: null } });
+  }
+  cancelFolderBatch() {
+    if (this.state.folderBatch?.status === 'running') this.emit({ folderBatch: { ...this.state.folderBatch, cancelling: true } });
+  }
+  async developFolderBatch(): Promise<string[] | null> {
+    if (this.disposed || this.stackBusy || this.state.loading || this.state.switching || this.state.importing || this.state.deleting || this.state.exporting) return null;
+    const ids = [...(this.state.folderBatch?.addedIds ?? [])];
+    if (!ids.length) return null;
+    const epoch = ++this.listEpoch;
+    this.folderOpenEpoch = epoch;
+    this.emit({ switching: true, error: null });
+    try {
+      if (!(await this.flush()) || epoch !== this.listEpoch) return null;
+      const session = this.sessions.get(ids[0]);
+      if (!session || !this.state.images.some(image => image.id === ids[0])) throw new Error('The first added photograph is no longer in the Catalog.');
+      this.folderActivationAbort = new AbortController();
+      const preview = await api.preview(ids[0], session.present, this.folderActivationAbort.signal);
+      if (epoch !== this.listEpoch) return null;
+      this.invalidatePreview();
+      this.selectionIntentionallyCleared = false;
+      this.emit({ selectedId: ids[0], adjustments: session.present, preview, previewFrame: structuredClone(session.present.frame ?? identityFrame()), previewBefore: false,
+        previewBusy: false, previewError: null, before: false, canUndo: !!session.past.length, canRedo: !!session.future.length, saveStatus: 'Saved locally' });
+      return ids;
+    } catch (error) { if (epoch === this.listEpoch) this.emit({ error: message(error) }); return null; }
     finally {
       if (this.folderOpenEpoch === epoch) this.folderOpenEpoch = null;
       if (epoch === this.listEpoch) this.emit({ switching: false });
@@ -645,5 +712,5 @@ export class Editor {
       if (epoch === this.previewEpoch) this.emit({ previewBusy: false, previewError: message(error) });
     }
   }
-  dispose() { this.noiseEpoch++; clearTimeout(this.noiseTimer); this.noiseAbort?.abort(); this.focusEpoch++; clearTimeout(this.focusTimer); this.focusAbort?.abort(); this.hdrEpoch++; clearTimeout(this.hdrTimer); this.hdrAbort?.abort(); this.listEpoch++; clearTimeout(this.saveTimer); this.invalidatePreview(); this.listeners.clear(); }
+  dispose() { this.folderActivationAbort?.abort(); this.disposed = true; this.noiseEpoch++; clearTimeout(this.noiseTimer); this.noiseAbort?.abort(); this.focusEpoch++; clearTimeout(this.focusTimer); this.focusAbort?.abort(); this.hdrEpoch++; clearTimeout(this.hdrTimer); this.hdrAbort?.abort(); this.listEpoch++; clearTimeout(this.saveTimer); this.invalidatePreview(); this.listeners.clear(); }
 }

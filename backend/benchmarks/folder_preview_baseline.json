@@ -1,0 +1,134 @@
+{
+  "platform": "Linux-7.0.0-1012-aws-aarch64-with-glibc2.39",
+  "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+  "rawpy": "0.27.1",
+  "pillow": "12.3.0",
+  "fixture_bytes": 24130245,
+  "cold": {
+    "page_s": 3.952505060005933,
+    "requests": [
+      {
+        "path": "1.CR2",
+        "status": 200,
+        "latency_s": 1.376402568013873,
+        "bytes": 13113,
+        "source_status": "online",
+        "dimensions": [
+          320,
+          214
+        ]
+      },
+      {
+        "path": "2.CR2",
+        "status": 200,
+        "latency_s": 2.6668642480508424,
+        "bytes": 13113,
+        "source_status": "online",
+        "dimensions": [
+          320,
+          214
+        ]
+      },
+      {
+        "path": "3.CR2",
+        "status": 200,
+        "latency_s": 3.951621900021564,
+        "bytes": 13113,
+        "source_status": "online",
+        "dimensions": [
+          320,
+          214
+        ]
+      }
+    ],
+    "catalog_count": 3,
+    "instrumentation": {
+      "heavy.acquire": {
+        "count": 3,
+        "total_s": 7.762922905385494e-06
+      },
+      "heavy.hold": {
+        "count": 3,
+        "total_s": 3.623799225082621
+      },
+      "native.open_file": {
+        "count": 3,
+        "total_s": 0.0007146539282985032
+      },
+      "native.postprocess": {
+        "count": 3,
+        "total_s": 0.8513761020149104
+      },
+      "native.unpack": {
+        "count": 3,
+        "total_s": 1.2850230429903604
+      },
+      "raw_studio.folders.capture_metadata": {
+        "count": 3,
+        "total_s": 0.02523517800727859
+      },
+      "raw_studio.folders.decode": {
+        "count": 3,
+        "total_s": 2.2980879639508203
+      },
+      "raw_studio.folders.downsample": {
+        "count": 3,
+        "total_s": 1.1200613229884766
+      },
+      "raw_studio.sources.fingerprint_fd": {
+        "count": 12,
+        "total_s": 0.18374469398986548
+      },
+      "raw_studio.thumbnails.render_thumbnail": {
+        "count": 3,
+        "total_s": 0.21768838801654056
+      }
+    }
+  },
+  "warm": {
+    "page_s": 0.09724103199550882,
+    "requests": [
+      {
+        "path": "1.CR2",
+        "status": 200,
+        "latency_s": 0.03278837096877396,
+        "bytes": 13113,
+        "source_status": "online",
+        "dimensions": [
+          320,
+          214
+        ]
+      },
+      {
+        "path": "2.CR2",
+        "status": 200,
+        "latency_s": 0.06430558604188263,
+        "bytes": 13113,
+        "source_status": "online",
+        "dimensions": [
+          320,
+          214
+        ]
+      },
+      {
+        "path": "3.CR2",
+        "status": 200,
+        "latency_s": 0.09646605997113511,
+        "bytes": 13113,
+        "source_status": "online",
+        "dimensions": [
+          320,
+          214
+        ]
+      }
+    ],
+    "catalog_count": 3,
+    "instrumentation": {
+      "raw_studio.sources.fingerprint_fd": {
+        "count": 6,
+        "total_s": 0.09248793398728594
+      }
+    }
+  },
+  "provenance": "Read-only pre-change probe, e8d60c4; /tmp/raw-studio-thumbnail-investigation-anpu0pbr/run-17znx528/results.json"
+}
