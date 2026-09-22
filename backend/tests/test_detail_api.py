@@ -462,7 +462,7 @@ def cache_files(tmp_path):
     return sorted(p.name for p in (tmp_path / CACHE).iterdir()) if (tmp_path / CACHE).is_dir() else []
 
 
-def test_repeated_detail_requests_reuse_one_bounded_disposable_cache_entry(tmp_path):
+def test_repeated_detail_requests_reuse_bounded_disposable_cache_slots(tmp_path):
     client = make_client(tmp_path)
     first = upload(client, ramp_bytes((240, 180))).json()
     second = upload(client, ramp_bytes((160, 120))).json()
@@ -482,12 +482,15 @@ def test_repeated_detail_requests_reuse_one_bounded_disposable_cache_entry(tmp_p
     assert client.post(f"/api/images/{first['id']}/detail", json=body).status_code == 200
     assert cache_files(tmp_path) == ["cache.json", "source.npy"]
     assert (tmp_path / CACHE / "source.npy").stat().st_size == size
-    # Switching photographs replaces the single entry rather than accumulating.
+    # A second photo occupies the other fixed slot within the shared budget.
     assert client.post(f"/api/images/{second['id']}/detail", json=body).status_code == 200
-    assert cache_files(tmp_path) == ["cache.json", "source.npy"]
-    switched = np.load(tmp_path / CACHE / "source.npy", mmap_mode="r", allow_pickle=False)
+    assert cache_files(tmp_path) == ["cache-2.json", "cache.json", "source-2.npy", "source.npy"]
+    switched = np.load(tmp_path / CACHE / "source-2.npy", mmap_mode="r", allow_pickle=False)
     assert switched.shape == (120, 160, 3)
     del switched
+    from raw_studio.source_cache import MAX_PAYLOAD_BYTES
+
+    assert sum(p.stat().st_size for p in (tmp_path / CACHE).glob("*.npy")) <= MAX_PAYLOAD_BYTES
 
 
 def test_cached_detail_pixels_still_match_export_after_reuse(tmp_path):

@@ -31,7 +31,7 @@ jobs:
       - run: npm run test:preview-worker
         working-directory: frontend
       - name: Verify native disk source access on macOS
-        run: uv run pytest backend/tests/test_folders.py backend/tests/test_folder_security.py backend/tests/test_folder_raw.py backend/tests/test_folder_review.py backend/tests/test_folder_browser.py backend/tests/test_browsing_previews.py backend/tests/test_browsing_races.py backend/tests/test_browsing_render.py backend/tests/test_browsing_orientation.py backend/tests/test_browsing_read_bounds.py backend/tests/test_preview_process.py backend/tests/test_culling.py -q
+        run: uv run pytest backend/tests/test_folders.py backend/tests/test_folder_security.py backend/tests/test_folder_raw.py backend/tests/test_folder_review.py backend/tests/test_folder_browser.py backend/tests/test_browsing_previews.py backend/tests/test_browsing_races.py backend/tests/test_browsing_render.py backend/tests/test_browsing_orientation.py backend/tests/test_browsing_read_bounds.py backend/tests/test_preview_process.py backend/tests/test_culling.py backend/tests/test_comparison_cache.py backend/tests/test_inspection_regressions.py -q
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 20

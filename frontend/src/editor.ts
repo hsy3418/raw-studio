@@ -1,4 +1,5 @@
 import { api } from './api';
+import type { ComparisonItem } from './comparison-types';
 import type { ReviewPatch } from './types';
 import { validateHDR } from './hdr';
 import { validateFocus } from './focus';
@@ -66,6 +67,7 @@ export class Editor {
   private folderOpenEpoch: number | null = null;
   private folderActivationAbort?: AbortController;
   private previewEpoch = 0;
+  private previewPauses = 0;
   private previewAbort?: AbortController;
   private listeners = new Set<() => void>();
   private get stackBusy() { return this.state.noiseBusy || this.state.focusBusy || this.state.hdrBusy || this.state.folderBatch?.status === 'running'; }
@@ -90,6 +92,21 @@ export class Editor {
   }
 
   constructor(private readonly initialSelectedId: string | null = null) {}
+
+  comparisonSnapshot(ids: readonly string[]): readonly [ComparisonItem, ComparisonItem] | null {
+    if (this.disposed || ids.length !== 2 || ids[0] === ids[1]) return null;
+    const items: ComparisonItem[] = [];
+    for (const id of ids) {
+      const image = this.state.images.find(image => image.id === id);
+      if (!image) return null;
+      const session = this.sessions.get(id);
+      if (session && session.generation !== image.source?.generation) return null;
+      items.push({ image: structuredClone(image),
+        adjustments: structuredClone(session?.present ?? { ...defaults(image.kind), ...image.adjustments }),
+        editState: session && session.version !== session.savedVersion ? 'unsaved' : 'saved' });
+    }
+    return Object.freeze([items[0], items[1]] as [ComparisonItem, ComparisonItem]);
+  }
 
   async classify(ids: readonly string[], patch: ReviewPatch): Promise<ReviewBatch | null> {
     if (this.state.reviewBatch?.running || this.disposed || this.state.loading || this.stackBusy) return null;
@@ -277,13 +294,13 @@ export class Editor {
     })();
     return session.saving;
   }
-  async select(id: string, folderEpoch?: number): Promise<void> {
+  async select(id: string, folderEpoch?: number, canActivate?: () => boolean): Promise<void> {
     if (folderEpoch !== undefined && folderEpoch !== this.listEpoch) return;
-    if (this.stackBusy || this.state.switching || id === this.state.selectedId || !this.sessions.has(id)) return;
+    if (this.stackBusy || this.state.switching || id === this.state.selectedId || !this.sessions.has(id) || (canActivate && !canActivate())) return;
     this.emit({ switching: true });
     const saved = await this.flush();
     if (folderEpoch !== undefined && folderEpoch !== this.listEpoch) return;
-    if (!saved) { this.emit({ switching: false }); return; }
+    if (!saved || (canActivate && !canActivate())) { this.emit({ switching: false }); return; }
     this.invalidatePreview();
     const session = this.sessions.get(id)!;
     this.selectionIntentionallyCleared = false;
@@ -788,8 +805,23 @@ export class Editor {
     this.previewAbort?.abort();
     clearTimeout(this.previewTimer);
   }
+  // Pause background Develop rendering while a read-only workspace owns native work.
+  // Keep its display/session and normal save timer intact; returning only resumes unfinished work.
+  pausePreview() {
+    ++this.previewPauses;
+    this.invalidatePreview();
+    let released = false;
+    return (resume = true) => {
+      if (released) return;
+      released = true;
+      --this.previewPauses;
+      if (resume && !this.previewPauses && !this.disposed && !this.state.loading && !this.stackBusy
+        && (this.state.previewBusy || !this.state.preview)) void this.renderPreview();
+    };
+  }
   retryPreview() { if (!this.stackBusy) return this.renderPreview(); }
   private async renderPreview() {
+    if (this.previewPauses || this.disposed) return;
     const { selectedId, adjustments } = this.state;
     if (!selectedId || !adjustments) return;
     this.invalidatePreview();
