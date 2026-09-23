@@ -3,6 +3,31 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { Library } from './Library';
 import { readLibraryView } from './library-state';
 import { emptySelection } from './library-selection';
+import { defaults } from './types';
+
+it('keeps Add photos available in populated and filtered catalogs with a busy explanation', () => {
+  const p = props(); const images = [{ id: 'a', filename: 'a.jpg', width: 100, height: 100, is_raw: false, created_at: '', adjustments: defaults() }];
+  const ui = render(<Library {...p} images={images} totalCount={1} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Add photos' }));
+  expect(p.onImport).toHaveBeenCalledOnce();
+  ui.rerender(<Library {...p} totalCount={1} busy />);
+  expect(screen.getByRole('button', { name: 'Add photos' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Add photos' })).toHaveAccessibleDescription(/Wait/);
+});
+
+it('keeps search visible while advanced Filters are collapsed and indicates active restrictions', () => {
+  const p = props(); const ui = render(<Library {...p} />);
+  expect(screen.getByRole('searchbox', { name: 'Search filenames' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Filters' })).toHaveAttribute('aria-expanded', 'false');
+  expect(screen.queryByRole('combobox', { name: 'Flag filter' })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+  fireEvent.change(screen.getByRole('combobox', { name: 'Flag filter' }), { target: { value: 'picked' } });
+  expect(p.onViewChange).toHaveBeenCalledWith({ flag: 'picked', page: 0, scroll: 0 });
+  ui.rerender(<Library {...p} view={{ ...p.view, flag: 'picked' }} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+  expect(screen.getByText('Filters active')).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Clear search and filters' })).toBeVisible();
+});
 
 beforeEach(() => {
   const data = new Map<string, string>();

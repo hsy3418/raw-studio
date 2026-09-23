@@ -1,3 +1,4 @@
+import { openLibraryFilters } from './test/library-ui';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import App from './App';
@@ -82,7 +83,7 @@ it.each(['selection', 'query', 'navigation', 'focus', 'page'].flatMap(change => 
   fetcher.mockImplementation((url, init) => url.endsWith('/review') ? new Promise<Response>(resolve => { finish = resolve; }) : original(url, init));
   render(<App />); await screen.findByText('photo0.CR2');
   if (autoAdvance) fireEvent.click(screen.getByRole('checkbox', { name: 'Auto-advance' }));
-  else fireEvent.change(screen.getByRole('combobox', { name: 'Flag filter' }), { target: { value: 'unflagged' } });
+  else { openLibraryFilters(); fireEvent.change(screen.getByRole('combobox', { name: 'Flag filter' }), { target: { value: 'unflagged' } }); }
   fireEvent.click(card('photo0')); card('photo0').focus(); fireEvent.keyDown(card('photo0'), { key: 'p' });
   if (change === 'selection') { fireEvent.click(card('photo5')); card('photo5').focus(); }
   if (change === 'query') { fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'photo4' } }); }
@@ -100,6 +101,7 @@ it.each(['selection', 'query', 'navigation', 'focus', 'page'].flatMap(change => 
 
 it.each([false, true])('uses the next surviving pre-action neighbor, previous at end, then an honest empty selection (auto-advance=%s)', async autoAdvance => {
   server([photo('a'), photo('b'), photo('c')]); render(<App />); await screen.findByText('a.CR2');
+  openLibraryFilters();
   fireEvent.change(screen.getByRole('combobox', { name: 'Flag filter' }), { target: { value: 'unflagged' } });
   const advance = screen.getByRole('checkbox', { name: 'Auto-advance' });
   expect(advance).not.toBeChecked();
@@ -108,6 +110,7 @@ it.each([false, true])('uses the next surviving pre-action neighbor, previous at
   await waitFor(() => expect(card('c')).toHaveFocus());
   fireEvent.keyDown(card('c'), { key: 'x' });
   await waitFor(() => expect(card('a')).toHaveFocus());
+  openLibraryFilters();
   expect(screen.getByRole('combobox', { name: 'Flag filter' })).toHaveValue('unflagged');
   fireEvent.keyDown(card('a'), { key: 'p' });
   await screen.findByText('No photographs match your search and filters.');
@@ -198,19 +201,27 @@ it('owns one sequential snapshot batch above Library with partial failures and n
 it('queries flags and minimum stars before pagination and clears all composed filters', async () => {
   server([...Array.from({ length: 48 }, (_, i) => photo(`z${i}`)), photo('a', { review: { flag: 'picked', rating: 4 } }), photo('b', { review: { flag: 'rejected', rating: 5 } })]);
   render(<App />); await screen.findByText('z0.CR2');
+  openLibraryFilters();
   fireEvent.change(screen.getByRole('combobox', { name: 'Flag filter' }), { target: { value: 'picked' } });
   expect(card('a')).toBeVisible(); expect(screen.queryByText('z0.CR2')).not.toBeInTheDocument();
+  openLibraryFilters();
   fireEvent.change(screen.getByRole('combobox', { name: 'Rating filter' }), { target: { value: '5' } });
   expect(screen.getByText('No photographs match your search and filters.')).toBeVisible();
+  openLibraryFilters();
   fireEvent.change(screen.getByRole('combobox', { name: 'Flag filter' }), { target: { value: 'all' } });
   expect(card('b')).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: 'Clear search and filters' }));
+  openLibraryFilters();
   expect(screen.getByRole('combobox', { name: 'Flag filter' })).toHaveValue('all');
+  openLibraryFilters();
   expect(screen.getByRole('combobox', { name: 'Rating filter' })).toHaveValue('all');
+  openLibraryFilters();
   fireEvent.change(screen.getByRole('combobox', { name: 'Sort by' }), { target: { value: 'rating' } });
   expect(Array.from(document.querySelectorAll('.library-filename')).slice(0, 2).map(node => node.textContent)).toEqual(['b.CR2', 'a.CR2']);
+  openLibraryFilters();
   fireEvent.change(screen.getByRole('combobox', { name: 'Sort by' }), { target: { value: 'flag' } });
   expect(Array.from(document.querySelectorAll('.library-filename')).slice(0, 2).map(node => node.textContent)).toEqual(['b.CR2', 'a.CR2']);
+  openLibraryFilters();
   fireEvent.change(screen.getByRole('combobox', { name: 'Sort direction' }), { target: { value: 'asc' } });
   expect(document.querySelector('.library-filename')).toHaveTextContent('z0.CR2');
 });

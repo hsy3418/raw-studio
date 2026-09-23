@@ -1,3 +1,4 @@
+import { openLibraryFilters } from './ui.js';
 import { test, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 const tiny=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8z8DAwMDAxMDAwMDAAAANHQEDasKb6QAAAABJRU5ErkJggg==','base64');
@@ -13,7 +14,9 @@ async function importRows(request,owned,count=3) {
 async function library(page,prefix){
   await page.goto('/');await page.getByRole('button',{name:'Library',exact:true}).click();
   await page.getByRole('searchbox',{name:'Search filenames'}).fill(prefix);
+  await openLibraryFilters(page);
   await page.getByRole('combobox',{name:'Sort by',exact:true}).selectOption('filename');
+  await openLibraryFilters(page);
   await page.getByRole('combobox',{name:'Sort direction',exact:true}).selectOption('asc');
 }
 function card(page,row){return page.locator('.library-card').filter({hasText:row.filename});}

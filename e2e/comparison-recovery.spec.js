@@ -1,3 +1,4 @@
+import { openLibraryFilters } from './ui.js';
 import { test, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -18,7 +19,9 @@ y,x=np.indices((1000,1600));a=np.stack([x%256,y%256,(x+y)%256],axis=-1).astype('
   await page.getByRole('button', { name: 'Library', exact: true }).click();
   await page.getByRole('button', { name: 'Catalog', exact: true }).click();
   await page.getByRole('searchbox', { name: 'Search filenames' }).fill(prefix);
+  await openLibraryFilters(page);
   await page.getByRole('combobox', { name: 'Sort by', exact: true }).selectOption('filename');
+  await openLibraryFilters(page);
   await page.getByRole('combobox', { name: 'Sort direction', exact: true }).selectOption('asc');
   return { prefix, rows };
 }

@@ -347,10 +347,12 @@ def test_success_at_maximum_output_and_stderr_limits(tmp_path, fake_node):
 
 
 @pytest.mark.parametrize("holds_pipe", [True, False])
+@pytest.mark.parametrize("startup_delay", [0, 0.3])
 def test_owned_process_group_kills_live_descendant_of_exited_leader(
-    tmp_path, monkeypatch, fake_node, observer_backend, holds_pipe,
+    tmp_path, monkeypatch, fake_node, observer_backend, holds_pipe, startup_delay,
 ):
     import signal
+    import time
 
     from raw_studio import preview_process
 
@@ -358,18 +360,45 @@ def test_owned_process_group_kills_live_descendant_of_exited_leader(
     source.touch()
     descendant = tmp_path / "descendant.pid"
     close_pipes = "" if holds_pipe else "    os.close(1); os.close(2)\n"
-    fake_node("import os, time\nif os.fork() == 0:\n"
+    fake_node(f"import os, time\ntime.sleep({startup_delay})\nif os.fork() == 0:\n"
               "    with open(" + repr(str(descendant)) + ", 'w') as f: f.write(str(os.getpid()))\n"
-              + close_pipes + "    time.sleep(2)\nelse:\n"
+              + close_pipes + "    time.sleep(30)\nelse:\n"
               "    os.write(1, " + repr(frame()) + ")\n    os._exit(0)")
     monkeypatch.setattr(preview_process, "WALL_SECONDS", 0.15)
+    collect = preview_process._collect
+
+    def collect_after_fixture_ready(child, deadline, exited):
+        # This tests cleanup of an exited leader's live descendant, not how
+        # quickly a loaded runner can launch Python. Establish that premise
+        # with a separate bounded wait, without polling/reaping the leader.
+        ready_deadline = time.monotonic() + 5
+        leader_exited = False
+        descendant_pid = None
+        while descendant_pid is None or not leader_exited:
+            try:
+                descendant_pid = int(descendant.read_text())
+            except (FileNotFoundError, ValueError):
+                pass  # Creation alone is not a completed PID write.
+            if not leader_exited:
+                leader_exited = exited()
+            assert time.monotonic() < ready_deadline, "child fixture did not become ready"
+            time.sleep(0.005)
+        assert child.returncode is None, "readiness must never reap the leader"
+        # kqueue NOTE_EXIT is one-shot; retain the actual observed exit rather
+        # than asking an already-consumed event for the same notification.
+        return collect(child, time.monotonic() + 0.15, lambda: leader_exited)
+
+    monkeypatch.setattr(preview_process, "_collect", collect_after_fixture_ready)
     killed = []
     original = os.killpg
     def kill_group(pid, sig):
-        # Leader exit alone cannot justify waiving a denied group kill.
-        assert not preview_process._darwin_exited_group_leader(pid)
         killed.append((pid, sig))
-        return original(pid, sig)
+        try:
+            # Leader exit alone cannot justify waiving a denied group kill.
+            assert not preview_process._darwin_exited_group_leader(pid)
+        finally:
+            # A failed assertion must not leak the deliberately sleeping child.
+            original(pid, sig)
     monkeypatch.setattr(preview_process.os, "killpg", kill_group)
     with source.open("rb") as held:
         if holds_pipe:

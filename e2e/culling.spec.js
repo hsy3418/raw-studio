@@ -1,3 +1,4 @@
+import { openLibraryFilters } from './ui.js';
 import { test, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 
@@ -21,7 +22,9 @@ async function catalog(page, prefix) {
   await page.getByRole('button', { name: 'Library', exact: true }).click();
   await page.getByRole('button', { name: 'Catalog', exact: true }).click();
   await page.getByRole('searchbox', { name: 'Search filenames' }).fill(prefix);
+  await openLibraryFilters(page);
   await page.getByRole('combobox', { name: 'Sort by', exact: true }).selectOption('filename');
+  await openLibraryFilters(page);
   await page.getByRole('combobox', { name: 'Sort direction', exact: true }).selectOption('asc');
 }
 const card = (page, row) => page.locator('.library-card').filter({ hasText: row.filename });
@@ -77,6 +80,7 @@ test('classification batches target only selected query results and filters comp
     await expect.poll(async () => (await saved(request, rows[2].id)).review.flag).toBe('picked');
     expect((await saved(request, rows[0].id)).review.flag).toBe('picked');
     expect((await saved(request, rows[1].id)).review.flag).toBe('unflagged');
+    await openLibraryFilters(page);
     await page.getByRole('combobox', { name: 'Flag filter', exact: true }).selectOption('picked');
     await expect(page.locator('.library-card')).toHaveCount(2);
     await page.getByRole('searchbox', { name: 'Search filenames' }).fill(rows[0].filename);
@@ -86,17 +90,24 @@ test('classification batches target only selected query results and filters comp
     await expect.poll(async () => (await saved(request, rows[0].id)).review.rating).toBe(5);
     expect((await saved(request, rows[2].id)).review.rating).toBe(0);
     await page.getByRole('searchbox', { name: 'Search filenames' }).fill(prefix);
+    await openLibraryFilters(page);
     await page.getByRole('combobox', { name: 'Rating filter', exact: true }).selectOption('4');
     await expect(page.locator('.library-card')).toHaveCount(1);
     await page.reload();
+    await openLibraryFilters(page);
     await expect(page.getByRole('combobox', { name: 'Flag filter', exact: true })).toHaveValue('picked');
+    await openLibraryFilters(page);
     await expect(page.getByRole('combobox', { name: 'Rating filter', exact: true })).toHaveValue('4');
     await expect(card(page, rows[0])).toBeVisible();
     await page.getByRole('button', { name: 'Clear search and filters', exact: true }).click();
+    await openLibraryFilters(page);
     await expect(page.getByRole('combobox', { name: 'Flag filter', exact: true })).toHaveValue('all');
+    await openLibraryFilters(page);
     await expect(page.getByRole('combobox', { name: 'Rating filter', exact: true })).toHaveValue('all');
     await page.getByRole('searchbox', { name: 'Search filenames' }).fill(prefix);
+    await openLibraryFilters(page);
     await page.getByRole('combobox', { name: 'Sort by', exact: true }).selectOption('rating');
+    await openLibraryFilters(page);
     await page.getByRole('combobox', { name: 'Sort direction', exact: true }).selectOption('desc');
     await expect(page.locator('.library-card').first()).toContainText(rows[0].filename);
   } finally { await cleanup(page, request, owned); }

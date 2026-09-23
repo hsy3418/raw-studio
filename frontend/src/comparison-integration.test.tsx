@@ -1,3 +1,4 @@
+import { openLibraryFilters } from './test/library-ui';
 import { useState } from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -82,6 +83,7 @@ it('runs no hidden Develop preview timer under comparison and resumes unfinished
 it('does not silently persist/clamp the hidden Library when an existing autosave changes query membership', async () => {
   vi.mocked(api.list).mockResolvedValue(Array.from({ length: 49 }, (_, i) => photo(`p${String(i).padStart(2, '0')}`, { adjustments: { ...defaults(), exposure: 1 } })));
   render(<App />); await screen.findByText('p00.CR2');
+  openLibraryFilters();
   fireEvent.click(screen.getByRole('checkbox', { name: 'Edited only' }));
   fireEvent.click(card('p47')); fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
   fireEvent.click(card('p48'), { ctrlKey: true });

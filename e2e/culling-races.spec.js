@@ -1,3 +1,4 @@
+import { openLibraryFilters } from './ui.js';
 import { test, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 
@@ -21,7 +22,9 @@ async function catalog(page, prefix) {
   await page.getByRole('button', { name: 'Library', exact: true }).click();
   await page.getByRole('button', { name: 'Catalog', exact: true }).click();
   await page.getByRole('searchbox', { name: 'Search filenames' }).fill(prefix);
+  await openLibraryFilters(page);
   await page.getByRole('combobox', { name: 'Sort by', exact: true }).selectOption('filename');
+  await openLibraryFilters(page);
   await page.getByRole('combobox', { name: 'Sort direction', exact: true }).selectOption('asc');
 }
 async function cleanup(page, request, owned) {
@@ -34,6 +37,7 @@ test('self-removing classification keeps next, previous and empty-query focus wi
   try {
     const { prefix, rows } = await photos(request, owned);
     await catalog(page, prefix);
+    await openLibraryFilters(page);
     await page.getByRole('combobox', { name: 'Flag filter', exact: true }).selectOption('unflagged');
     await expect(page.getByRole('checkbox', { name: 'Auto-advance', exact: true })).not.toBeChecked();
     await card(page, rows[1]).click();
@@ -48,6 +52,7 @@ test('self-removing classification keeps next, previous and empty-query focus wi
     await expect(page.getByLabel('Selected photographs', { exact: true })).toHaveText('0 selected');
     await expect(page.getByRole('button', { name: 'Pick', exact: true })).toBeDisabled();
     await expect(page.getByRole('searchbox', { name: 'Search filenames' })).toHaveValue(prefix);
+    await openLibraryFilters(page);
     await expect(page.getByRole('combobox', { name: 'Flag filter', exact: true })).toHaveValue('unflagged');
   } finally { await cleanup(page, request, owned); }
 });

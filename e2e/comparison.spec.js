@@ -1,3 +1,4 @@
+import { openLibraryFilters } from './ui.js';
 import { test, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 
@@ -18,7 +19,9 @@ test('two explicit Catalog selections open labeled comparison and return to brow
     await page.getByRole('button', { name: 'Library', exact: true }).click();
     await page.getByRole('button', { name: 'Catalog', exact: true }).click();
     await page.getByRole('searchbox', { name: 'Search filenames' }).fill(prefix);
+    await openLibraryFilters(page);
     await page.getByRole('combobox', { name: 'Sort by', exact: true }).selectOption('filename');
+    await openLibraryFilters(page);
     await page.getByRole('combobox', { name: 'Sort direction', exact: true }).selectOption('asc');
     const cards = page.locator('.library-card');
     await cards.filter({ hasText: names[0] }).click();

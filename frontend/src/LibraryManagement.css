@@ -1,0 +1,24 @@
+@layer components {
+  .library-operation-results { position: fixed; z-index: 30; bottom: 32px; right: 16px; width: min(440px, calc(100vw - 24px)); max-height: 36svh; overflow: auto; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--panel); box-shadow: 0 8px 32px #0007; font-size: 11px; overflow-wrap: anywhere; }
+  .library-result-heading { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+  .library-result-heading > p { color: var(--text); font-weight: 500; }
+  .library-result-heading button { flex: none; }
+  .library-result-show { margin: 6px 0; }
+  .library-operation-results p { color: var(--secondary); line-height: 1.4; }
+  .library-operation-results summary { cursor: pointer; padding-top: 6px; }
+  .library-operation-results ul { max-height: 100px; overflow: auto; padding-left: 18px; margin: 6px 0 0; }
+  .library-removal-targets { max-height: 28svh; overflow: auto; padding-left: 20px; overflow-wrap: anywhere; }
+}
+@layer responsive {
+  @media (max-width: 760px) {
+    /* Header flow reserves space: no overlay can intercept the first photo. */
+    .library-operation-results { position: static; width: 100%; max-height: 24svh; flex: 1 0 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 2px 6px; padding: 6px 8px; box-shadow: none; }
+    .library-result-heading { display: contents; }
+    .library-result-heading > p { grid-column: 1; grid-row: 1; align-self: center; margin: 0; }
+    .library-result-heading > button { grid-column: 3; grid-row: 1; align-self: center; min-width: 40px; }
+    .library-result-show { grid-column: 2; grid-row: 1; margin: 0; align-self: center; }
+    .library-operation-results > details, .library-operation-results > p, .library-operation-results > ul { grid-column: 1 / -1; }
+    .library-operation-results summary { padding-top: 2px; }
+    .library-operation-results button { min-height: 40px; }
+  }
+}

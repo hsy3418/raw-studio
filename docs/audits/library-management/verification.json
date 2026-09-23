@@ -1,0 +1,41 @@
+{
+  "baseline_commit": "315f53262a65ce0bee80ad0172c923de147c97b4",
+  "platform": "Linux; Node22; production Chromium; no target-Mac interaction claim",
+  "backend": {
+    "tests": "1601",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "249.664"
+  },
+  "frontend": {
+    "tests": 1078,
+    "files": 72,
+    "failures": 0
+  },
+  "browser": {
+    "tests": "132",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "588.560508"
+  },
+  "storage": {
+    "exit_code": 0,
+    "prior_storage_restored_hash_identically": true,
+    "prior_file_count": 129,
+    "retained_new_storage": "/tmp/raw-library-fix-full-browser2-storage"
+  },
+  "log_hashes": {
+    "/tmp/raw-library-fix-backend-disk.xml": "3bf0666e6fa2a582089bdc0ee19b7448f61b862b18ba48e7890daa6430d266f5",
+    "/tmp/raw-library-fix-frontend-final2.log": "d5db52596abc890386900a029b619bb1f9386e55840c05426ef17fa8cc2357ee",
+    "/tmp/raw-library-fix-full-browser2.xml": "1d8eb31774ed79830c5f90c7b0a1212fe906652e1960a37c35e36fd7db6698bc"
+  },
+  "production_bundle_hashes": {
+    "frontend/dist/index.html": "91f71a887475023ed090db827460aa2a661a7cdf7c904643eff060f1073d6e34",
+    "frontend/dist/assets/index-DmgQVbke.js": "b33fe330922ca5c87e716ec17e9eb04426acd063d5502077eb42988ac8e7dcbc",
+    "frontend/dist/assets/index-DwGxVxRv.css": "4513200533ea17d22eb27b9783ad4bfaf0b8dca7981dd02236a8335c6e166940"
+  },
+  "ci": "Not established by this local report; see live PR checks",
+  "duplicate_detection": "Not implemented in this correction"
+}

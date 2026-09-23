@@ -1,6 +1,17 @@
 # Verification — Raw Studio
 
-## Unified single/batch export (#12) — current branch
+## Library photo-management correction — current branch
+
+- **1,601 backend tests passed**, zero failures/errors/skips, including generation-guarded removal under the mutation lock and preservation of linked originals.
+- **1,078 frontend tests across 72 files passed**, Node22; TypeScript/production build and backend Ruff passed.
+- **All 132 production Chromium tests passed**, zero failures/skips (588.56s), on the final unchanged production bundle with fresh suite-owned storage. Prior test storage was restored hash-identically (129 files).
+- Independent editor/backend and final UI reviews passed. Corrected retained-result pagination, overlapping result panels, keyboard focus continuity and post-import mobile/Develop photo obstruction.
+- [Before/after UX evidence](audits/library-management/report.md): 11 samples per phase, unchanged thumbnail sizes and request counts; first narrow-screen filename now visible before any auto-scroll. No Mac speedup claim.
+- [Machine-readable local verification](audits/library-management/verification.json) and [workflow/limits](LIBRARY-PHOTO-MANAGEMENT.md). Exact pushed-head CI is recorded in the PR; no merge or deployment is implied here.
+
+The first complete browser run passed 130 cases and failed two stale keyboard-order expectations. Both were updated to verify the inserted Remove selected focus stop, absence of a deletion dialog merely on focus, then the previous Select all results destination. The affected tests passed, followed by the fresh complete 132-case passing run. No product assertions were replaced with looser visibility checks. Duplicate detection remains a separately scoped follow-up.
+
+## Unified single/batch export (#12) — prior feature
 
 - **1,592 backend tests passed**, zero failures/errors/skips (253.94s), including real Canon resized JPEG/PNG, source/master hashes, quotas/pins, source-vs-spool failures, admission/cancellation races, expiry/discard recovery, UNKNOWN identity and descriptor-constructor boundaries.
 - **1,020 frontend tests across 68 files passed**, Node22; TypeScript/production build and backend Ruff passed. Ten observer-only audit classifier tests also pass.

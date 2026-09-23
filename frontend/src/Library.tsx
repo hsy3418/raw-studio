@@ -32,15 +32,20 @@ function LibraryCard({ image, selected, onSelect, onOpen, onKeyDown }: {
     {failed && <button className="thumbnail-retry" aria-label={`Retry thumbnail for ${image.filename}`} onClick={() => { setAttempt(value => value + 1); setFailed(false); }}>Retry thumbnail</button>}
   </div>;
 }
-export function Library({ autoAdvance, onAutoAdvance, focusId, onFocusHandled, classificationBusy, onClassify, actions, images, totalCount, selection, onSelect, onClear, onSelectAll, onOpen, busy, view, onViewChange, onImport, onDropFiles }: {
+export function Library({ autoAdvance, onAutoAdvance, focusId, onFocusHandled, classificationBusy, onClassify, actions, images, totalCount, selection, onSelect, onClear, onSelectAll, onOpen, busy, view, onViewChange, onImport, onDropFiles, importDisabled = busy, onRemove, removalDisabled = true }:  {
   autoAdvance: boolean; onAutoAdvance: (enabled: boolean) => void;
   focusId: string | null; onFocusHandled: () => void;
   onClassify: (patch: ReviewPatch) => void; classificationBusy: boolean;
+  importDisabled?: boolean; onRemove?: () => void; removalDisabled?: boolean;
   actions?: ReactNode; onImport?: () => void; onDropFiles?: (files: FileList) => void;
   view: LibraryView; onViewChange: (patch: Partial<LibraryView>) => void;
   totalCount: number; images: ImageRecord[]; selection: LibrarySelection; onSelect: (id: string, gesture?: SelectionGesture) => void; onClear: () => void; onSelectAll: () => void; onOpen: (id: string) => void; busy: boolean;
 }) {
   const { page, size } = view;
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filtersId = useId();
+  const importHelpId = useId();
+  const filtersActive = !!(view.query || view.kinds.length || view.editedOnly || view.flag !== 'all' || view.rating !== 'all');
   const selectedId = selection.primaryId;
   const classificationDisabled = busy || classificationBusy || !selection.ids.length || selection.ids.length > 200;
   const [dragging, setDragging] = useState(false);
@@ -67,6 +72,11 @@ export function Library({ autoAdvance, onAutoAdvance, focusId, onFocusHandled, c
   }, [pendingFocus, page, visible]);
   function keyboard(event: KeyboardEvent<HTMLButtonElement>, pageIndex: number) {
     const key = event.key.toLowerCase();
+    if (key === 'delete' || key === 'backspace') {
+      if (!onRemove || removalDisabled || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.repeat || event.nativeEvent.isComposing
+        || event.target !== event.currentTarget || document.activeElement !== event.currentTarget || document.querySelector('dialog[open], [role="dialog"]')) return;
+      event.preventDefault(); onRemove(); return;
+    }
     const review: ReviewPatch | undefined = key === 'p' ? { flag: 'picked' } : key === 'x' ? { flag: 'rejected' } : key === 'u' ? { flag: 'unflagged' } : /^[0-5]$/.test(key) ? { rating: Number(key) as ReviewPatch['rating'] } : undefined;
     if (review) {
       if (event.altKey || event.ctrlKey || event.metaKey || event.repeat || event.nativeEvent.isComposing
@@ -92,15 +102,17 @@ export function Library({ autoAdvance, onAutoAdvance, focusId, onFocusHandled, c
     if (Math.floor(target / PAGE_SIZE) !== page) setPage(Math.floor(target / PAGE_SIZE));
   }
   return <section className={`photo-library ${dragging ? 'dragging' : ''}`} aria-label="Photo library"
-    onDragOver={event => { event.preventDefault(); if (!busy) setDragging(true); }}
+    onDragOver={event => { event.preventDefault(); if (!importDisabled) setDragging(true); }}
     onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false); }}
-    onDrop={event => { event.preventDefault(); setDragging(false); if (!busy && event.dataTransfer.files.length) onDropFiles?.(event.dataTransfer.files); }}>
+    onDrop={event => { event.preventDefault(); setDragging(false); if (!importDisabled && event.dataTransfer.files.length) onDropFiles?.(event.dataTransfer.files); }}>
     {dragging && <div className="drop-overlay">Drop photographs to import</div>}
     <div className="library-toolbar"><h2>Library <span>{totalCount} photographs</span></h2>
+      <button className="primary" disabled={importDisabled || !onImport} aria-describedby={importDisabled ? importHelpId : undefined} onClick={onImport}>Add photos</button>
+      {importDisabled && <span id={importHelpId} className="visually-hidden">Wait for the current operation or service connection before adding photographs.</span>}
       <label>Thumbnail size <select aria-label="Thumbnail size" value={size} onChange={event => setSize(event.target.value as LibraryView['size'])}><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option></select></label>
       <button disabled={!images.some(image => image.id === selectedId) || busy} onClick={() => selectedId && onOpen(selectedId)}>Open in Develop</button>
     </div>
-    <div className="library-selection">{actions}<span aria-label="Selected photographs">{selection.ids.length} selected</span><button disabled={!images.length} onClick={onSelectAll}>Select all results</button><button disabled={!selection.ids.length && !selection.primaryId} onClick={onClear}>Clear selection</button><span>Selection can span result pages.</span></div>
+    <div className="library-selection">{actions}{onRemove && <button disabled={removalDisabled} title={selection.ids.length > 200 ? 'Select at most 200 photographs to remove at once.' : undefined} onClick={onRemove}>Remove selected</button>}<span aria-label="Selected photographs">{selection.ids.length} selected</span><button disabled={!images.length} onClick={onSelectAll}>Select all results</button><button disabled={!selection.ids.length && !selection.primaryId} onClick={onClear}>Clear selection</button><span className="visually-hidden">Selection can span result pages.</span></div>
     <div className="library-culling">
       {selection.ids.length > 200 && <p role="alert">Select at most 200 photographs to classify at once; no photographs have been changed.</p>}
       <button disabled={classificationDisabled} onClick={() => onClassify({ flag: 'picked' })}>Pick</button>
@@ -112,8 +124,12 @@ export function Library({ autoAdvance, onAutoAdvance, focusId, onFocusHandled, c
       <details className="culling-help"><summary>Culling keyboard help</summary><p>P Pick · X Reject · U Clear flag · 0..5 stars · arrows navigate. Focus a Catalog photo card; shortcuts apply to the selected photographs.</p></details>
     </div>
     <p className="library-query-hint" id="library-export-help">Select photographs, then Export.</p>
-    <div className="library-query-controls">
+    <div className="library-search-row">
       <label className="library-search">Search filenames <input type="search" maxLength={MAX_QUERY_LENGTH} value={view.query} onChange={event => changeQuery({ query: event.target.value.slice(0, MAX_QUERY_LENGTH) })} /></label>
+      <button aria-expanded={filtersOpen} aria-controls={filtersId} onClick={() => setFiltersOpen(open => !open)}>Filters</button>
+      {filtersActive && <><span className="library-filter-active">Filters active</span><button onClick={() => changeQuery({ query: '', kinds: [], editedOnly: false, flag: 'all', rating: 'all' })}>Clear search and filters</button></>}
+    </div>
+    <div className="library-query-controls" id={filtersId} hidden={!filtersOpen}>
       <label>Sort by <select value={view.sort} onChange={event => changeQuery({ sort: event.target.value as LibraryView['sort'] })}><option value="import">Import date</option><option value="capture">Capture date</option><option value="filename">Filename</option><option value="rating">Rating</option><option value="flag">Flag</option></select></label>
       <label>Sort direction <select value={view.direction} onChange={event => changeQuery({ direction: event.target.value as LibraryView['direction'] })}><option value="desc">Descending</option><option value="asc">Ascending</option></select></label>
       <label>Flag filter <select value={view.flag} onChange={event => changeQuery({ flag: event.target.value as LibraryView['flag'] })}>{['all', 'unflagged', 'picked', 'rejected'].map(flag => <option key={flag} value={flag}>{flag === 'all' ? 'All flags' : flag[0].toUpperCase() + flag.slice(1)}</option>)}</select></label>
@@ -124,9 +140,8 @@ export function Library({ autoAdvance, onAutoAdvance, focusId, onFocusHandled, c
       <label className="library-edited"><input type="checkbox" checked={view.editedOnly} onChange={event => changeQuery({ editedOnly: event.target.checked })} />Edited only</label>
       <p className="library-query-hint" id="library-filter-help">Selected types match any; none selected shows all. Search and Edited only narrow these results. Only saved edits count.</p>
       {view.sort === 'capture' && <p className="library-query-hint">Missing capture dates use import date. Unknown camera timezone uses local time and cannot establish cross-timezone chronology.</p>}
-      <button onClick={() => changeQuery({ query: '', kinds: [], editedOnly: false, flag: 'all', rating: 'all' })}>Clear search and filters</button>
     </div>
-    {totalCount === 0 && !busy && <div className="library-empty"><p>No photographs yet. The local service keeps working copies; your original files stay untouched.</p><button className="primary" disabled={!onImport} onClick={onImport}>Open photos</button><p>Or drop photographs into this library.</p></div>}
+    {totalCount === 0 && !busy && <div className="library-empty"><p>No photographs yet. The local service keeps working copies; your original files stay untouched.</p><button className="primary" disabled={importDisabled || !onImport} onClick={onImport}>Open photos</button><p>Or drop photographs into this library.</p></div>}
     {totalCount > 0 && images.length === 0 && <p className="library-empty">No photographs match your search and filters.</p>}
     <div ref={grid} className="library-grid" data-size={size} onScroll={event => onViewChange({ scroll: event.currentTarget.scrollTop })}>{visible.map((image, index) => <LibraryCard key={image.id} image={image} selected={selection.ids.includes(image.id)} onSelect={event => onSelect(image.id, { toggle: event.ctrlKey || event.metaKey, range: event.shiftKey })} onOpen={() => onOpen(image.id)} onKeyDown={event => keyboard(event, index)} />)}</div>
     <div className="library-pagination"><button disabled={page === 0} onClick={() => setPage(page - 1)}>Previous page</button><span role="status" aria-live="polite">Page {page + 1} of {pages} · {images.length} of {totalCount} photographs</span><button disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}>Next page</button></div>

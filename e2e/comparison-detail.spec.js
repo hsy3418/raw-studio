@@ -1,3 +1,4 @@
+import { openLibraryFilters } from './ui.js';
 import { test, expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -33,7 +34,9 @@ async function openComparison(page, prefix, rows, sort = 'filename', direction =
   await page.getByRole('button', { name: 'Library', exact: true }).click();
   await page.getByRole('button', { name: 'Catalog', exact: true }).click();
   await page.getByRole('searchbox', { name: 'Search filenames' }).fill(prefix);
+  await openLibraryFilters(page);
   await page.getByRole('combobox', { name: 'Sort by', exact: true }).selectOption(sort);
+  await openLibraryFilters(page);
   await page.getByRole('combobox', { name: 'Sort direction', exact: true }).selectOption(direction);
   const cards = page.locator('.library-card');
   await cards.filter({ hasText: rows[0].filename }).click();
