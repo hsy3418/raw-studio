@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { singleExport } from './export-ui.js';
 import { openMerge } from './ui.js';
 import fs from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
@@ -113,10 +114,7 @@ test('synthetic focus bracket: production UI merge, edits, reload, TIFF/JPEG dow
     const inspection = JSON.parse(execFileSync(python, ['-c', 'import sys,json,numpy as np,tifffile; a=tifffile.imread(sys.argv[1]); print(json.dumps({"shape":list(a.shape),"dtype":str(a.dtype),"min":float(a.min()),"max":float(a.max()),"finite":bool(np.isfinite(a).all())}))', await master.path()], { encoding: 'utf8' }));
     expect(inspection.shape).toEqual([192, 256, 3]); expect(inspection.dtype).toBe('float32');
     expect(inspection.finite).toBe(true); expect(inspection.min).toBeGreaterThan(0); expect(inspection.max).toBeLessThan(1);
-    await page.getByRole('button', { name: 'Export', exact: true }).click();
-    const pendingJpg = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Download image', exact: true }).click();
-    const jpg = await pendingJpg; expect(await jpg.failure()).toBeNull();
+    const jpg = await singleExport(page, { format: 'jpeg' });
     const bytes = await fs.readFile(await jpg.path()); expect([...bytes.subarray(0, 2)]).toEqual([255, 216]);
     const dims = await page.evaluate(async data => { const img = new Image(); img.src = data; await img.decode(); return [img.naturalWidth, img.naturalHeight]; }, `data:image/jpeg;base64,${bytes.toString('base64')}`);
     expect(dims).toEqual([256, 192]);

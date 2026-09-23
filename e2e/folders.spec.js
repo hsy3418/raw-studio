@@ -1,4 +1,5 @@
-import {test,expect} from '@playwright/test';
+import { test, expect } from '@playwright/test';
+import { singleExport } from './export-ui.js';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -55,9 +56,7 @@ async function addFolder(page,disk){
 }
 async function folderGrid(page){await page.getByRole('button',{name:'Library',exact:true}).click();await page.getByRole('button',{name:'Browse folders',exact:true}).click();}
 async function pngDownload(page){
-  await page.getByRole('button',{name:'Export',exact:true}).click();const dialog=page.getByRole('dialog',{name:'Export photograph'});
-  await dialog.getByRole('combobox',{name:'File format'}).selectOption('png');const pending=page.waitForEvent('download',{timeout:120000});
-  await dialog.getByRole('button',{name:'Download image',exact:true}).click();const result=await pending;expect(await result.failure()).toBeNull();
+  const result = await singleExport(page, { format: 'png' });
   return fs.readFile(await result.path());
 }
 async function clearLinked(request,folderId){

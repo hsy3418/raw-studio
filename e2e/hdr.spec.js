@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { singleExport } from './export-ui.js';
 import { openMerge } from './ui.js';
 import { deflateSync } from 'node:zlib';
 import fs from 'node:fs/promises';
@@ -97,10 +98,7 @@ test('synthetic brackets merge through the UI into a persistent editable float32
     expect(inspection.shape).toEqual([96, 128, 3]);
     expect(inspection.dtype).toBe('float32'); expect(inspection.finite).toBe(true);
     expect(inspection.max).toBeGreaterThan(2); // Not an 8-bit fused image disguised as HDR.
-    await page.getByRole('button', { name: 'Export', exact: true }).click();
-    const jpgDownload = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Download image', exact: true }).click();
-    const jpg = await jpgDownload; expect(await jpg.failure()).toBeNull();
+    const jpg = await singleExport(page, { format: 'jpeg' });
     const bytes = await fs.readFile(await jpg.path());
     const dimensions = await page.evaluate(async data => { const img = new Image(); img.src = data; await img.decode(); return [img.naturalWidth, img.naturalHeight]; }, `data:image/jpeg;base64,${bytes.toString('base64')}`);
     expect(dimensions).toEqual([128, 96]);

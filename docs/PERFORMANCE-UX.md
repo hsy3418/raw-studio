@@ -13,6 +13,14 @@ Feature delivery includes a before/after performance check and an exploratory UX
 
 ## Current evidence and priorities
 
+### Unified single/batch export
+
+[Final export audit](audits/batch-final/report.md) retains 119 samples across 29 preparations, including one partial batch, real RAW cancellation at all three sizes and 200 real tiny records for dialog layout only. The unchanged workload remains285 requests/165 thumbnails with identical photo/grid geometry. No native cache-budget or demonstrated decoding regression was found in the finite probe.
+
+Desktop tiny single/pair preparation-to-ready medians were1427.94/1417.79ms; UI polling and instrumentation contribute materially. The two-identity Canon JPEG batch at long edge256 took5435.45ms to ready, with74.17ms download separately. Cancel acknowledgment was54.45–87.58ms while native completion still took1106.83–1391.66ms. These are observed Linux timings, not Mac guarantees. Sampled server/tree RSS peaked846,229,504 bytes; small-output spool peaks do not prove worst-case memory/disk behavior.
+
+Remaining friction is explicit: one current result requires named discard before another export, polling adds readiness delay for tiny images, and large target sets require sequential metadata capture and nested scrolling. Native attachment, partial success, source preservation and viewport/keyboard checks passed; all expected discard diagnostics remain attached to exact wire evidence.
+
 ### Selective reuse and presets
 
 [Final before/after report](audits/reuse-final/report.md): desktop two-target paste median 141.76ms and preset apply 114.77ms (n=3, automation-inclusive click-to-terminal readiness). One apply in flight; each changed Catalog target refetches one thumbnail, never a full preview/detail. Baseline traffic 279→285 with thumbnails unchanged at 165: six exact-target recovery GETs. Native decode counts/cache bounds unchanged. Desktop return median 22.58→37.15ms is retained as an observed cost needing more controlled samples, not disguised as an improvement.

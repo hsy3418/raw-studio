@@ -1,0 +1,465 @@
+{
+  "clicks": [
+    {
+      "text": "Library",
+      "before": {
+        "x": 233.28125,
+        "y": 10,
+        "width": 64.6875,
+        "height": 34,
+        "right": 297.96875,
+        "bottom": 44,
+        "contained": true,
+        "hit": true,
+        "scrollY": 0,
+        "scrollTop": 0,
+        "clientHeight": 32,
+        "scrollHeight": 32,
+        "focused": false,
+        "focusVisible": false
+      }
+    },
+    {
+      "text": "Catalog",
+      "before": {
+        "x": 12,
+        "y": 107,
+        "width": 69.375,
+        "height": 34,
+        "right": 81.375,
+        "bottom": 141,
+        "contained": true,
+        "hit": true,
+        "scrollY": 0,
+        "scrollTop": 0,
+        "clientHeight": 32,
+        "scrollHeight": 32,
+        "focused": false,
+        "focusVisible": false
+      }
+    },
+    {
+      "text": "IMAGE\nreuse-6d74b755-177d-4cc7-ab3a-0345d614975d-0.png",
+      "before": {
+        "x": 12,
+        "y": 690,
+        "width": 178,
+        "height": 186.5,
+        "right": 190,
+        "bottom": 876.5,
+        "contained": false,
+        "hit": true,
+        "scrollY": 0,
+        "scrollTop": 0,
+        "clientHeight": 185,
+        "scrollHeight": 185,
+        "focused": false,
+        "focusVisible": false
+      }
+    },
+    {
+      "text": "Open in Develop",
+      "before": {
+        "x": 270.609375,
+        "y": 134.25,
+        "width": 107.390625,
+        "height": 40,
+        "right": 378,
+        "bottom": 174.25,
+        "contained": true,
+        "hit": true,
+        "scrollY": 33,
+        "scrollTop": 0,
+        "clientHeight": 38,
+        "scrollHeight": 38,
+        "focused": false,
+        "focusVisible": false
+      }
+    },
+    {
+      "text": "",
+      "before": {
+        "x": 203,
+        "y": 326.25,
+        "width": 16,
+        "height": 16,
+        "right": 219,
+        "bottom": 342.25,
+        "contained": true,
+        "hit": true,
+        "scrollY": 33,
+        "scrollTop": 0,
+        "clientHeight": 16,
+        "scrollHeight": 16,
+        "focused": false,
+        "focusVisible": false
+      }
+    },
+    {
+      "text": "",
+      "before": {
+        "x": 203,
+        "y": 360.25,
+        "width": 16,
+        "height": 16,
+        "right": 219,
+        "bottom": 376.25,
+        "contained": true,
+        "hit": true,
+        "scrollY": 33,
+        "scrollTop": 0,
+        "clientHeight": 16,
+        "scrollHeight": 16,
+        "focused": false,
+        "focusVisible": false
+      }
+    },
+    {
+      "text": "",
+      "before": {
+        "x": 47,
+        "y": 394.25,
+        "width": 16,
+        "height": 16,
+        "right": 63,
+        "bottom": 410.25,
+        "contained": true,
+        "hit": true,
+        "scrollY": 33,
+        "scrollTop": 0,
+        "clientHeight": 16,
+        "scrollHeight": 16,
+        "focused": false,
+        "focusVisible": false
+      }
+    },
+    {
+      "text": "",
+      "before": {
+        "x": 203,
+        "y": 394.25,
+        "width": 16,
+        "height": 16,
+        "right": 219,
+        "bottom": 410.25,
+        "contained": true,
+        "hit": true,
+        "scrollY": 33,
+        "scrollTop": 0,
+        "clientHeight": 16,
+        "scrollHeight": 16,
+        "focused": false,
+        "focusVisible": false
+      }
+    },
+    {
+      "text": "",
+      "before": {
+        "x": 47,
+        "y": 428.25,
+        "width": 16,
+        "height": 16,
+        "right": 63,
+        "bottom": 444.25,
+        "contained": true,
+        "hit": true,
+        "scrollY": 33,
+        "scrollTop": 0,
+        "clientHeight": 16,
+        "scrollHeight": 16,
+        "focused": false,
+        "focusVisible": false
+      }
+    },
+    {
+      "text": "",
+      "before": {
+        "x": 47,
+        "y": 326.25,
+        "width": 16,
+        "height": 16,
+        "right": 63,
+        "bottom": 342.25,
+        "contained": true,
+        "hit": true,
+        "scrollY": 33,
+        "scrollTop": 0,
+        "clientHeight": 16,
+        "scrollHeight": 16,
+        "focused": false,
+        "focusVisible": false
+      }
+    },
+    {
+      "text": "Copy selected categories",
+      "before": {
+        "x": 193.25,
+        "y": 619.25,
+        "width": 162.75,
+        "height": 40,
+        "right": 356,
+        "bottom": 659.25,
+        "contained": true,
+        "hit": true,
+        "scrollY": 33,
+        "scrollTop": 0,
+        "clientHeight": 38,
+        "scrollHeight": 38,
+        "focused": false,
+        "focusVisible": false
+      }
+    },
+    {
+      "text": "Library",
+      "before": {
+        "x": 233.28125,
+        "y": -23,
+        "width": 64.6875,
+        "height": 34,
+        "right": 297.96875,
+        "bottom": 11,
+        "contained": false,
+        "hit": false,
+        "scrollY": 33,
+        "scrollTop": 0,
+        "clientHeight": 32,
+        "scrollHeight": 32,
+        "focused": false,
+        "focusVisible": false
+      }
+    },
+    {
+      "text": "Select all results",
+      "before": {
+        "x": 72.71875,
+        "y": 269.5,
+        "width": 115.375,
+        "height": 40,
+        "right": 188.09375,
+        "bottom": 309.5,
+        "contained": true,
+        "hit": true,
+        "scrollY": 10,
+        "scrollTop": 0,
+        "clientHeight": 38,
+        "scrollHeight": 38,
+        "focused": false,
+        "focusVisible": false
+      }
+    },
+    {
+      "text": "",
+      "before": {
+        "x": 47,
+        "y": 414.75,
+        "width": 16,
+        "height": 16,
+        "right": 63,
+        "bottom": 430.75,
+        "contained": true,
+        "hit": true,
+        "scrollY": 0,
+        "scrollTop": 0,
+        "clientHeight": 16,
+        "scrollHeight": 16,
+        "focused": false,
+        "focusVisible": false
+      }
+    },
+    {
+      "text": "Apply edits",
+      "before": {
+        "x": 269.296875,
+        "y": 707.75,
+        "width": 86.703125,
+        "height": 40,
+        "right": 356,
+        "bottom": 747.75,
+        "contained": true,
+        "hit": true,
+        "scrollY": 0,
+        "scrollTop": 0,
+        "clientHeight": 38,
+        "scrollHeight": 38,
+        "focused": false,
+        "focusVisible": false
+      }
+    },
+    {
+      "text": "Hide edit reuse results",
+      "before": {
+        "x": 150.390625,
+        "y": 707,
+        "width": 147.390625,
+        "height": 40,
+        "right": 297.78125,
+        "bottom": 747,
+        "contained": true,
+        "hit": true,
+        "scrollY": 400,
+        "scrollTop": 0,
+        "clientHeight": 38,
+        "scrollHeight": 38,
+        "focused": false,
+        "focusVisible": false
+      }
+    },
+    {
+      "text": "Edit reuse results",
+      "before": {
+        "x": 253.28125,
+        "y": 772,
+        "width": 120.71875,
+        "height": 40,
+        "right": 374,
+        "bottom": 812,
+        "contained": true,
+        "hit": true,
+        "scrollY": 400,
+        "scrollTop": 0,
+        "clientHeight": 38,
+        "scrollHeight": 38,
+        "focused": false,
+        "focusVisible": false
+      }
+    },
+    {
+      "text": "Cancel applying",
+      "before": {
+        "x": 29,
+        "y": 707,
+        "width": 113.390625,
+        "height": 40,
+        "right": 142.390625,
+        "bottom": 747,
+        "contained": true,
+        "hit": true,
+        "scrollY": 400,
+        "scrollTop": 0,
+        "clientHeight": 38,
+        "scrollHeight": 38,
+        "focused": false,
+        "focusVisible": false
+      }
+    },
+    {
+      "text": "Close",
+      "before": {
+        "x": 29,
+        "y": 548.453125,
+        "width": 58.6875,
+        "height": 40,
+        "right": 87.6875,
+        "bottom": 588.453125,
+        "contained": true,
+        "hit": true,
+        "scrollY": 400,
+        "scrollTop": 0,
+        "clientHeight": 38,
+        "scrollHeight": 38,
+        "focused": false,
+        "focusVisible": false
+      }
+    }
+  ],
+  "requests": [
+    "/api/images/2dadf9d2-35fd-4e82-8d82-92e849e6c359/apply-edits"
+  ],
+  "admission": {
+    "x": 29,
+    "y": 707,
+    "width": 113.390625,
+    "height": 40,
+    "right": 142.390625,
+    "bottom": 747,
+    "contained": true,
+    "hit": true,
+    "scrollY": 0,
+    "scrollTop": 0,
+    "clientHeight": 38,
+    "scrollHeight": 38,
+    "focused": false,
+    "focusVisible": false
+  },
+  "scrolled": {
+    "x": 29,
+    "y": 707,
+    "width": 113.390625,
+    "height": 40,
+    "right": 142.390625,
+    "bottom": 747,
+    "contained": true,
+    "hit": true,
+    "scrollY": 400,
+    "scrollTop": 0,
+    "clientHeight": 38,
+    "scrollHeight": 38,
+    "focused": false,
+    "focusVisible": false
+  },
+  "reopened": {
+    "x": 29,
+    "y": 707,
+    "width": 113.390625,
+    "height": 40,
+    "right": 142.390625,
+    "bottom": 747,
+    "contained": true,
+    "hit": true,
+    "scrollY": 400,
+    "scrollTop": 0,
+    "clientHeight": 38,
+    "scrollHeight": 38,
+    "focused": false,
+    "focusVisible": false
+  },
+  "list": {
+    "x": 29,
+    "y": 596.453125,
+    "width": 332,
+    "height": 202.546875,
+    "right": 361,
+    "bottom": 799,
+    "contained": true,
+    "hit": true,
+    "scrollY": 400,
+    "scrollTop": 0,
+    "clientHeight": 203,
+    "scrollHeight": 468,
+    "focused": false,
+    "focusVisible": false
+  },
+  "last": {
+    "x": 47,
+    "y": 763.453125,
+    "width": 314,
+    "height": 36,
+    "right": 361,
+    "bottom": 799.453125,
+    "contained": true,
+    "hit": true,
+    "scrollY": 400,
+    "scrollTop": 0,
+    "clientHeight": 36,
+    "scrollHeight": 36,
+    "focused": false,
+    "focusVisible": false
+  },
+  "close": {
+    "x": 29,
+    "y": 548.453125,
+    "width": 58.6875,
+    "height": 40,
+    "right": 87.6875,
+    "bottom": 588.453125,
+    "contained": true,
+    "hit": true,
+    "scrollY": 400,
+    "scrollTop": 0,
+    "clientHeight": 38,
+    "scrollHeight": 38,
+    "focused": false,
+    "focusVisible": false
+  },
+  "cleanup": "all owned images deleted and 404 verified"
+}

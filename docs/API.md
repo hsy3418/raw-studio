@@ -58,6 +58,19 @@ ImageRecord: {id:UUID string,filename:string,width:int,height:int,is_raw:bool,cr
 - DELETE /api/images/{id} -> 204 (delete app-managed local copy and edits; never touch user's source). UI requires confirmation.
 - IDs validated as UUID and never used as arbitrary paths. Unknown ID ->404; malformed ID ->422; invalid adjustment ->422. Unsupported routes must not serve index.html as fake API success.
 
+## Unified export jobs
+
+The application uses one job contract for single-photo and explicit Catalog-set export. Existing binary `/api/images/{id}/export` remains compatible; it is not the new UI's preparation/download path.
+
+- POST `/api/export/jobs` with a client request UUID, 1–200 unique image/generation/current-or-saved adjustment snapshots, and explicit format/quality/resize/sRGB/metadata/naming settings -> 202 job. This route alone allows at most 2 MiB; other normal request limits remain 64 KiB.
+- GET `/api/export/jobs/{id}` and GET `/api/export/requests/{request_id}` -> bounded public job state, per-photo outcomes, exact output names/dimensions and artifact links. Pending admission returns 425 + Retry-After; cancelled-before-admission returns 410. Request-only 404 after a lost POST is not proof of nonacceptance.
+- POST `/api/export/jobs/{id}/cancel` cooperatively cancels work. POST `/api/export/requests/{request_id}/cancel` acknowledges `{request_id,cancelled:true,job:Job|null}` and prevents delayed admission for a cancelled identifier. Cancellation markers are bounded to 200 with one-hour retention.
+- GET `/api/export/jobs/{id}/files/{item_id}` streams a pinned native attachment. GET `/api/export/jobs/{id}/archive` streams a ZIP_STORED archive of successes plus an all-target manifest. POST the archive URL retries only ZIP creation; no photo rerender. DELETE `/api/export/jobs/{id}` explicitly discards terminal results, not originals/edits.
+
+One export/stack admission and one rendered photo at a time; status/cancel avoid the heavy lock. Resize is shrink-only after full editing with canonical frame dimensions and shared half-up rounding. Fixed output remains 8-bit embedded sRGB with source EXIF/GPS stripped. Source-context validation extends through encoding and precedes output publication. Source-specific failures do not stop valid peers; spool infrastructure errors can.
+
+The UI retains one current result and requires explicit named discard before another preparation, avoiding inaccessible retained jobs on admission rejection. It resumes tracking before lock-blocked catalog/preview requests, never automatically duplicates an uncertain POST, and does not treat a clicked link as proof of browser disk save. Temporary spool limits, expiry, idempotency, cleanup ownership and the complete strict JSON types are in the [batch-export contract](BATCH-EXPORT-CONTRACT.md); use instructions are in the [guide](BATCH-EXPORT.md).
+
 ## Stacking extensions
 
 Image records additionally expose `kind: original|hdr|focus|noise` and mode-specific provenance. Derived results export from their stored linear master rather than a source original. HDR adjustments include the tone-mapping extensions in its contract; focus/noise use ordinary defaults.

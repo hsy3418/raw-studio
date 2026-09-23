@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { singleExport } from './export-ui.js';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -51,12 +52,7 @@ async function cleanup(page, request, owned) {
   for (const id of owned) expect((await request.delete(`/api/images/${id}`, { timeout: 120000 })).status()).toBe(204);
 }
 async function download(page) {
-  await page.getByRole('button', { name: 'Export', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Export photograph' });
-  await dialog.getByRole('combobox', { name: 'File format' }).selectOption('png');
-  const event = page.waitForEvent('download', { timeout: 120000 });
-  await dialog.getByRole('button', { name: 'Download image', exact: true }).click();
-  const result = await event; expect(await result.failure()).toBeNull();
+  const result = await singleExport(page, { format: 'png' });
   return { bytes: await fs.readFile(await result.path()), filename: result.suggestedFilename() };
 }
 function compareImage(bytes, other) {

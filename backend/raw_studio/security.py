@@ -14,6 +14,16 @@ class LocalOnlyMiddleware:
 
     async def __call__(self, scope, receive, send):
         if scope["type"] == "http":
+            if scope["path"].startswith("/api/export/"):
+                original_send = send
+
+                async def no_store_send(message):
+                    if message["type"] == "http.response.start":
+                        from starlette.datastructures import MutableHeaders
+                        MutableHeaders(scope=message)["Cache-Control"] = "no-store"
+                    await original_send(message)
+
+                send = no_store_send
             headers = dict(scope["headers"])
             host = headers.get(b"host", b"").decode("latin-1").split(":")[0]
             if host not in {"localhost", "127.0.0.1"}:
@@ -28,6 +38,8 @@ class LocalOnlyMiddleware:
                 await JSONResponse({"detail": "Origin not allowed"}, 403)(scope, receive, send)
                 return
             limit = MAX_REQUEST_BYTES if scope["path"] == "/api/images" else 64 * 1024
+            if scope["path"] == "/api/export/jobs" and scope["method"] == "POST":
+                limit = 2 * 1024 * 1024
             try:
                 length = int(headers.get(b"content-length", b"0"))
                 if length < 0:
