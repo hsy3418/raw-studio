@@ -17,7 +17,7 @@ function server(initial: ImageRecord[] = [photo('a')]) {
     if (url === '/api/images' && init?.method === 'POST') {
       const file = (init.body as FormData).get('file') as File;
       if (file.name === 'broken.jpg') return new Response(JSON.stringify({ detail: 'Damaged image data' }), { status: 422 });
-      const image = photo(file.name.replace('.jpg', '')); images.push(image); return new Response(JSON.stringify(image));
+      const image = photo(file.name.replace('.jpg', '')); images.push(image); return new Response(JSON.stringify(image), { status: 201 });
     }
     if (url === '/api/images') return new Response(JSON.stringify(images));
     if (init?.method === 'DELETE') { const index = images.findIndex(image => image.id === url.split('/')[3].split('?')[0]); images.splice(index, 1); return new Response(null, { status: 204 }); }

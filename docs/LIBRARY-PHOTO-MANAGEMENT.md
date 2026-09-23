@@ -33,6 +33,6 @@ Narrow-screen result feedback uses document/header flow instead of covering phot
 
 ## Deliberate limits
 
-- This correction does **not** implement duplicate detection or automatic deduplication. Reimporting identical bytes still creates an independent copy. That needs an explicit skip-versus-alternate-copy policy, not silent merging of edited records.
+- [Duplicate-aware import](DUPLICATE-IMPORT.md) skips confirmed exact-byte duplicates by default and offers an explicit independent-copy choice. It never merges existing edits or treats visual similarity as a duplicate.
 - There is no delete-from-external-disk action, recycle bin, undo-removal, cloud import, or native Mac rewrite.
 - Local Linux browser checks and macOS CI establish different things; a passed CI job is not a target-Mac interactive-performance measurement.

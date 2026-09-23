@@ -5,7 +5,7 @@ import { EditReuseMenu } from './EditReuseMenu';
 import { EditTransferDialog } from './EditTransferDialog';
 import { PresetDialog } from './PresetDialog';
 import type { EditTarget, EditTransfer } from './edit-transfer';
-import { Editor, type EditorState, type ImportResult, type RemovalResult } from './editor';
+import { Editor, type EditorState, type ImportResult, type ImportCopyChoice, type RemovalResult } from './editor';
 import { ImportResults } from './ImportResults';
 import { Library, PAGE_SIZE } from './Library';
 import { Comparison } from './Comparison';
@@ -59,7 +59,10 @@ export default function App() {
   const importEpoch = useRef(0);
   const importPending = useRef(false);
   const mounted = useRef(true);
-  const [importResult, setImportResult] = useState<(ImportResult & { added: { id: string; filename: string }[] }) | null>(null);
+  type ImportReport = ImportResult & { added: { id: string; filename: string }[]; copyAttempted?: boolean };
+  const [importResult, setImportResult] = useState<ImportReport | null>(null);
+  const retainedImport = useRef<ImportReport | null>(null);
+  function retainImport(result: ImportReport | null) { retainedImport.current = result; setImportResult(result); }
   const [openResults, setOpenResults] = useState<'import' | 'removal' | null>(null);
   const importResultsTrigger = useRef<HTMLButtonElement>(null);
   const removalResultsTrigger = useRef<HTMLButtonElement>(null);
@@ -78,7 +81,7 @@ export default function App() {
     const target = destination === 'panel' ? resultsPanel.current
       : destination === 'import' ? importResultsTrigger.current : removalResultsTrigger.current;
     target?.focus({ preventScroll: true });
-  }, [openResults]);
+  }, [openResults, importResult]);
   const [folderView, setFolderView] = useState(readFolderView);
   const folders = folderView.mode === 'folders';
   const setFolders = (folders: boolean) => { ++navigationEpoch.current; closeComparison(false); cancelFolderOpen(); setFolderView(current => ({ ...current, mode: folders ? 'folders' : 'catalog' })); };
@@ -426,10 +429,10 @@ export default function App() {
       const live = editor.getSnapshot();
       // Replace only this import's legacy error banner, never a save/service error.
       if (outcome.failed.length && live.error === outcome.failed.map(error => `${error.filename}: ${error.message}`).join(' · ')) editor.dismissError();
-      setImportResult({ ...outcome, added: outcome.addedIds.map(id => ({ id, filename: live.images.find(image => image.id === id)?.filename ?? id })) });
+      retainImport({ ...outcome, added: outcome.addedIds.map(id => ({ id, filename: live.images.find(image => image.id === id)?.filename ?? id })) });
       // Develop already activates the addition; keep its photograph and filmstrip reachable.
       // Failures still open immediately with file-specific recovery.
-      setOpenResults(catalogImport || outcome.failed.length ? 'import' : null);
+      setOpenResults(catalogImport || outcome.failed.length || outcome.duplicates?.length || outcome.checkIncomplete?.length ? 'import' : null);
       if (firstCatalogImport && origin === navigationEpoch.current) {
         showImported(outcome.addedIds, false);
         setOpenResults('import');
@@ -438,6 +441,38 @@ export default function App() {
       if (token === importEpoch.current) importPending.current = false;
     }
   };
+  const copyOrigin = navigationEpoch.current;
+  function matchingDuplicateIds(report: ImportReport, images: readonly ImageRecord[]) {
+    return report.duplicates?.filter(item => images.some(image => image.id === item.image.id
+      && image.source?.generation === item.image.source?.generation)).map(item => item.image.id) ?? [];
+  }
+  function showImportResults(ids: readonly string[]) {
+    if (!mounted.current || importDisabled || !importResult || retainedImport.current !== importResult) return;
+    const existing = matchingDuplicateIds(importResult, editor.getSnapshot().images);
+    showImported(ids.filter(id => importResult.addedIds.includes(id) || existing.includes(id)));
+  }
+  async function importAnotherCopy(duplicate: ImportCopyChoice) {
+    const report = importResult;
+    if (!mounted.current || importDisabled || importPending.current || !report
+      || retainedImport.current !== report || copyOrigin !== navigationEpoch.current || ![...(report.duplicates ?? []), ...(report.checkIncomplete ?? [])].includes(duplicate)) return;
+    importPending.current = true;
+    const token = importEpoch.current;
+    const focusedCopy = resultsPanel.current?.contains(document.activeElement) ? document.activeElement : null;
+    try {
+      const outcome = await editor.importFiles([duplicate.file], { activate: false, duplicatePolicy: 'copy' });
+      if (!mounted.current || token !== importEpoch.current || retainedImport.current !== report || !outcome) return;
+      const live = editor.getSnapshot();
+      const duplicates = (report.duplicates ?? []).filter(item => item !== duplicate).concat(outcome.duplicates ?? []);
+      const checkIncomplete = (report.checkIncomplete ?? []).filter(item => item !== duplicate).concat(outcome.checkIncomplete ?? []);
+      const { duplicates: _previous, checkIncomplete: _checks, ...previous } = report;
+      if (focusedCopy && document.activeElement === focusedCopy && resultsPanel.current && copyOrigin === navigationEpoch.current) resultsFocus.current = 'panel';
+      retainImport({ ...previous, copyAttempted: true, addedIds: [...report.addedIds, ...outcome.addedIds],
+        added: [...report.added, ...outcome.addedIds.map(id => ({ id, filename: live.images.find(image => image.id === id)?.filename ?? id }))],
+        failed: [...report.failed, ...outcome.failed], ...(duplicates.length ? { duplicates } : {}), ...(checkIncomplete.length ? { checkIncomplete } : {}) });
+    } finally {
+      if (token === importEpoch.current) importPending.current = false;
+    }
+  }
   async function openInDevelop(id: string) {
     if (busy || state.loading || comparison) return;
     const sequence = queryCatalog(editor.getSnapshot().images, view).map(image => image.id);
@@ -516,7 +551,7 @@ export default function App() {
         <button className="primary" disabled={!!comparison || busy || state.loading || reuseIds.length < 1 || reuseIds.length > 200 || modal !== null} onClick={openExport}>Export</button>
         {(state.exportBusy || state.exportJob || state.exportError) && <button onClick={() => setModal('export-progress')}>Export progress</button>}
       </div>
-    {importResult && openResults === 'import' && <ImportResults sectionRef={resultsPanel} result={importResult} survivingIds={importResult.addedIds.filter(id => state.images.some(image => image.id === id))} disabled={importDisabled} onShow={showImported} onChoose={() => fileInput.current?.click()} onHide={() => hideResults('import')} />}
+    {importResult && openResults === 'import' && <ImportResults key={importEpoch.current} sectionRef={resultsPanel} result={importResult} survivingIds={importResult.addedIds.filter(id => state.images.some(image => image.id === id))} existingIds={matchingDuplicateIds(importResult, state.images)} disabled={importDisabled} expanded={importResult.copyAttempted} onCopy={importAnotherCopy} onShow={showImportResults} onChoose={() => fileInput.current?.click()} onHide={() => hideResults('import')} />}
     {removalResult && openResults === 'removal' && <section ref={resultsPanel} tabIndex={-1} className="library-operation-results" aria-label="Removal results">
       <div className="library-result-heading"><p role="status">Removal complete · {removalResult.removed.length} removed · {removalResult.failed.length} failed</p><button aria-label="Hide removal results" onClick={() => hideResults('removal')}>×</button></div>
       {!!removalResult.failed.length && <><p>Failed photographs remain selected. Check these errors before trying again.</p><ul>{removalResult.failed.map(error => <li key={error.id}>{error.filename}: {error.message}</li>)}</ul></>}

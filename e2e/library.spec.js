@@ -89,9 +89,10 @@ test('many synthetic imports stay in a bounded scrollable filmstrip with honest 
   await page.goto('/');
   await expect(page.getByRole('button', { name: 'Import', exact: true })).toBeEnabled();
   const baseline = await (await request.get('/api/images')).json();
-  const buffer = await syntheticPng(page);
   const batch = randomUUID();
-  const files = Array.from({ length: 12 }, (_, i) => ({ name: `synthetic-library-batch-${batch}-${i}.png`, mimeType: 'image/png', buffer }));
+  // This is a many-photo layout test; distinct colors make the sources truly
+  // different instead of depending on silently importing identical copies.
+  const files = await Promise.all(Array.from({ length: 12 }, async (_, i) => ({ name: `synthetic-library-batch-${batch}-${i}.png`, mimeType: 'image/png', buffer: await syntheticPng(page, `rgb(${90+i}, 150, 97)`) })));
   const ids = [];
   const uploads = [];
   page.on('response', response => {

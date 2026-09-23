@@ -4,6 +4,15 @@ export class APIError extends Error {
   constructor(message: string, public status: number) { super(message); }
 }
 
+// Only the marked 503 establishes that publication did not happen.
+export class ImportCheckIncomplete extends APIError {
+  constructor(message: string) { super(message, 503); this.name = 'ImportCheckIncomplete'; }
+}
+
+export class DuplicateImport extends Error {
+  constructor(public image: ImageRecord) { super('This photograph is already in the library.'); this.name = 'DuplicateImport'; }
+}
+
 async function checked(response: Response): Promise<Response> {
   if (response.ok) return response;
   let message = `Request failed (${response.status}). Please try again.`;
@@ -57,10 +66,26 @@ export const api = {
     return (await checked(await fetch(`/api${imagePath(id)}/hdr-master`, { method: 'GET' }))).blob();
   },
   health: () => json<import('./types').Health>('/health', 'GET'),
-  async import(file: File): Promise<ImageRecord> {
+  async import(file: File, policy: 'skip' | 'copy' = 'skip'): Promise<ImageRecord> {
     const body = new FormData();
     body.append('file', file);
-    return (await checked(await fetch('/api/images', { method: 'POST', body }))).json();
+    const response = await fetch('/api/images', { method: 'POST', headers: { 'X-Import-Duplicate-Policy': policy }, body });
+    try { await checked(response); } catch (error) {
+      if (response.status === 503 && response.headers.get('X-Import-Outcome') === 'check-incomplete' && error instanceof APIError) {
+        throw new ImportCheckIncomplete(error.message);
+      }
+      throw error;
+    }
+    const invalid = () => new APIError('Import outcome could not be verified. Check Catalog before retrying.', response.status);
+    const image = await response.json().catch(() => { throw invalid(); });
+    if (response.status === 201) return image;
+    if (response.status === 200 && response.headers.get('X-Import-Outcome') === 'duplicate'
+      && image && typeof image.id === 'string' && image.id.length > 0
+      && typeof image.filename === 'string' && image.filename.length > 0
+      && Number.isInteger(image.width) && image.width > 0 && Number.isInteger(image.height) && image.height > 0
+      && typeof image.is_raw === 'boolean' && typeof image.created_at === 'string'
+      && image.adjustments && typeof image.adjustments === 'object' && !Array.isArray(image.adjustments)) throw new DuplicateImport(image);
+    throw invalid();
   },
   async export(id: string, adjustments: Adjustments, format: 'jpeg' | 'png', quality = 95): Promise<Blob> {
     const response = await fetch(`/api${imagePath(id)}/export`, {

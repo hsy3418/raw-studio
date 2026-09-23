@@ -5,13 +5,14 @@ import shutil
 import threading
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Literal
 from uuid import UUID, uuid4
 
 import anyio
 import numpy as np
 import rawpy
 import tifffile
-from fastapi import FastAPI, HTTPException, Query, Request, Response, UploadFile
+from fastapi import FastAPI, Header, HTTPException, Query, Request, Response, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, StreamingResponse
 
@@ -24,6 +25,7 @@ from .folder_browser import BrowserEntries, BrowserPath, FolderNavigator, truste
 from .folders import FolderPath, FolderRegistry
 from .hdr_jobs import HDRJobs
 from .imaging import decode, downsample, export_image, preview_payload
+from .imports import find_duplicate, import_stage, regular_file
 from .lens import lens_profiles, validate_lens
 from .models import (
     Adjustments,
@@ -41,7 +43,7 @@ from .presets import PortablePreset, PresetStore, RenamePreset
 from .preview_process import cancellation_scope
 from .security import LocalOnlyMiddleware
 from .source_cache import SourceCache
-from .sources import relative_parts, source_context
+from .sources import DescriptorSource, relative_parts, source_context, stat_identity
 from .storage import image_lock, load_record, save_record, sync_directory
 from .thumbnails import get_thumbnail
 from .white_balance import white_balance_payload
@@ -265,29 +267,43 @@ def create_app(data_dir=None, *, places_factory=trusted_places):
                                  'X-Thumbnail-Kind': kind})
 
     @app.post("/api/images", status_code=201)
-    def import_image(file: UploadFile):
-        extension = Path(file.filename or "").suffix.lower()
-        if extension not in RAW_EXTENSIONS | IMAGE_EXTENSIONS:
-            raise HTTPException(415, "Unsupported file extension")
-        with HEAVY_LOCK:
+    def import_image(file: UploadFile, response: Response,
+                     x_import_duplicate_policy: Literal["skip", "copy"] | None = Header(default=None)):
+        try:
+            extension = Path(file.filename or "").suffix.lower()
+            if extension not in RAW_EXTENSIONS | IMAGE_EXTENSIONS:
+                raise HTTPException(415, "Unsupported file extension")
+            if file.size is not None and file.size > MAX_UPLOAD_BYTES:
+                raise HTTPException(413, "File exceeds the 64 MiB upload limit")
             image_id = str(uuid4())
-            folder = storage / image_id
-            folder.mkdir(parents=True)
-            try:
-                original = folder / "original"
-                with original.open("wb") as target:
+            with HEAVY_LOCK, import_stage(storage, image_id) as stage:
+                with stage.create_file("original") as target:
                     total = 0
-                    while chunk := file.file.read(1024 * 1024):
+                    digest = hashlib.sha256()
+                    while chunk := file.file.read(min(1024 * 1024, MAX_UPLOAD_BYTES + 1 - total)):
                         total += len(chunk)
                         if total > MAX_UPLOAD_BYTES:
                             raise HTTPException(413, "File exceeds the 64 MiB upload limit")
+                        digest.update(chunk)
                         target.write(chunk)
                     target.flush()
                     os.fsync(target.fileno())
+                    original_identity = stat_identity(os.fstat(target.fileno()))
+                if x_import_duplicate_policy == "skip":
+                    record = find_duplicate(storage, total, digest.hexdigest())
+                    if record is not None:
+                        response.status_code = 200
+                        response.headers["X-Import-Outcome"] = "duplicate"
+                        return record
                 is_raw = extension in RAW_EXTENSIONS
-                linear = decode(original, is_raw)
-                height, width = linear.shape[:2]
-                capture = capture_metadata(original, include_lens=True)
+                with regular_file(stage.fd, "original") as (source_fd, info):
+                    if stat_identity(info) != original_identity:
+                        raise HTTPException(503, "Import source changed before decoding")
+                    source = DescriptorSource(source_fd)
+                    linear = decode(source, is_raw)
+                    height, width = linear.shape[:2]
+                    capture = capture_metadata(source, include_lens=True)
+                stage.validate()
                 record = {
                     "id": image_id,
                     "filename": file.filename,
@@ -302,14 +318,18 @@ def create_app(data_dir=None, *, places_factory=trusted_places):
                     "adjustments": Adjustments().model_dump(),
                     "review": Review().model_dump(),
                 }
-                np.save(folder / "preview.npy", downsample(linear), allow_pickle=False)
-                save_record(folder, record)
+                with stage.create_file("preview.npy") as preview:
+                    np.save(preview, downsample(linear), allow_pickle=False)
+                    preview.flush()
+                    os.fsync(preview.fileno())
+                stage.save_record(record)
+                stage.validate()
+                os.fsync(stage.root)
+                stage.published = True
+                response.headers["X-Import-Outcome"] = "added"
                 return record
-            except Exception:
-                shutil.rmtree(folder, ignore_errors=True)
-                raise
-            finally:
-                file.file.close()
+        finally:
+            file.file.close()
 
     @app.post("/api/images/{image_id}/preview")
     def preview(image_id: UUID, adjustments: Adjustments, response: Response):

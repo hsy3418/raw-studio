@@ -12,7 +12,7 @@ function mockServer(images: ImageRecord[] = []) {
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     let value: unknown;
     if (url === '/api/health') value = { status: 'ok', raw_supported: true, version: '0.1.0' };
-    else if (url === '/api/images' && init?.method === 'POST') value = photo();
+    else if (url === '/api/images' && init?.method === 'POST') return new Response(JSON.stringify(photo()), { status: 201 });
     else if (url === '/api/images') value = images;
     else if (url.endsWith('/preview')) value = rendered;
     else if (url.endsWith('/detail')) {
@@ -122,7 +122,7 @@ it('disables detail during import and hydrates imported legacy detail without a 
   }
   expect(screen.getByRole('button', { name: 'Reset detail' })).toBeDisabled();
   const legacy = photo('b'); delete legacy.adjustments.detail;
-  await act(async () => finish(new Response(JSON.stringify(legacy))));
+  await act(async () => finish(new Response(JSON.stringify(legacy), { status: 201 })));
   await waitFor(() => expect(screen.getByTestId('photo-preview')).toHaveAttribute('alt', 'Edited preview of b.CR2'));
   expect(screen.getByRole('slider', { name: 'Sharpening' })).toBeEnabled();
   expect(screen.getByRole('slider', { name: 'Sharpening' })).toHaveValue('0');

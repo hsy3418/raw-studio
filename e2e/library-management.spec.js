@@ -5,9 +5,11 @@ import fs from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 const root = fileURLToPath(new URL('..', import.meta.url));
 test.use({ actionTimeout: 5000 });
-function bytes() { return execFileSync(root + '.venv/bin/python', ['-c', 'from PIL import Image;import sys;Image.new("RGB",(96,64),(70,110,90)).save(sys.stdout.buffer,format="PNG")']); }
+// These cases model distinct sources, not duplicate imports. Encode an explicit
+// fixture identity while preserving the same decoded pixels and geometry.
+function bytes(name) { return execFileSync(root + '.venv/bin/python', ['-c', 'from PIL import Image,PngImagePlugin;import sys;info=PngImagePlugin.PngInfo();info.add_text("test-fixture",sys.argv[1]);Image.new("RGB",(96,64),(70,110,90)).save(sys.stdout.buffer,format="PNG",pnginfo=info)', name]); }
 async function imported(request, name) {
-  const response = await request.post('/api/images', { multipart: { file: { name, mimeType: 'image/png', buffer: bytes() } } });
+  const response = await request.post('/api/images', { multipart: { file: { name, mimeType: 'image/png', buffer: bytes(name) } } });
   expect(response.status()).toBe(201); return response.json();
 }
 const card = (page, name) => page.locator('.library-card').filter({ hasText: name });
@@ -15,7 +17,7 @@ async function picker(page, name, button = 'Add photos') {
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: button, exact: true }).click();
   const response = page.waitForResponse(r => new URL(r.url()).pathname === '/api/images' && r.request().method() === 'POST');
-  await (await chooser).setFiles({ name, mimeType: 'image/png', buffer: bytes() });
+  await (await chooser).setFiles({ name, mimeType: 'image/png', buffer: bytes(name) });
   const uploaded = await response; expect(uploaded.status()).toBe(201); return uploaded.json();
 }
 
@@ -117,7 +119,7 @@ test('mixed import retains success and offers file-specific recovery without Rec
     const name=`management-valid-${Date.now()}.png`;
     const chooser=page.waitForEvent('filechooser'); await page.getByRole('button', { name: 'Add photos', exact: true }).click();
     const success=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/images'&&r.request().method()==='POST'&&r.status()===201);
-    await (await chooser).setFiles([{name,mimeType:'image/png',buffer:bytes()},{name:'damaged-management.png',mimeType:'image/png',buffer:Buffer.from('deliberately corrupt image')}]);
+    await (await chooser).setFiles([{name,mimeType:'image/png',buffer:bytes(name)},{name:'damaged-management.png',mimeType:'image/png',buffer:Buffer.from('deliberately corrupt image')}]);
     owned.push(await (await success).json());
     await expect(page.getByText(/damaged-management.png.*damaged|damaged-management.png.*unsupported/)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Reconnect', exact: true })).toHaveCount(0);

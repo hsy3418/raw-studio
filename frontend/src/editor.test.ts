@@ -306,7 +306,7 @@ describe('editor lifecycle', () => {
       if (url === '/api/images' && init?.method === 'POST') {
         active++; maxActive = Math.max(maxActive, active);
         await Promise.resolve(); active--;
-        return response(record(`import-${++index}`));
+        return new Response(JSON.stringify(record(`import-${++index}`)), { status: 201 });
       }
       return original(url, init);
     });

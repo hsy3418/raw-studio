@@ -7,15 +7,18 @@ import fs from 'node:fs/promises';
 const python = fileURLToPath(new URL('../.venv/bin/python', import.meta.url));
 // Synthetic high-frequency texture, noise, halos and star shapes, not astro/camera quality evidence.
 function fixture() {
+  // Each navigation fixture is a distinct source file with identical pixels,
+  // rather than relying on silent exact-byte duplicate imports.
   return execFileSync(python, ['-c', `import sys,numpy as np
-from PIL import Image
+from PIL import Image,PngImagePlugin
 w,h=1800,1200
 y,x=np.indices((h,w)); rng=np.random.default_rng(7)
 a=np.stack([35+(x%2)*100+((x//40)%2)*30,40+(y%2)*100,40+((x+y)%2)*100],axis=-1).astype('float32')
 a+=rng.normal(0,5,a.shape)
 for cx,cy in [(900,600),(1050,650),(700,450)]:
  r=np.hypot(x-cx,y-cy); halo=70*np.exp(-r/12); star=((abs(x-cx)<2)&(abs(y-cy)<20))|((abs(y-cy)<2)&(abs(x-cx)<20)); a+=halo[:,:,None]; a[star]=240
-Image.fromarray(np.clip(a,0,255).astype('uint8')).save(sys.stdout.buffer,format='PNG')`], { timeout: 15000, maxBuffer: 15 * 1024 * 1024 });
+metadata=PngImagePlugin.PngInfo();metadata.add_text('test-fixture',sys.argv[1])
+Image.fromarray(np.clip(a,0,255).astype('uint8')).save(sys.stdout.buffer,format='PNG',pnginfo=metadata)`, randomUUID()], { timeout: 15000, maxBuffer: 15 * 1024 * 1024 });
 }
 async function upload(page, owned, input) {
   const response = page.waitForResponse(r => r.url().endsWith('/api/images') && r.request().method() === 'POST');

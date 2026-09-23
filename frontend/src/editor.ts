@@ -1,4 +1,4 @@
-import { api } from './api';
+import { api, DuplicateImport, ImportCheckIncomplete } from './api';
 import { exportApi, exportUUID, validExportSettings, validateExportJob, validateRequestCancellation } from './export-api';
 import type { ExportJob, ExportTarget, ExportSettings, ExportRequest } from './export-types';
 import { exportNames, exportDimensions } from './export-settings';
@@ -10,7 +10,8 @@ import { validateFocus } from './focus';
 import { validateNoise } from './noise';
 import { defaults, identityFrame, type Frame, type Adjustments, type Health, type NoiseJob, type NoiseRequest, type FocusJob, type FocusRequest, type HDRJob, type HDRRequest, type ImageRecord, type Preview } from './types';
 
-export interface ImportResult { addedIds: string[]; failed: { filename: string; message: string }[] }
+export interface ImportResult { addedIds: string[]; failed: { filename: string; message: string }[]; duplicates?: { file: File; image: ImageRecord }[]; checkIncomplete?: { file: File; message: string }[] }
+export type ImportCopyChoice = NonNullable<ImportResult['duplicates']>[number] | NonNullable<ImportResult['checkIncomplete']>[number];
 export interface RemovalResult { removed: string[]; failed: { id: string; filename: string; message: string }[] }
 export interface FolderBatch {
   status: 'running' | 'completed' | 'cancelled'; folderId: string; paths: readonly string[];
@@ -871,8 +872,9 @@ export class Editor {
       if (epoch === this.listEpoch) this.emit({ switching: false });
     }
   }
-  async importFiles(files: File[], options?: { activate?: boolean }): Promise<ImportResult | null> {
+  async importFiles(files: File[], options?: { activate?: boolean; duplicatePolicy?: 'skip' | 'copy' }): Promise<ImportResult | null> {
     if (this.disposed || this.stackBusy || !files.length || this.state.importing || this.state.switching || this.state.deleting || this.state.exporting || this.state.reviewBatch?.running) return null;
+    if (files.length > 200) { this.emit({ error: 'Choose 1–200 photographs per import.' }); return null; }
     const activate = options?.activate !== false;
     const queue = [...files];
     this.emit({ importing: 'Preparing import…', ...(activate ? { error: null } : {}) });
@@ -887,16 +889,32 @@ export class Editor {
       try {
         if (file.size > 64 * 1024 * 1024) throw new Error('File exceeds the 64 MiB import limit.');
         sent = true;
-        const image = await api.import(file);
+        const image = await (options?.duplicatePolicy ? api.import(file, options.duplicatePolicy) : api.import(file));
         if (this.disposed) return null;
         this.restoreSessions([image]);
         this.emit({ images: [image, ...this.state.images.filter((item) => item.id !== image.id)] });
         if (!result.addedIds.includes(image.id)) result.addedIds.push(image.id);
       } catch (error) {
         if (this.disposed) return null;
+        if (error instanceof DuplicateImport) {
+          // Stable linked IDs can now refer to another original. Reuse the session
+          // generation fence, preserving drafts/history only for the same generation.
+          this.restoreSessions([error.image]);
+          const current = this.state.images.find(image => image.id === error.image.id);
+          if (!current) this.emit({ images: [...this.state.images, error.image] });
+          else if (current.source?.generation !== error.image.source?.generation) {
+            this.emit({ images: this.state.images.map(image => image.id === error.image.id ? error.image : image) });
+          }
+          (result.duplicates ??= []).push({ file, image: error.image });
+          continue;
+        }
+        if (error instanceof ImportCheckIncomplete) {
+          (result.checkIncomplete ??= []).push({ file, message: error.message });
+          continue;
+        }
         const status = error && typeof error === 'object' && 'status' in error ? Number(error.status) : 0;
         const uncertain = sent && !(status >= 400 && status < 500);
-        result.failed.push({ filename: file.name, message: uncertain && !activate
+        result.failed.push({ filename: file.name, message: uncertain
           ? `Import outcome unknown: ${message(error)} Check Catalog before retrying; this upload will not be resent automatically.` : message(error) });
       }
     }

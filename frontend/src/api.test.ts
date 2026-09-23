@@ -119,7 +119,7 @@ describe('local API', () => {
     expect(await api.import(file)).toEqual({ id: 'uploaded' });
     const form = fetchMock.mock.calls[0][1].body as FormData;
     expect(form.get('file')).toBe(file);
-    expect(fetchMock.mock.calls[0][1].headers).toBeUndefined();
+    expect(fetchMock.mock.calls[0][1].headers).toEqual({ 'X-Import-Duplicate-Policy': 'skip' });
     const result = await api.export('uploaded', { exposure: 2 } as any, 'png', 95);
     expect(result.size).toBe(4);
     expect(fetchMock.mock.calls[1][1].body).toBe(JSON.stringify({ adjustments: { exposure: 2 }, format: 'png', quality: 95 }));

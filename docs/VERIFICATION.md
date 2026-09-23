@@ -1,6 +1,14 @@
 # Verification — Raw Studio
 
-## Library photo-management correction — current branch
+## Duplicate-aware importing — current branch
+
+- **1,677 backend tests**, **1,129 frontend tests across 76 files**, and **all 138 production-browser tests** passed locally; final complete runs had no failures/skips. Node22, TypeScript/production build and backend Ruff passed.
+- Independent final review passed after explicit ownership/no-overwrite/descriptor guards, generation-aware matches and strict check-incomplete recovery were verified. The repeated folder-preview failure now has deterministic Profiler regressions and a before-commit revision reset.
+- Six real chooser actions before/after confirm renamed duplicate skipping, preserved default photo geometry and accessible mobile feedback. Real Canon matching bypasses decode in backend tests and preserves original bytes in browser coverage.
+- Previous test storage restored hash-identically after the complete browser run. Exact pushed-head CI is recorded separately in the PR.
+- [Workflow and limits](DUPLICATE-IMPORT.md) · [Audit and run history](audits/duplicate-import/report.md) · [Machine-readable results](audits/duplicate-import/verification.json).
+
+## Library photo-management correction — prior feature
 
 - **1,601 backend tests passed**, zero failures/errors/skips, including generation-guarded removal under the mutation lock and preservation of linked originals.
 - **1,078 frontend tests across 72 files passed**, Node22; TypeScript/production build and backend Ruff passed.

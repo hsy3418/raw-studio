@@ -1,0 +1,248 @@
+{
+  "baselineIds": [],
+  "owned": [
+    "15016419-5efe-44df-acce-a64f6f92efaf",
+    "aa642a55-2571-4d74-bb46-0b0b8f752c79",
+    "c3c2bd2f-c00b-42fa-8f56-07d948bebc3f",
+    "e83ba638-9f72-42da-be0f-e8a81c76b963",
+    "2fdfbb34-d4b8-4787-9d07-3d80466ee603",
+    "92f6c706-fae3-4ef7-a471-149e625f7352"
+  ],
+  "samples": [
+    {
+      "phase": "1366-3f526e73-377d-4c73-a3fe-55573be42a97.png",
+      "viewport": {
+        "width": 1366,
+        "height": 900
+      },
+      "status": 201,
+      "ms": 79.03040700000008,
+      "catalogCount": 1,
+      "geometry": {
+        "scroll": 0,
+        "viewport": {
+          "width": 1366,
+          "height": 900
+        },
+        "card": {
+          "top": 387,
+          "bottom": 594.734375,
+          "width": 206.328125,
+          "height": 207.734375,
+          "hit": true
+        },
+        "filename": {
+          "top": 569.234375,
+          "bottom": 585.734375,
+          "width": 188.328125,
+          "height": 16.5,
+          "hit": true
+        },
+        "feedback": {
+          "top": 743.5,
+          "bottom": 868,
+          "width": 440,
+          "height": 124.5,
+          "hit": true
+        },
+        "text": "◉\nRAW\nSTUDIO\nLOCAL / 01\nLibrary\nDevelop\nImport\nExport\n\nImport complete · 1 added · 0 failed\n\n×\nShow imported photos\nImport filenames and options\nCatalog\nBrowse folders\nLibrary\n1 photographs\nAdd photos\nThumbnail size\nSmall\nMedium\nLarge\nOpen in Develop\nEdit reuse\nCompare selected\nSelect exactly two photographs in the current Catalog results.\nMerge\nSelect at least two originals to merge.\nRemove selected\n1 selected\nSelect all results\nClear selection\nSelection can span result pages.\nPick\nReject\nClear flag\nSet rating (optional)\nClear stars\n1 stars\n2 stars\n3 stars\n4 stars\n5 stars\nReject never deletes photographs\nAuto-advance\nCulling keyboard help\n\nSelect photographs, then Export.\n\nSearch filenames\nFilters\nIMAGE\n3f526e73-377d-4c73-a3fe-55573be42a97.png\nPrevious page\nPage 1 of 1 · 1 of 1 photographs\nNext page\nLocal processing. Original files untouched.\n8-bit sRGB export · No cloud"
+      }
+    },
+    {
+      "phase": "1366-3f526e73-377d-4c73-a3fe-55573be42a97-renamed.png",
+      "viewport": {
+        "width": 1366,
+        "height": 900
+      },
+      "status": 201,
+      "ms": 48.19032000000004,
+      "catalogCount": 2,
+      "geometry": {
+        "scroll": 0,
+        "viewport": {
+          "width": 1366,
+          "height": 900
+        },
+        "card": {
+          "top": 387,
+          "bottom": 594.734375,
+          "width": 206.328125,
+          "height": 207.734375,
+          "hit": true
+        },
+        "filename": {
+          "top": 569.234375,
+          "bottom": 585.734375,
+          "width": 188.328125,
+          "height": 16.5,
+          "hit": true
+        },
+        "feedback": {
+          "top": 743.5,
+          "bottom": 868,
+          "width": 440,
+          "height": 124.5,
+          "hit": true
+        },
+        "text": "◉\nRAW\nSTUDIO\nLOCAL / 01\nLibrary\nDevelop\nImport\nExport\n\nImport complete · 1 added · 0 failed\n\n×\nShow imported photos\nImport filenames and options\nCatalog\nBrowse folders\nLibrary\n2 photographs\nAdd photos\nThumbnail size\nSmall\nMedium\nLarge\nOpen in Develop\nEdit reuse\nCompare selected\nSelect exactly two photographs in the current Catalog results.\nMerge\nSelect at least two originals to merge.\nRemove selected\n1 selected\nSelect all results\nClear selection\nSelection can span result pages.\nPick\nReject\nClear flag\nSet rating (optional)\nClear stars\n1 stars\n2 stars\n3 stars\n4 stars\n5 stars\nReject never deletes photographs\nAuto-advance\nCulling keyboard help\n\nSelect photographs, then Export.\n\nSearch filenames\nFilters\nIMAGE\n3f526e73-377d-4c73-a3fe-55573be42a97-renamed.png\nIMAGE\n3f526e73-377d-4c73-a3fe-55573be42a97.png\nPrevious page\nPage 1 of 1 · 2 of 2 photographs\nNext page\nLocal processing. Original files untouched.\n8-bit sRGB export · No cloud"
+      }
+    },
+    {
+      "phase": "1280-ac6f2d0b-1957-4072-b224-d73f93946de6.png",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "status": 201,
+      "ms": 65.22001,
+      "catalogCount": 3,
+      "geometry": {
+        "scroll": 0,
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "card": {
+          "top": 387,
+          "bottom": 584,
+          "width": 192,
+          "height": 197,
+          "hit": true
+        },
+        "filename": {
+          "top": 558.5,
+          "bottom": 575,
+          "width": 174,
+          "height": 16.5,
+          "hit": true
+        },
+        "feedback": {
+          "top": 643.5,
+          "bottom": 768,
+          "width": 440,
+          "height": 124.5,
+          "hit": true
+        },
+        "text": "◉\nRAW\nSTUDIO\nLOCAL / 01\nLibrary\nDevelop\nImport\nExport\n\nImport complete · 1 added · 0 failed\n\n×\nShow imported photos\nImport filenames and options\nCatalog\nBrowse folders\nLibrary\n3 photographs\nAdd photos\nThumbnail size\nSmall\nMedium\nLarge\nOpen in Develop\nEdit reuse\nCompare selected\nSelect exactly two photographs in the current Catalog results.\nMerge\nSelect at least two originals to merge.\nRemove selected\n0 selected\nSelect all results\nClear selection\nSelection can span result pages.\nPick\nReject\nClear flag\nSet rating (optional)\nClear stars\n1 stars\n2 stars\n3 stars\n4 stars\n5 stars\nReject never deletes photographs\nAuto-advance\nCulling keyboard help\n\nSelect photographs, then Export.\n\nSearch filenames\nFilters\nIMAGE\nac6f2d0b-1957-4072-b224-d73f93946de6.png\nIMAGE\n3f526e73-377d-4c73-a3fe-55573be42a97-renamed.png\nIMAGE\n3f526e73-377d-4c73-a3fe-55573be42a97.png\nPrevious page\nPage 1 of 1 · 3 of 3 photographs\nNext page\nLocal processing. Original files untouched.\n8-bit sRGB export · No cloud"
+      }
+    },
+    {
+      "phase": "1280-ac6f2d0b-1957-4072-b224-d73f93946de6-renamed.png",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "status": 201,
+      "ms": 49.05234399999995,
+      "catalogCount": 4,
+      "geometry": {
+        "scroll": 0,
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "card": {
+          "top": 387,
+          "bottom": 584,
+          "width": 192,
+          "height": 197,
+          "hit": true
+        },
+        "filename": {
+          "top": 558.5,
+          "bottom": 575,
+          "width": 174,
+          "height": 16.5,
+          "hit": true
+        },
+        "feedback": {
+          "top": 643.5,
+          "bottom": 768,
+          "width": 440,
+          "height": 124.5,
+          "hit": true
+        },
+        "text": "◉\nRAW\nSTUDIO\nLOCAL / 01\nLibrary\nDevelop\nImport\nExport\n\nImport complete · 1 added · 0 failed\n\n×\nShow imported photos\nImport filenames and options\nCatalog\nBrowse folders\nLibrary\n4 photographs\nAdd photos\nThumbnail size\nSmall\nMedium\nLarge\nOpen in Develop\nEdit reuse\nCompare selected\nSelect exactly two photographs in the current Catalog results.\nMerge\nSelect at least two originals to merge.\nRemove selected\n0 selected\nSelect all results\nClear selection\nSelection can span result pages.\nPick\nReject\nClear flag\nSet rating (optional)\nClear stars\n1 stars\n2 stars\n3 stars\n4 stars\n5 stars\nReject never deletes photographs\nAuto-advance\nCulling keyboard help\n\nSelect photographs, then Export.\n\nSearch filenames\nFilters\nIMAGE\nac6f2d0b-1957-4072-b224-d73f93946de6-renamed.png\nIMAGE\nac6f2d0b-1957-4072-b224-d73f93946de6.png\nIMAGE\n3f526e73-377d-4c73-a3fe-55573be42a97-renamed.png\nIMAGE\n3f526e73-377d-4c73-a3fe-55573be42a97.png\nPrevious page\nPage 1 of 1 · 4 of 4 photographs\nNext page\nLocal processing. Original files untouched.\n8-bit sRGB export · No cloud"
+      }
+    },
+    {
+      "phase": "390-32b16260-fd14-41eb-b204-04c8e2aeb5e1.png",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "status": 201,
+      "ms": 75.60857299999998,
+      "catalogCount": 5,
+      "geometry": {
+        "scroll": 0,
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "card": {
+          "top": 649,
+          "bottom": 835.5,
+          "width": 178,
+          "height": 186.5,
+          "hit": true
+        },
+        "filename": {
+          "top": 810,
+          "bottom": 826.5,
+          "width": 160,
+          "height": 16.5,
+          "hit": true
+        },
+        "feedback": {
+          "top": 96,
+          "bottom": 170.5,
+          "width": 358,
+          "height": 74.5,
+          "hit": true
+        },
+        "text": "◉\nRAW\nLibrary\nDevelop\nImport\nExport\n\nImport complete · 1 added · 0 failed\n\n×\nShow imported photos\nImport filenames and options\nCatalog\nBrowse folders\nLibrary\n5 photographs\nAdd photos\nThumbnail size\nSmall\nMedium\nLarge\nOpen in Develop\nEdit reuse\nCompare selected\nSelect exactly two photographs in the current Catalog results.\nMerge\nSelect at least two originals to merge.\nRemove selected\n0 selected\nSelect all results\nClear selection\nPick\nReject\nClear flag\nSet rating (optional)\nClear stars\n1 stars\n2 stars\n3 stars\n4 stars\n5 stars\nReject never deletes photographs\nAuto-advance\nCulling keyboard help\n\nSelect photographs, then Export.\n\nSearch filenames\nFilters\nIMAGE\n32b16260-fd14-41eb-b204-04c8e2aeb5e1.png\nIMAGE\nac6f2d0b-1957-4072-b224-d73f93946de6-renamed.png\nIMAGE\nac6f2d0b-1957-4072-b224-d73f93946de6.png\nIMAGE\n3f526e73-377d-4c73-a3fe-55573be42a97-renamed.png\nIMAGE\n3f526e73-377d-4c73-a3fe-55573be42a97.png\nPrevious page\nPage 1 of 1 · 5 of 5 photographs\nNext page\nLocal processing. Original files untouched.\n8-bit sRGB export · No cloud"
+      }
+    },
+    {
+      "phase": "390-32b16260-fd14-41eb-b204-04c8e2aeb5e1-renamed.png",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "status": 201,
+      "ms": 59.32526400000006,
+      "catalogCount": 6,
+      "geometry": {
+        "scroll": 0,
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "card": {
+          "top": 649,
+          "bottom": 835.5,
+          "width": 178,
+          "height": 186.5,
+          "hit": true
+        },
+        "filename": {
+          "top": 810,
+          "bottom": 826.5,
+          "width": 160,
+          "height": 16.5,
+          "hit": true
+        },
+        "feedback": {
+          "top": 96,
+          "bottom": 170.5,
+          "width": 358,
+          "height": 74.5,
+          "hit": true
+        },
+        "text": "◉\nRAW\nLibrary\nDevelop\nImport\nExport\n\nImport complete · 1 added · 0 failed\n\n×\nShow imported photos\nImport filenames and options\nCatalog\nBrowse folders\nLibrary\n6 photographs\nAdd photos\nThumbnail size\nSmall\nMedium\nLarge\nOpen in Develop\nEdit reuse\nCompare selected\nSelect exactly two photographs in the current Catalog results.\nMerge\nSelect at least two originals to merge.\nRemove selected\n0 selected\nSelect all results\nClear selection\nPick\nReject\nClear flag\nSet rating (optional)\nClear stars\n1 stars\n2 stars\n3 stars\n4 stars\n5 stars\nReject never deletes photographs\nAuto-advance\nCulling keyboard help\n\nSelect photographs, then Export.\n\nSearch filenames\nFilters\nIMAGE\n32b16260-fd14-41eb-b204-04c8e2aeb5e1-renamed.png\nIMAGE\n32b16260-fd14-41eb-b204-04c8e2aeb5e1.png\nIMAGE\nac6f2d0b-1957-4072-b224-d73f93946de6-renamed.png\nIMAGE\nac6f2d0b-1957-4072-b224-d73f93946de6.png\nIMAGE\n3f526e73-377d-4c73-a3fe-55573be42a97-renamed.png\nIMAGE\n3f526e73-377d-4c73-a3fe-55573be42a97.png\nPrevious page\nPage 1 of 1 · 6 of 6 photographs\nNext page\nLocal processing. Original files untouched.\n8-bit sRGB export · No cloud"
+      }
+    }
+  ],
+  "events": []
+}
