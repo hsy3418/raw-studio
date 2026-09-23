@@ -1,0 +1,18 @@
+{
+  "recorded_pids": [
+    697791,
+    697861,
+    697871,
+    698099
+  ],
+  "recorded_pids_gone": true,
+  "live_uvicorn": [],
+  "port_8000_reuse_bind": true,
+  "listener_output": "State Recv-Q Send-Q Local Address:Port Peer Address:PortProcess\n",
+  "baseline_scratch_before": [],
+  "baseline_scratch_after": [],
+  "feature_scratch_removed": true,
+  "layout_storage_file_count": 0,
+  "prior_test_storage_restored_equal": true,
+  "harness_bundle_storage_identity_equal": true
+}

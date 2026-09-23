@@ -1,0 +1,42 @@
+@layer components {
+  .edit-reuse-menu { position: relative; display: inline-flex; }
+  .edit-reuse-menu [role="menu"] { position: absolute; left: 0; right: auto; top: calc(100% + 4px); z-index: 40; min-width: 160px; padding: 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel, #222720); box-shadow: 0 8px 24px #0006; }
+  .edit-reuse-menu [role="menuitem"] { display: block; width: 100%; text-align: left; }
+  .dialog:has(.edit-transfer-dialog, .preset-dialog, .preset-confirmation) { width: min(620px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; }
+  .edit-transfer-dialog, .preset-dialog, .preset-confirmation { min-width: 0; overflow-wrap: anywhere; }
+  .reuse-targets { max-height: 140px; overflow-y: auto; padding-left: 22px; }
+  .reuse-categories { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px; border: 1px solid var(--line); padding: 10px; margin: 12px 0 8px; }
+  .reuse-categories label { display: flex; gap: 8px; align-items: center; min-height: 30px; }
+  .reuse-categories input { flex: 0 0 auto; width: 16px; height: 16px; }
+  .reuse-categories label:has(input:disabled) { opacity: .55; }
+  .preset-dialog-body > label { display: grid; gap: 6px; margin: 12px 0; }
+  .preset-dialog-body > label > input, .preset-dialog select { width: 100%; min-width: 0; max-width: 100%; padding: 8px; color: var(--text); background: var(--canvas); border: 1px solid var(--line); border-radius: 4px; }
+  .reuse-actions, .edit-transfer-dialog .dialog-actions, .preset-dialog .dialog-actions, .preset-confirmation .dialog-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  /* Header and actions stay in view while only the preset form scrolls. */
+  .dialog[open]:has(.preset-dialog) { display: flex; flex-direction: column; overflow: hidden; }
+  .dialog:has(.preset-dialog) > .dialog-header { flex-shrink: 0; }
+  .preset-dialog { display: flex; flex-direction: column; min-height: 0; }
+  .preset-dialog-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .preset-dialog > .dialog-actions { flex-shrink: 0; padding-top: 12px; }
+  /* Transient foreground results do not resize the photograph or the catalog. */
+  .edit-reuse-results { position: fixed; z-index: 40; right: 16px; bottom: 32px; width: min(520px, calc(100vw - 32px)); max-height: min(50dvh, 420px); display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); box-shadow: 0 8px 24px #0006; overflow: hidden; font-size: 12px; overflow-wrap: anywhere; }
+  .edit-reuse-results > p { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .edit-reuse-result-controls { display: flex; flex-wrap: wrap; gap: 8px; flex-shrink: 0; }
+  .edit-reuse-result-controls button { min-height: 40px; }
+  .edit-reuse-results > progress { width: 100%; flex-shrink: 0; }
+  .edit-reuse-results > ul { min-height: 0; max-height: 24dvh; overflow-y: auto; overscroll-behavior: contain; margin: 0; padding-left: 18px; }
+  .edit-reuse-reopen { position: fixed; z-index: 40; right: 16px; bottom: 32px; min-height: 40px; }
+  .preset-dialog section { margin-top: 16px; padding-top: 4px; border-top: 1px solid var(--line); }
+  .edit-transfer-dialog .panel-note, .preset-dialog .panel-note { font-size: 12px; line-height: 1.5; }
+}
+@layer responsive {
+  @media (max-width: 520px) {
+    .dialog:has(.edit-transfer-dialog, .preset-dialog, .preset-confirmation) { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); padding: 16px; }
+    .edit-toolbar { gap: 4px; }
+    .history-actions { gap: 3px; }
+    .history-actions button[aria-label="Undo"] > span, .history-actions button[aria-label="Redo"] > span { display: none; }
+    .history-actions button[aria-label="Undo"], .history-actions button[aria-label="Redo"] { min-width: 30px; }
+    .reuse-categories { gap: 4px 8px; padding: 8px; }
+    .reuse-actions button { flex: 1 1 auto; }
+  }
+}

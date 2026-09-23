@@ -13,6 +13,12 @@ Feature delivery includes a before/after performance check and an exploratory UX
 
 ## Current evidence and priorities
 
+### Selective reuse and presets
+
+[Final before/after report](audits/reuse-final/report.md): desktop two-target paste median 141.76ms and preset apply 114.77ms (n=3, automation-inclusive click-to-terminal readiness). One apply in flight; each changed Catalog target refetches one thumbnail, never a full preview/detail. Baseline traffic 279→285 with thumbnails unchanged at 165: six exact-target recovery GETs. Native decode counts/cache bounds unchanged. Desktop return median 22.58→37.15ms is retained as an observed cost needing more controlled samples, not disguised as an improvement.
+
+The audit found and corrected negative-left menus, initially scrolled Presets, below-fold mobile cancellation and an added mobile toolbar row. Final fitted-photo geometry matches the baseline at all three viewports. [Layout RED→GREEN](audits/reuse-layout/report.md) records the scroll-normalization correction and live pre-click hit tests. Existing Library density/hidden-preview work remain. Generated error-context Markdown has trailing whitespace normalized for repository checks; raw JSON/screenshots/trace archives are unchanged.
+
 ### Addressed with comparison
 
 - Two-photo RAW cache thrashing: fixed-size 512×512 alternating pair median fell from 4,117.28 to 365.19 ms in three Linux cycles; six warm native decodes became zero. Cold pair stayed about 4.1 s. This is two copies of one Canon scene, not broad camera performance evidence.

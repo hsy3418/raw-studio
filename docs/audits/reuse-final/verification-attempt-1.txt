@@ -1,0 +1,5 @@
+Post-aggregation observer verification attempt (not a product measurement or harness run).
+execute_code failed to compile before executing any statements:
+SyntaxError: closing parenthesis ')' does not match opening parenthesis '{'
+Cause: missing closing brace in the final inline print expression.
+No measurements, files or application state were changed by that attempt; existing successful probe samples remain valid. Corrected observer verification is recorded separately in verification.json.

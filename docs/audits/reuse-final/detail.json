@@ -1,0 +1,537 @@
+{
+  "requests": [
+    {
+      "phase": "cold_pair",
+      "pair": 0,
+      "name": "A.CR2",
+      "ms": 2044.8694629594684,
+      "status": 200,
+      "response_bytes": 431385,
+      "counts": {
+        "source_cache_decode": 1,
+        "open_file": 1,
+        "unpack": 1,
+        "postprocess": 1
+      },
+      "cache_bytes": 269166684,
+      "cache_files": [
+        "cache.json",
+        "source.npy"
+      ],
+      "rss_before_bytes": 234381312,
+      "rss_after_bytes": 294850560,
+      "sampled_peak_rss_bytes": 838045696
+    },
+    {
+      "phase": "cold_pair",
+      "pair": 0,
+      "name": "B.CR2",
+      "ms": 2052.0639040041715,
+      "status": 200,
+      "response_bytes": 431385,
+      "counts": {
+        "source_cache_decode": 1,
+        "open_file": 1,
+        "unpack": 1,
+        "postprocess": 1
+      },
+      "cache_bytes": 538333368,
+      "cache_files": [
+        "cache-2.json",
+        "cache.json",
+        "source-2.npy",
+        "source.npy"
+      ],
+      "rss_before_bytes": 294850560,
+      "rss_after_bytes": 295727104,
+      "sampled_peak_rss_bytes": 840310784
+    },
+    {
+      "phase": "warm_alternating_pair",
+      "pair": 0,
+      "name": "A.CR2",
+      "ms": 181.4735640073195,
+      "status": 200,
+      "response_bytes": 431385,
+      "counts": {
+        "source_cache_decode": 0,
+        "open_file": 0,
+        "unpack": 0,
+        "postprocess": 0
+      },
+      "cache_bytes": 538333368,
+      "cache_files": [
+        "cache-2.json",
+        "cache.json",
+        "source-2.npy",
+        "source.npy"
+      ],
+      "rss_before_bytes": 295727104,
+      "rss_after_bytes": 296165376,
+      "sampled_peak_rss_bytes": 296169472
+    },
+    {
+      "phase": "warm_alternating_pair",
+      "pair": 0,
+      "name": "B.CR2",
+      "ms": 182.08753399085253,
+      "status": 200,
+      "response_bytes": 431385,
+      "counts": {
+        "source_cache_decode": 0,
+        "open_file": 0,
+        "unpack": 0,
+        "postprocess": 0
+      },
+      "cache_bytes": 538333368,
+      "cache_files": [
+        "cache-2.json",
+        "cache.json",
+        "source-2.npy",
+        "source.npy"
+      ],
+      "rss_before_bytes": 296165376,
+      "rss_after_bytes": 296607744,
+      "sampled_peak_rss_bytes": 296611840
+    },
+    {
+      "phase": "same_B_warm",
+      "pair": 0,
+      "name": "B.CR2",
+      "ms": 181.187431095168,
+      "status": 200,
+      "response_bytes": 431385,
+      "counts": {
+        "source_cache_decode": 0,
+        "open_file": 0,
+        "unpack": 0,
+        "postprocess": 0
+      },
+      "cache_bytes": 538333368,
+      "cache_files": [
+        "cache-2.json",
+        "cache.json",
+        "source-2.npy",
+        "source.npy"
+      ],
+      "rss_before_bytes": 296607744,
+      "rss_after_bytes": 297046016,
+      "sampled_peak_rss_bytes": 297050112
+    },
+    {
+      "phase": "same_B_warm",
+      "pair": 0,
+      "name": "B.CR2",
+      "ms": 180.88956305291504,
+      "status": 200,
+      "response_bytes": 431385,
+      "counts": {
+        "source_cache_decode": 0,
+        "open_file": 0,
+        "unpack": 0,
+        "postprocess": 0
+      },
+      "cache_bytes": 538333368,
+      "cache_files": [
+        "cache-2.json",
+        "cache.json",
+        "source-2.npy",
+        "source.npy"
+      ],
+      "rss_before_bytes": 297046016,
+      "rss_after_bytes": 297488384,
+      "sampled_peak_rss_bytes": 297492480
+    },
+    {
+      "phase": "cold_pair",
+      "pair": 1,
+      "name": "A.CR2",
+      "ms": 2035.193499061279,
+      "status": 200,
+      "response_bytes": 431385,
+      "counts": {
+        "source_cache_decode": 1,
+        "open_file": 1,
+        "unpack": 1,
+        "postprocess": 1
+      },
+      "cache_bytes": 269166684,
+      "cache_files": [
+        "cache.json",
+        "source.npy"
+      ],
+      "rss_before_bytes": 259739648,
+      "rss_after_bytes": 297922560,
+      "sampled_peak_rss_bytes": 842944512
+    },
+    {
+      "phase": "cold_pair",
+      "pair": 1,
+      "name": "B.CR2",
+      "ms": 2071.3931729551405,
+      "status": 200,
+      "response_bytes": 431385,
+      "counts": {
+        "source_cache_decode": 1,
+        "open_file": 1,
+        "unpack": 1,
+        "postprocess": 1
+      },
+      "cache_bytes": 538333368,
+      "cache_files": [
+        "cache-2.json",
+        "cache.json",
+        "source-2.npy",
+        "source.npy"
+      ],
+      "rss_before_bytes": 297922560,
+      "rss_after_bytes": 298364928,
+      "sampled_peak_rss_bytes": 837091328
+    },
+    {
+      "phase": "warm_alternating_pair",
+      "pair": 1,
+      "name": "A.CR2",
+      "ms": 182.61366989463568,
+      "status": 200,
+      "response_bytes": 431385,
+      "counts": {
+        "source_cache_decode": 0,
+        "open_file": 0,
+        "unpack": 0,
+        "postprocess": 0
+      },
+      "cache_bytes": 538333368,
+      "cache_files": [
+        "cache-2.json",
+        "cache.json",
+        "source-2.npy",
+        "source.npy"
+      ],
+      "rss_before_bytes": 298364928,
+      "rss_after_bytes": 298377216,
+      "sampled_peak_rss_bytes": 298381312
+    },
+    {
+      "phase": "warm_alternating_pair",
+      "pair": 1,
+      "name": "B.CR2",
+      "ms": 182.12922499515116,
+      "status": 200,
+      "response_bytes": 431385,
+      "counts": {
+        "source_cache_decode": 0,
+        "open_file": 0,
+        "unpack": 0,
+        "postprocess": 0
+      },
+      "cache_bytes": 538333368,
+      "cache_files": [
+        "cache-2.json",
+        "cache.json",
+        "source-2.npy",
+        "source.npy"
+      ],
+      "rss_before_bytes": 298377216,
+      "rss_after_bytes": 298377216,
+      "sampled_peak_rss_bytes": 298381312
+    },
+    {
+      "phase": "same_B_warm",
+      "pair": 1,
+      "name": "B.CR2",
+      "ms": 182.22105398308486,
+      "status": 200,
+      "response_bytes": 431385,
+      "counts": {
+        "source_cache_decode": 0,
+        "open_file": 0,
+        "unpack": 0,
+        "postprocess": 0
+      },
+      "cache_bytes": 538333368,
+      "cache_files": [
+        "cache-2.json",
+        "cache.json",
+        "source-2.npy",
+        "source.npy"
+      ],
+      "rss_before_bytes": 298377216,
+      "rss_after_bytes": 298377216,
+      "sampled_peak_rss_bytes": 298381312
+    },
+    {
+      "phase": "same_B_warm",
+      "pair": 1,
+      "name": "B.CR2",
+      "ms": 181.71639810316265,
+      "status": 200,
+      "response_bytes": 431385,
+      "counts": {
+        "source_cache_decode": 0,
+        "open_file": 0,
+        "unpack": 0,
+        "postprocess": 0
+      },
+      "cache_bytes": 538333368,
+      "cache_files": [
+        "cache-2.json",
+        "cache.json",
+        "source-2.npy",
+        "source.npy"
+      ],
+      "rss_before_bytes": 298377216,
+      "rss_after_bytes": 298377216,
+      "sampled_peak_rss_bytes": 298381312
+    },
+    {
+      "phase": "cold_pair",
+      "pair": 2,
+      "name": "A.CR2",
+      "ms": 2035.0470250705257,
+      "status": 200,
+      "response_bytes": 431385,
+      "counts": {
+        "source_cache_decode": 1,
+        "open_file": 1,
+        "unpack": 1,
+        "postprocess": 1
+      },
+      "cache_bytes": 269166684,
+      "cache_files": [
+        "cache.json",
+        "source.npy"
+      ],
+      "rss_before_bytes": 260628480,
+      "rss_after_bytes": 298377216,
+      "sampled_peak_rss_bytes": 843833344
+    },
+    {
+      "phase": "cold_pair",
+      "pair": 2,
+      "name": "B.CR2",
+      "ms": 2052.802628953941,
+      "status": 200,
+      "response_bytes": 431385,
+      "counts": {
+        "source_cache_decode": 1,
+        "open_file": 1,
+        "unpack": 1,
+        "postprocess": 1
+      },
+      "cache_bytes": 538333368,
+      "cache_files": [
+        "cache-2.json",
+        "cache.json",
+        "source-2.npy",
+        "source.npy"
+      ],
+      "rss_before_bytes": 298377216,
+      "rss_after_bytes": 298381312,
+      "sampled_peak_rss_bytes": 843833344
+    },
+    {
+      "phase": "warm_alternating_pair",
+      "pair": 2,
+      "name": "A.CR2",
+      "ms": 182.45487299282104,
+      "status": 200,
+      "response_bytes": 431385,
+      "counts": {
+        "source_cache_decode": 0,
+        "open_file": 0,
+        "unpack": 0,
+        "postprocess": 0
+      },
+      "cache_bytes": 538333368,
+      "cache_files": [
+        "cache-2.json",
+        "cache.json",
+        "source-2.npy",
+        "source.npy"
+      ],
+      "rss_before_bytes": 298381312,
+      "rss_after_bytes": 298381312,
+      "sampled_peak_rss_bytes": 298385408
+    },
+    {
+      "phase": "warm_alternating_pair",
+      "pair": 2,
+      "name": "B.CR2",
+      "ms": 182.3845710605383,
+      "status": 200,
+      "response_bytes": 431385,
+      "counts": {
+        "source_cache_decode": 0,
+        "open_file": 0,
+        "unpack": 0,
+        "postprocess": 0
+      },
+      "cache_bytes": 538333368,
+      "cache_files": [
+        "cache-2.json",
+        "cache.json",
+        "source-2.npy",
+        "source.npy"
+      ],
+      "rss_before_bytes": 298381312,
+      "rss_after_bytes": 298381312,
+      "sampled_peak_rss_bytes": 298385408
+    },
+    {
+      "phase": "same_B_warm",
+      "pair": 2,
+      "name": "B.CR2",
+      "ms": 181.61273596342653,
+      "status": 200,
+      "response_bytes": 431385,
+      "counts": {
+        "source_cache_decode": 0,
+        "open_file": 0,
+        "unpack": 0,
+        "postprocess": 0
+      },
+      "cache_bytes": 538333368,
+      "cache_files": [
+        "cache-2.json",
+        "cache.json",
+        "source-2.npy",
+        "source.npy"
+      ],
+      "rss_before_bytes": 298381312,
+      "rss_after_bytes": 298811392,
+      "sampled_peak_rss_bytes": 298815488
+    },
+    {
+      "phase": "same_B_warm",
+      "pair": 2,
+      "name": "B.CR2",
+      "ms": 181.7883619805798,
+      "status": 200,
+      "response_bytes": 431385,
+      "counts": {
+        "source_cache_decode": 0,
+        "open_file": 0,
+        "unpack": 0,
+        "postprocess": 0
+      },
+      "cache_bytes": 538333368,
+      "cache_files": [
+        "cache-2.json",
+        "cache.json",
+        "source-2.npy",
+        "source.npy"
+      ],
+      "rss_before_bytes": 298811392,
+      "rss_after_bytes": 299241472,
+      "sampled_peak_rss_bytes": 299245568
+    }
+  ],
+  "preparation": [
+    {
+      "name": "A.CR2",
+      "ms": 1275.1415639650077,
+      "status": 200
+    },
+    {
+      "name": "B.CR2",
+      "ms": 1177.1084479987621,
+      "status": 200
+    }
+  ],
+  "summary": {
+    "cold_pair": {
+      "count": 6,
+      "median_ms": 2048.46668348182,
+      "p95_ms": 2071.3931729551405,
+      "samples_ms": [
+        2044.8694629594684,
+        2052.0639040041715,
+        2035.193499061279,
+        2071.3931729551405,
+        2035.0470250705257,
+        2052.802628953941
+      ]
+    },
+    "warm_alternating_pair": {
+      "count": 6,
+      "median_ms": 182.25689802784473,
+      "p95_ms": 182.61366989463568,
+      "samples_ms": [
+        181.4735640073195,
+        182.08753399085253,
+        182.61366989463568,
+        182.12922499515116,
+        182.45487299282104,
+        182.3845710605383
+      ]
+    },
+    "same_B_warm": {
+      "count": 6,
+      "median_ms": 181.6645670332946,
+      "p95_ms": 182.22105398308486,
+      "samples_ms": [
+        181.187431095168,
+        180.88956305291504,
+        182.22105398308486,
+        181.71639810316265,
+        181.61273596342653,
+        181.7883619805798
+      ]
+    }
+  },
+  "pair_summary": {
+    "cold_pair": {
+      "count": 3,
+      "median_ms": 4096.93336696364,
+      "p95_ms": 4106.5866720164195,
+      "samples_ms": [
+        4096.93336696364,
+        4106.5866720164195,
+        4087.849654024467
+      ]
+    },
+    "warm_alternating_pair": {
+      "count": 3,
+      "median_ms": 364.74289488978684,
+      "p95_ms": 364.83944405335933,
+      "samples_ms": [
+        363.56109799817204,
+        364.74289488978684,
+        364.83944405335933
+      ]
+    }
+  },
+  "decode_totals": {
+    "cold_pair": 6,
+    "warm_alternating_pair": 0,
+    "same_B_warm": 0
+  },
+  "copies_unchanged": true,
+  "original_unchanged": true,
+  "environment": {
+    "platform": "Linux-7.0.0-1012-aws-aarch64-with-glibc2.39",
+    "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+    "rawpy": "0.27.1",
+    "libraw": [
+      0,
+      22,
+      1
+    ],
+    "cpu_count": 16,
+    "load_start": [
+      0.1318359375,
+      0.7021484375,
+      0.9306640625
+    ],
+    "load_end": [
+      0.37890625,
+      0.72216796875,
+      0.9326171875
+    ],
+    "omp_num_threads": null,
+    "fixture_sha256": "1d788858f1840677d0f9a194c1bb2d9f10b34201a0096e85c9064b36bf2bba4c",
+    "fixture_bytes": 24130245,
+    "scope": "Linux in-process ASGI HTTP, serial 512x512 detail on two linked copies of one actual Canon CR2 scene; no concurrent browser/server or full suite; OS caches not flushed; RSS includes service/native allocations and mapped cache; sampled peak is 20ms sampling, not exact peak. Not Mac or multiple-scene quality evidence."
+  }
+}

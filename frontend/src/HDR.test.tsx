@@ -104,7 +104,7 @@ it('keeps HDR tone mapping editable, saves its fields, and uses HDR defaults for
   const user = userEvent.setup(); render(<App />); await screen.findByTestId('photo-preview');
   const white = screen.getByRole('spinbutton', { name: 'HDR white point' });
   fireEvent.change(white, { target: { value: '8' } }); fireEvent.blur(white);
-  await waitFor(() => expect(save).toHaveBeenCalledWith('result', expect.objectContaining({ hdr_white_point: 8, tone_mapping: 'reinhard' })), { timeout: 2000 });
+  await waitFor(() => expect(save).toHaveBeenCalledWith('result', expect.objectContaining({ hdr_white_point: 8, tone_mapping: 'reinhard' }), { expected_generation: null, expected_adjustments: defaults('hdr') }), { timeout: 2000 });
   await user.selectOptions(screen.getByLabelText('Tone mapping'), 'none');
   expect(white).toBeDisabled();
   await user.click(screen.getByRole('button', { name: 'Before' }));

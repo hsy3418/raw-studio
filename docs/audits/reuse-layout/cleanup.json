@@ -1,0 +1,19 @@
+{
+  "ownedServerPids": [
+    681833,
+    682198,
+    684534,
+    683370,
+    680271,
+    680825,
+    681386,
+    679723
+  ],
+  "allServerPidsGone": true,
+  "port8000ReuseAwareBind": true,
+  "ownedFreshStorageEmptyBeforeRemoval": true,
+  "priorSuiteStorageRestoredHashEquality": true,
+  "priorStorageFileCount": 129,
+  "noBuildOrBrowserJobsLeft": true,
+  "visionError": "ValidationException: This model doesn't support the temperature field. Remove temperature and try again."
+}

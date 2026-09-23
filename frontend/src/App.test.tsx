@@ -19,7 +19,7 @@ function mockServer(images: ImageRecord[] = []) {
       value = { image: 'data:image/png;base64,QQ==', ...body, output_width: 5760, output_height: 3840,
         source_width: 5760, source_height: 3840, representation: body.before ? 'before' : 'edited' };
     }
-    else if (url.endsWith('/adjustments')) value = { ...photo(url.split('/')[3]), adjustments: JSON.parse(init!.body as string) };
+    else if (url.endsWith('/adjustments')) value = { ...photo(url.split('/')[3]), adjustments: JSON.parse(init!.body as string).adjustments };
     else if (url.endsWith('/export')) return new Response('export bytes', { headers: { 'content-type': 'image/jpeg' } });
     else if (init?.method === 'DELETE') return new Response(null, { status: 204 });
     else throw Error(`Unexpected fetch: ${url}`);
@@ -49,7 +49,7 @@ it('edits single-frame detail independently with isolated reset, history and Bef
   await waitFor(() => {
     const save = fetchMock.mock.calls.filter(([url]) => url.endsWith('/adjustments')).at(-1);
     expect(save).toBeDefined();
-    expect(JSON.parse(save![1]!.body as string)).toEqual(edited);
+    expect(JSON.parse(save![1]!.body as string).adjustments).toEqual(edited);
   });
   expect(image.adjustments).toEqual(original);
   fireEvent.click(screen.getByRole('button', { name: 'Reset detail' }));
@@ -79,7 +79,7 @@ it('restores saved detail controls on remount and inspects the latest unsaved va
   const images = [photo()];
   const fetchMock = mockServer(images); const original = fetchMock.getMockImplementation()!;
   fetchMock.mockImplementation(async (url, init) => {
-    if (url.endsWith('/adjustments')) images[0] = { ...images[0], adjustments: JSON.parse(init!.body as string) };
+    if (url.endsWith('/adjustments')) images[0] = { ...images[0], adjustments: JSON.parse(init!.body as string).adjustments };
     return original(url, init);
   });
   const mounted = render(<App />); await screen.findByTestId('photo-preview');
@@ -180,7 +180,7 @@ it('offers a detected lens without applying it and persists only explicit indepe
   expect(screen.getByRole('checkbox', { name: 'Vignetting' })).toBeDisabled();
   expect(screen.getByRole('checkbox', { name: 'Color fringing (TCA)' })).toBeDisabled();
   fireEvent.click(distortion);
-  await waitFor(() => expect(fetchMock.mock.calls.some(([url, init]) => url.endsWith('/adjustments') && JSON.parse(init!.body as string).lens.distortion)).toBe(true));
+  await waitFor(() => expect(fetchMock.mock.calls.some(([url, init]) => url.endsWith('/adjustments') && JSON.parse(init!.body as string).adjustments.lens.distortion)).toBe(true));
   fireEvent.click(screen.getByRole('button', { name: 'Undo' })); expect(distortion).not.toBeChecked(); expect(profile).toHaveValue('p');
   fireEvent.click(screen.getByRole('button', { name: 'Redo' })); expect(distortion).toBeChecked();
   fireEvent.click(screen.getByRole('button', { name: 'Reset lens' })); expect(profile).toHaveValue(''); expect(distortion).not.toBeChecked();
@@ -385,7 +385,7 @@ it('edits exposure with undo, redo, reset and a real before comparison', async (
   expect(exposure).toHaveValue('1.5');
   expect(screen.getByTestId('save-status')).toHaveTextContent('Unsaved changes');
   await waitFor(() => expect(screen.getByTestId('save-status')).toHaveTextContent('Saved locally'), { timeout: 2000 });
-  expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT' && JSON.parse(init.body as string).exposure === 1.5)).toBe(true);
+  expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT' && JSON.parse(init.body as string).adjustments.exposure === 1.5)).toBe(true);
   await user.click(screen.getByRole('button', { name: 'Undo' })); expect(exposure).toHaveValue('0');
   await user.click(screen.getByRole('button', { name: 'Redo' })); expect(exposure).toHaveValue('1.5');
   await user.click(screen.getByRole('button', { name: 'Reset edits' })); expect(exposure).toHaveValue('0');

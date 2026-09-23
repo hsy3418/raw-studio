@@ -1,0 +1,16 @@
+Executed from frontend with explicit Node 22 PATH:
+PATH=/tmp/raw-folder-node22/node_modules/node/bin:$PATH npm run build
+Exit code: 0
+
+> raw-studio-frontend@0.1.0 build
+> tsc -b && vite build
+
+vite v6.4.3 building for production...
+transforming...
+✓ 82 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.59 kB │ gzip:   0.37 kB
+dist/assets/index-C7_ZNZ4u.css   44.71 kB │ gzip:   9.32 kB
+dist/assets/index-D-8Ff-Mw.js   388.85 kB │ gzip: 116.35 kB
+✓ built in 992ms

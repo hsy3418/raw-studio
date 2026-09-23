@@ -58,6 +58,18 @@ test('comparison snapshots unsaved edits, keeps swapped targets explicit and res
     await expect(right).toContainText('Current edits (unsaved)');
     await page.unroute(`**/api/images/${rows[0].id}/adjustments`);
     await comparison.getByRole('button', { name: 'Edit left', exact: true }).click();
+    // Navigation is not consent to retry a write with an uncertain outcome.
+    await expect(comparison).toBeVisible();
+    expect((await (await request.get(`/api/images/${rows[0].id}`)).json()).adjustments.exposure).toBe(0);
+    await page.getByRole('button', { name: 'Save recovery', exact: true }).click();
+    const recovery = page.getByRole('dialog', { name: 'Recover saved edits', exact: true });
+    await expect(recovery).toContainText(rows[0].filename);
+    await recovery.getByRole('button', { name: 'Save my draft', exact: true }).click();
+    await expect(recovery).toHaveCount(0);
+    await compare(page, rows);
+    await comparison.getByRole('button', { name: 'Swap sides', exact: true }).click();
+    await expect(left).toContainText(rows[1].filename);
+    await comparison.getByRole('button', { name: 'Edit left', exact: true }).click();
     await expect(comparison).toHaveCount(0);
     await expect(page.getByTestId('photo-preview')).toHaveAttribute('alt', `Edited preview of ${rows[1].filename}`);
     await expect(page.getByRole('slider', { name: 'Exposure', exact: true })).toHaveValue('0');

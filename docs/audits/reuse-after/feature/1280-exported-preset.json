@@ -1,0 +1,14 @@
+{
+  "name": "feature-1280-renamed",
+  "format": "raw-studio-preset",
+  "version": 1,
+  "transfer": {
+    "format": "raw-studio-edit-transfer",
+    "version": 1,
+    "categories": {
+      "exposure": {
+        "exposure": 0.75
+      }
+    }
+  }
+}

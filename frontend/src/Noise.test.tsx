@@ -60,7 +60,7 @@ it('disables single-photo detail controls during stack processing without applyi
   expect(within(dialog).getByRole('checkbox', { name: 'b.png' })).toBeChecked();
   await user.click(within(dialog).getByRole('button', { name: 'Stack noise' }));
   await waitFor(() => expect(api.startNoise).toHaveBeenCalledOnce());
-  expect(save).toHaveBeenCalledWith('a', expect.objectContaining({ detail: { luminance: 0, color: 0, sharpening: 65 } }));
+  expect(save).toHaveBeenCalledWith('a', expect.objectContaining({ detail: { luminance: 0, color: 0, sharpening: 65 } }), { expected_generation: null, expected_adjustments: defaults() });
   expect(api.startNoise).toHaveBeenCalledExactlyOnceWith({ image_ids: ['a', 'b'], reference_id: 'a', align: true });
   await user.click(within(dialog).getByRole('button', { name: 'Hide progress' }));
   await user.click(screen.getByRole('button', { name: 'Develop' }));
@@ -126,7 +126,7 @@ it('selects only originals, stacks with explicit options, and edits/downloads th
   const save = vi.spyOn(api, 'save').mockImplementation(async (_id, adjustments) => ({ ...result, adjustments }));
   const exposure = screen.getByRole('spinbutton', { name: 'Exposure value' });
   fireEvent.change(exposure, { target: { value: '1' } }); fireEvent.blur(exposure);
-  await waitFor(() => expect(save).toHaveBeenCalledWith('result', expect.objectContaining({ exposure: 1, tone_mapping: 'none' })), { timeout: 2000 });
+  await waitFor(() => expect(save).toHaveBeenCalledWith('result', expect.objectContaining({ exposure: 1, tone_mapping: 'none' }), { expected_generation: null, expected_adjustments: defaults('noise') }), { timeout: 2000 });
   await user.click(screen.getByRole('button', { name: 'Before' }));
   expect(api.preview).toHaveBeenLastCalledWith('result', defaults('noise'), expect.any(AbortSignal));
   expect(screen.getByText('BEFORE · NOISE MASTER')).toBeVisible();

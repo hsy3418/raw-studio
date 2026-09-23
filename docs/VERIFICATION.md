@@ -1,6 +1,26 @@
-# Verification — Photo-first workspace, white balance, inspection and Library
+# Verification — Raw Studio
 
-Executed on Linux ARM64 with Python 3.12.3, rawpy 0.27.1 / LibRaw 0.22.1, Node 26.8.2, and Chromium. This is functional verification, not a claim of Lightroom-equivalent rendering or Mac compatibility.
+## Selective copy/paste and versioned presets (#11) — current branch
+
+Local implementation uses guarded source-generation/saved-setting writes, independent per-photo Undo, sequential explicit-target application and bounded preset storage. Prior review caught interrupted preview/autosave work, unresolved saved-state labels and a deferred failed-writer retry; all have regression fixes and independent passing re-review. Metadata reconciliation now sends no-store; preset creation failure tests distinguish errors before publication from visible-but-uncertain results.
+
+- Complete backend: **1,425 passed**, two existing dependency deprecation warnings (241.93s). Includes 48 transfer and 70 preset tests, actual supplied CR2 transfer/render smoke, source/master preservation and existing image/stack/security suites.
+- Complete frontend: **881 passed across 61 files**, Node 22; production TypeScript/Vite build passed.
+- Targeted production Chromium: **13 passed**, including dirty-source selective apply, independent Undo/Redo, partial failures/cancellation, real decoded export pixels/geometry, lost-success-response recovery and preset roundtrip. Four layout cases cover desktop/short-laptop/mobile before any auto-scroll and 13-target overflow.
+- Complete final production Chromium: **113 passed, 0 failed/skipped**, 451.61s on the unchanged final bundle. The runner preserved pre-existing test storage, used a fresh suite-owned directory and restored the prior file manifest exactly afterward. [Machine-readable suite results](audits/reuse-verification/results.json).
+- Exact-head Linux/macOS CI is pending until this branch is pushed; no merge performed.
+
+TDD evidence includes the initial missing Edit reuse browser RED, deferred writer/unknown outcome tests, and live layout RED→GREEN. Audit discovered negative-left dropdowns, initially scrolled Presets, below-fold mobile Cancel, and one additional mobile toolbar row. Corrected all four, retaining source dimensions, category opt-in, initial Cancel focus, complete result rows and current-target cancellation. The original audit photo-top comparison needed document scroll normalization: baseline y193.70 was at scrollY33; zero-scroll y226.70 is separately checked, not manufactured by removing another 33px.
+
+Evidence: [baseline](audits/reuse-baseline/report.md), [pre-final audit and retained failures](audits/reuse-after/report.md), [layout fixes and production checks](audits/reuse-layout/report.md), [guide](EDIT-REUSE.md), [contract](EDIT-REUSE-CONTRACT.md). Baseline reuse was proved by tracked-tree equality between merged `3893817889167c21ff6430f881a2f82332abdf85` and previously CI-verified `28f62dc0756b06d5dd15b7a18ea31d38716d2344`; fresh performance baseline preceded writers.
+
+Run history is explicit: initial full frontend failed six old two-argument API expectations; updated them to assert the new exact CAS argument without removing old value checks. A later integration expectation forbade the now-required resumed active preview; replaced it with exact A/exposure0 then A/exposure2 requests, still forbidding B/C renders. Final complete frontend run above is green. During supplementary preset POST tests, initial directory-fsync injection hit directory creation rather than publication; the corrected test initializes storage through real create/delete before injecting publication failures. Final backend run above includes the corrected cases. The first full browser pass had 108 successes and five failures: three outdated explicit-recovery/keyboard focus expectations and two 413 responses because retained test-only folder registrations reached 128. Tests now assert explicit guarded recovery and the inserted Edit reuse focus stop without dropping their previous value/target invariants. The affected containing suites passed with fresh isolated storage, then the complete 113-case suite passed unchanged. Production folder limits were not raised. Inactive pytest-only scratch was removed after checking lock PIDs to make space; user libraries and originals were retained.
+
+Undo/clipboard are page-session-local; saved edits/presets survive restart. Legacy unguarded external PUT remains compatible and is outside the new frontend CAS guarantee. Storage locks are single-process, not filesystem-wide CAS against arbitrary external writers. Metadata visibility after error is not durability; explicit recovery saves the preserved draft and never silently retries an unconfirmed transfer. These Linux/Chromium checks do not verify target-Mac interaction speed, Safari, physical drives, touch ergonomics, screen readers, or broader real-camera/stack quality. Vision provider rejected the temperature field; screenshots are retained but no visual-model inspection is claimed.
+
+## Historical feature verification
+
+The sections below preserve earlier runs and their original environments/counts, not the current branch totals. Historical foundation runs used Linux ARM64, Python 3.12.3, rawpy 0.27.1 / LibRaw 0.22.1, Node 26.8.2 and Chromium. Current edit-reuse frontend verification uses Node 22. This is functional verification, not a claim of Lightroom-equivalent rendering or Mac compatibility.
 
 ## Actual results
 

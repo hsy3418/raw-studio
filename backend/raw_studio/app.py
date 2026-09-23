@@ -17,6 +17,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 
 from .browsing_previews import BrowsingPreviewCache
 from .detail import DetailNoStoreMiddleware, detail_payload, effective_adjustments
+from .edit_transfer import ApplyEdits, GuardedSave, check_expected, merge_transfer
 from .exposure import capture_metadata
 from .focus_jobs import FocusJobs
 from .folder_browser import BrowserEntries, BrowserPath, FolderNavigator, trusted_places
@@ -36,6 +37,7 @@ from .models import (
     WhiteBalanceRequest,
 )
 from .noise_jobs import NoiseJobs
+from .presets import PortablePreset, PresetStore, RenamePreset
 from .preview_process import cancellation_scope
 from .security import LocalOnlyMiddleware
 from .source_cache import SourceCache
@@ -88,6 +90,29 @@ def create_app(data_dir=None, *, places_factory=trusted_places):
     @app.exception_handler(OSError)
     def storage_error(request, exc):
         return JSONResponse({"detail": "Local storage operation failed"}, status_code=500)
+
+    presets = PresetStore(storage)
+
+    @app.get("/api/presets")
+    def list_presets():
+        return presets.list()
+
+    @app.post("/api/presets", status_code=201)
+    def create_preset(document: PortablePreset):
+        return presets.create(document)
+
+    @app.patch("/api/presets/{preset_id}")
+    def rename_preset(preset_id: UUID, request: RenamePreset):
+        return presets.rename(preset_id, request)
+
+    @app.get("/api/presets/{preset_id}/export")
+    def export_preset(preset_id: UUID):
+        return presets.export(preset_id)
+
+    @app.delete("/api/presets/{preset_id}", status_code=204)
+    def delete_preset(preset_id: UUID, expected_revision: int = Query(..., ge=1)):
+        presets.delete(preset_id, expected_revision)
+        return Response(status_code=204)
 
     @app.get("/api/health")
     def health():
@@ -313,15 +338,58 @@ def create_app(data_dir=None, *, places_factory=trusted_places):
             save_record(folder, record)
             return {"id": record["id"], "review": record["review"]}
 
+    def publish_edits(folder, record):
+        try:
+            save_record(folder, record)
+        except OSError as exc:
+            # Rename may already be visible; never restore an old record here.
+            raise HTTPException(500, "Edit persistence failed; outcome uncertain. "
+                                "Read this photo and explicitly reconcile before saving again.") from exc
+
+    @app.get("/api/images/{image_id}")
+    def get_image(image_id: UUID, response: Response):
+        # Reconciliation must observe the authoritative record, not a cached GET.
+        response.headers["Cache-Control"] = "no-store"
+        folder = storage / str(image_id)
+        with image_lock(folder):
+            return load_record(folder)
+
+    @app.post("/api/images/{image_id}/apply-edits")
+    def apply_edits(image_id: UUID, request: ApplyEdits):
+        with HEAVY_LOCK:
+            folder = storage / str(image_id)
+            with image_lock(folder):
+                record = load_record(folder, hydrate_adjustments=False)
+                settings, raw = merge_transfer(record, request)
+                if "hdr" in request.transfer.categories and record.get("kind") != "hdr":
+                    raise HTTPException(422, "HDR tone mapping requires an HDR target")
+                validate_lens(folder, record, settings.lens)
+                if "lens" in request.transfer.categories and settings.lens.profile is not None:
+                    applicable = lens_profiles(folder, record)
+                    if not any(p["id"] == settings.lens.profile for p in applicable["profiles"]):
+                        raise HTTPException(422, "Transferred lens profile is unavailable for this target")
+                changed = settings != Adjustments.model_validate(record["adjustments"])
+                if changed:
+                    record["adjustments"] = raw
+                    publish_edits(folder, record)
+                return {"image": {**record, "adjustments": settings.model_dump()}, "changed": changed}
+
     @app.put("/api/images/{image_id}/adjustments")
-    def save_adjustments(image_id: UUID, adjustments: Adjustments):
+    def save_adjustments(image_id: UUID, adjustments: Adjustments | GuardedSave):
         with HEAVY_LOCK:
             folder = storage / str(image_id)
             with image_lock(folder):
                 record = load_record(folder)
+                guarded = isinstance(adjustments, GuardedSave)
+                if guarded:
+                    check_expected(record, adjustments)
+                    adjustments = adjustments.adjustments
                 validate_lens(folder, record, adjustments.lens)
                 record["adjustments"] = adjustments.model_dump()
-                save_record(folder, record)
+                if guarded:
+                    publish_edits(folder, record)
+                else:
+                    save_record(folder, record)
                 return record
 
     @app.post("/api/images/{image_id}/export")
