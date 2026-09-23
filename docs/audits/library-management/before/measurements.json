@@ -1,0 +1,662 @@
+{
+  "baselineIds": [],
+  "owned": [
+    "17773d94-b35b-4553-98f2-426bf364bd2a",
+    "f60134e2-433a-4da3-accf-62910ff30c51",
+    "a90b409d-7a99-4e6d-925b-24288b8c0835",
+    "de67fad2-d155-43b5-a5d9-54e1b61eefb3",
+    "d097d875-4e3f-4406-b7e2-09e0379fd70a",
+    "3fed168a-45e8-4439-8dd3-4ce1a5370cd2",
+    "9d548ef7-ff16-4dce-9302-0ac4e295e18b",
+    "02c093a2-702a-42ea-96e9-e9f3586f0141",
+    "5e97dcb9-a0ab-4eb1-829d-6d68c7f96a37",
+    "e5446e3d-bb95-4f9c-99dc-5673692beba5"
+  ],
+  "samples": [
+    {
+      "phase": "library-1366-0",
+      "kind": "catalog-navigation-readiness",
+      "readyMs": 232.01363500000002,
+      "requests": [
+        "/api/images",
+        "/api/health",
+        "/api/images/02c093a2-702a-42ea-96e9-e9f3586f0141/preview",
+        "/api/images/02c093a2-702a-42ea-96e9-e9f3586f0141/thumbnail",
+        "/api/images/9d548ef7-ff16-4dce-9302-0ac4e295e18b/thumbnail",
+        "/api/images/3fed168a-45e8-4439-8dd3-4ce1a5370cd2/thumbnail",
+        "/api/images/d097d875-4e3f-4406-b7e2-09e0379fd70a/thumbnail",
+        "/api/images/de67fad2-d155-43b5-a5d9-54e1b61eefb3/thumbnail",
+        "/api/images/a90b409d-7a99-4e6d-925b-24288b8c0835/thumbnail",
+        "/api/images/f60134e2-433a-4da3-accf-62910ff30c51/thumbnail",
+        "/api/images/17773d94-b35b-4553-98f2-426bf364bd2a/thumbnail"
+      ],
+      "geometry": {
+        "viewport": {
+          "width": 1366,
+          "height": 900
+        },
+        "scroll": 0,
+        "grid": {
+          "top": 434,
+          "bottom": 809,
+          "width": 1366,
+          "height": 375,
+          "hit": true
+        },
+        "card": {
+          "top": 458,
+          "bottom": 665.734375,
+          "width": 206.328125,
+          "height": 207.734375,
+          "hit": true
+        },
+        "thumbnail": {
+          "top": 467,
+          "bottom": 608.234375,
+          "width": 188.328125,
+          "height": 141.234375,
+          "hit": true
+        },
+        "filename": {
+          "top": 640.234375,
+          "bottom": 656.734375,
+          "width": 188.328125,
+          "height": 16.5,
+          "hit": true
+        },
+        "overflow": false,
+        "imageCount": 8,
+        "selectedCount": 0,
+        "text": "◉\nRAW\nSTUDIO\nLOCAL / 01\nLibrary\nDevelop\nImport\nExport\nCatalog\nBrowse folders\nLibrary\n8 photographs\nThumbnail size\nSmall\nMedium\nLarge\nOpen in Develop\nEdit reuse\nCompare selected\nSelect exactly two photographs in the current Catalog results.\nMerge\nSelect at least two originals to merge.\n0 selected\nSelect all results\nClear selection\nSelection can span result pages.\nPick\nReject\nClear flag\nSet rating (optional)\nClear stars\n1 stars\n2 stars\n3 stars\n4 stars\n5 stars\nReject never deletes photographs\nAuto-advance\nCulling keyboard help\n\nSelect photographs, then Export.\n\nSearch filenames\nSort by\nImport date\nCapture date\nFilename\nRating\nFlag\nSort direction\nDescending\nAscending\nFlag filter\nAll flags\nUnflagged\nPicked\nRejected\nRating filter\nAll ratings\nUnrated\n1+ stars\n2+ stars\n3+ stars\n4+ stars\n5+ stars\nType filters\nOriginals\nHDR\nFocus\nNoise\nEdited only\n\nSelected types match any; none selected shows all. Search and Edited only narrow these results. Only saved edits count.\n\nClear search and filters\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-7.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-6.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-5.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-4.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-3.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-2.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-1.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-0.png\nPrevious page\nPage 1 of 1 · 8 of 8 photographs\nNext page\nLocal processing. Original files untouched.\n8-bit sRGB export · No cloud"
+      }
+    },
+    {
+      "phase": "library-1366-1",
+      "kind": "catalog-navigation-readiness",
+      "readyMs": 125.65771299999994,
+      "requests": [
+        "/api/images",
+        "/api/health",
+        "/api/images/02c093a2-702a-42ea-96e9-e9f3586f0141/preview",
+        "/api/images/02c093a2-702a-42ea-96e9-e9f3586f0141/thumbnail",
+        "/api/images/9d548ef7-ff16-4dce-9302-0ac4e295e18b/thumbnail",
+        "/api/images/3fed168a-45e8-4439-8dd3-4ce1a5370cd2/thumbnail",
+        "/api/images/d097d875-4e3f-4406-b7e2-09e0379fd70a/thumbnail",
+        "/api/images/de67fad2-d155-43b5-a5d9-54e1b61eefb3/thumbnail",
+        "/api/images/a90b409d-7a99-4e6d-925b-24288b8c0835/thumbnail",
+        "/api/images/f60134e2-433a-4da3-accf-62910ff30c51/thumbnail",
+        "/api/images/17773d94-b35b-4553-98f2-426bf364bd2a/thumbnail"
+      ],
+      "geometry": {
+        "viewport": {
+          "width": 1366,
+          "height": 900
+        },
+        "scroll": 0,
+        "grid": {
+          "top": 434,
+          "bottom": 809,
+          "width": 1366,
+          "height": 375,
+          "hit": true
+        },
+        "card": {
+          "top": 458,
+          "bottom": 665.734375,
+          "width": 206.328125,
+          "height": 207.734375,
+          "hit": true
+        },
+        "thumbnail": {
+          "top": 467,
+          "bottom": 608.234375,
+          "width": 188.328125,
+          "height": 141.234375,
+          "hit": true
+        },
+        "filename": {
+          "top": 640.234375,
+          "bottom": 656.734375,
+          "width": 188.328125,
+          "height": 16.5,
+          "hit": true
+        },
+        "overflow": false,
+        "imageCount": 8,
+        "selectedCount": 0,
+        "text": "◉\nRAW\nSTUDIO\nLOCAL / 01\nLibrary\nDevelop\nImport\nExport\nCatalog\nBrowse folders\nLibrary\n8 photographs\nThumbnail size\nSmall\nMedium\nLarge\nOpen in Develop\nEdit reuse\nCompare selected\nSelect exactly two photographs in the current Catalog results.\nMerge\nSelect at least two originals to merge.\n0 selected\nSelect all results\nClear selection\nSelection can span result pages.\nPick\nReject\nClear flag\nSet rating (optional)\nClear stars\n1 stars\n2 stars\n3 stars\n4 stars\n5 stars\nReject never deletes photographs\nAuto-advance\nCulling keyboard help\n\nSelect photographs, then Export.\n\nSearch filenames\nSort by\nImport date\nCapture date\nFilename\nRating\nFlag\nSort direction\nDescending\nAscending\nFlag filter\nAll flags\nUnflagged\nPicked\nRejected\nRating filter\nAll ratings\nUnrated\n1+ stars\n2+ stars\n3+ stars\n4+ stars\n5+ stars\nType filters\nOriginals\nHDR\nFocus\nNoise\nEdited only\n\nSelected types match any; none selected shows all. Search and Edited only narrow these results. Only saved edits count.\n\nClear search and filters\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-7.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-6.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-5.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-4.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-3.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-2.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-1.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-0.png\nPrevious page\nPage 1 of 1 · 8 of 8 photographs\nNext page\nLocal processing. Original files untouched.\n8-bit sRGB export · No cloud"
+      }
+    },
+    {
+      "phase": "library-1366-2",
+      "kind": "catalog-navigation-readiness",
+      "readyMs": 125.39852000000019,
+      "requests": [
+        "/api/images",
+        "/api/health",
+        "/api/images/02c093a2-702a-42ea-96e9-e9f3586f0141/preview",
+        "/api/images/02c093a2-702a-42ea-96e9-e9f3586f0141/thumbnail",
+        "/api/images/9d548ef7-ff16-4dce-9302-0ac4e295e18b/thumbnail",
+        "/api/images/3fed168a-45e8-4439-8dd3-4ce1a5370cd2/thumbnail",
+        "/api/images/d097d875-4e3f-4406-b7e2-09e0379fd70a/thumbnail",
+        "/api/images/de67fad2-d155-43b5-a5d9-54e1b61eefb3/thumbnail",
+        "/api/images/a90b409d-7a99-4e6d-925b-24288b8c0835/thumbnail",
+        "/api/images/f60134e2-433a-4da3-accf-62910ff30c51/thumbnail",
+        "/api/images/17773d94-b35b-4553-98f2-426bf364bd2a/thumbnail"
+      ],
+      "geometry": {
+        "viewport": {
+          "width": 1366,
+          "height": 900
+        },
+        "scroll": 0,
+        "grid": {
+          "top": 434,
+          "bottom": 809,
+          "width": 1366,
+          "height": 375,
+          "hit": true
+        },
+        "card": {
+          "top": 458,
+          "bottom": 665.734375,
+          "width": 206.328125,
+          "height": 207.734375,
+          "hit": true
+        },
+        "thumbnail": {
+          "top": 467,
+          "bottom": 608.234375,
+          "width": 188.328125,
+          "height": 141.234375,
+          "hit": true
+        },
+        "filename": {
+          "top": 640.234375,
+          "bottom": 656.734375,
+          "width": 188.328125,
+          "height": 16.5,
+          "hit": true
+        },
+        "overflow": false,
+        "imageCount": 8,
+        "selectedCount": 0,
+        "text": "◉\nRAW\nSTUDIO\nLOCAL / 01\nLibrary\nDevelop\nImport\nExport\nCatalog\nBrowse folders\nLibrary\n8 photographs\nThumbnail size\nSmall\nMedium\nLarge\nOpen in Develop\nEdit reuse\nCompare selected\nSelect exactly two photographs in the current Catalog results.\nMerge\nSelect at least two originals to merge.\n0 selected\nSelect all results\nClear selection\nSelection can span result pages.\nPick\nReject\nClear flag\nSet rating (optional)\nClear stars\n1 stars\n2 stars\n3 stars\n4 stars\n5 stars\nReject never deletes photographs\nAuto-advance\nCulling keyboard help\n\nSelect photographs, then Export.\n\nSearch filenames\nSort by\nImport date\nCapture date\nFilename\nRating\nFlag\nSort direction\nDescending\nAscending\nFlag filter\nAll flags\nUnflagged\nPicked\nRejected\nRating filter\nAll ratings\nUnrated\n1+ stars\n2+ stars\n3+ stars\n4+ stars\n5+ stars\nType filters\nOriginals\nHDR\nFocus\nNoise\nEdited only\n\nSelected types match any; none selected shows all. Search and Edited only narrow these results. Only saved edits count.\n\nClear search and filters\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-7.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-6.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-5.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-4.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-3.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-2.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-1.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-0.png\nPrevious page\nPage 1 of 1 · 8 of 8 photographs\nNext page\nLocal processing. Original files untouched.\n8-bit sRGB export · No cloud"
+      }
+    },
+    {
+      "phase": "library-1280-0",
+      "kind": "catalog-navigation-readiness",
+      "readyMs": 125.62336300000015,
+      "requests": [
+        "/api/images",
+        "/api/health",
+        "/api/images/02c093a2-702a-42ea-96e9-e9f3586f0141/preview",
+        "/api/images/02c093a2-702a-42ea-96e9-e9f3586f0141/thumbnail",
+        "/api/images/9d548ef7-ff16-4dce-9302-0ac4e295e18b/thumbnail",
+        "/api/images/3fed168a-45e8-4439-8dd3-4ce1a5370cd2/thumbnail",
+        "/api/images/d097d875-4e3f-4406-b7e2-09e0379fd70a/thumbnail",
+        "/api/images/de67fad2-d155-43b5-a5d9-54e1b61eefb3/thumbnail",
+        "/api/images/a90b409d-7a99-4e6d-925b-24288b8c0835/thumbnail",
+        "/api/images/f60134e2-433a-4da3-accf-62910ff30c51/thumbnail",
+        "/api/images/17773d94-b35b-4553-98f2-426bf364bd2a/thumbnail"
+      ],
+      "geometry": {
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "scroll": 0,
+        "grid": {
+          "top": 434,
+          "bottom": 774,
+          "width": 1280,
+          "height": 340,
+          "hit": true
+        },
+        "card": {
+          "top": 458,
+          "bottom": 655,
+          "width": 192,
+          "height": 197,
+          "hit": true
+        },
+        "thumbnail": {
+          "top": 467,
+          "bottom": 597.5,
+          "width": 174,
+          "height": 130.5,
+          "hit": true
+        },
+        "filename": {
+          "top": 629.5,
+          "bottom": 646,
+          "width": 174,
+          "height": 16.5,
+          "hit": true
+        },
+        "overflow": false,
+        "imageCount": 8,
+        "selectedCount": 0,
+        "text": "◉\nRAW\nSTUDIO\nLOCAL / 01\nLibrary\nDevelop\nImport\nExport\nCatalog\nBrowse folders\nLibrary\n8 photographs\nThumbnail size\nSmall\nMedium\nLarge\nOpen in Develop\nEdit reuse\nCompare selected\nSelect exactly two photographs in the current Catalog results.\nMerge\nSelect at least two originals to merge.\n0 selected\nSelect all results\nClear selection\nSelection can span result pages.\nPick\nReject\nClear flag\nSet rating (optional)\nClear stars\n1 stars\n2 stars\n3 stars\n4 stars\n5 stars\nReject never deletes photographs\nAuto-advance\nCulling keyboard help\n\nSelect photographs, then Export.\n\nSearch filenames\nSort by\nImport date\nCapture date\nFilename\nRating\nFlag\nSort direction\nDescending\nAscending\nFlag filter\nAll flags\nUnflagged\nPicked\nRejected\nRating filter\nAll ratings\nUnrated\n1+ stars\n2+ stars\n3+ stars\n4+ stars\n5+ stars\nType filters\nOriginals\nHDR\nFocus\nNoise\nEdited only\n\nSelected types match any; none selected shows all. Search and Edited only narrow these results. Only saved edits count.\n\nClear search and filters\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-7.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-6.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-5.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-4.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-3.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-2.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-1.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-0.png\nPrevious page\nPage 1 of 1 · 8 of 8 photographs\nNext page\nLocal processing. Original files untouched.\n8-bit sRGB export · No cloud"
+      }
+    },
+    {
+      "phase": "library-1280-1",
+      "kind": "catalog-navigation-readiness",
+      "readyMs": 125.1022939999998,
+      "requests": [
+        "/api/images",
+        "/api/health",
+        "/api/images/02c093a2-702a-42ea-96e9-e9f3586f0141/preview",
+        "/api/images/02c093a2-702a-42ea-96e9-e9f3586f0141/thumbnail",
+        "/api/images/9d548ef7-ff16-4dce-9302-0ac4e295e18b/thumbnail",
+        "/api/images/3fed168a-45e8-4439-8dd3-4ce1a5370cd2/thumbnail",
+        "/api/images/d097d875-4e3f-4406-b7e2-09e0379fd70a/thumbnail",
+        "/api/images/de67fad2-d155-43b5-a5d9-54e1b61eefb3/thumbnail",
+        "/api/images/a90b409d-7a99-4e6d-925b-24288b8c0835/thumbnail",
+        "/api/images/f60134e2-433a-4da3-accf-62910ff30c51/thumbnail",
+        "/api/images/17773d94-b35b-4553-98f2-426bf364bd2a/thumbnail"
+      ],
+      "geometry": {
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "scroll": 0,
+        "grid": {
+          "top": 434,
+          "bottom": 774,
+          "width": 1280,
+          "height": 340,
+          "hit": true
+        },
+        "card": {
+          "top": 458,
+          "bottom": 655,
+          "width": 192,
+          "height": 197,
+          "hit": true
+        },
+        "thumbnail": {
+          "top": 467,
+          "bottom": 597.5,
+          "width": 174,
+          "height": 130.5,
+          "hit": true
+        },
+        "filename": {
+          "top": 629.5,
+          "bottom": 646,
+          "width": 174,
+          "height": 16.5,
+          "hit": true
+        },
+        "overflow": false,
+        "imageCount": 8,
+        "selectedCount": 0,
+        "text": "◉\nRAW\nSTUDIO\nLOCAL / 01\nLibrary\nDevelop\nImport\nExport\nCatalog\nBrowse folders\nLibrary\n8 photographs\nThumbnail size\nSmall\nMedium\nLarge\nOpen in Develop\nEdit reuse\nCompare selected\nSelect exactly two photographs in the current Catalog results.\nMerge\nSelect at least two originals to merge.\n0 selected\nSelect all results\nClear selection\nSelection can span result pages.\nPick\nReject\nClear flag\nSet rating (optional)\nClear stars\n1 stars\n2 stars\n3 stars\n4 stars\n5 stars\nReject never deletes photographs\nAuto-advance\nCulling keyboard help\n\nSelect photographs, then Export.\n\nSearch filenames\nSort by\nImport date\nCapture date\nFilename\nRating\nFlag\nSort direction\nDescending\nAscending\nFlag filter\nAll flags\nUnflagged\nPicked\nRejected\nRating filter\nAll ratings\nUnrated\n1+ stars\n2+ stars\n3+ stars\n4+ stars\n5+ stars\nType filters\nOriginals\nHDR\nFocus\nNoise\nEdited only\n\nSelected types match any; none selected shows all. Search and Edited only narrow these results. Only saved edits count.\n\nClear search and filters\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-7.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-6.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-5.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-4.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-3.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-2.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-1.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-0.png\nPrevious page\nPage 1 of 1 · 8 of 8 photographs\nNext page\nLocal processing. Original files untouched.\n8-bit sRGB export · No cloud"
+      }
+    },
+    {
+      "phase": "library-1280-2",
+      "kind": "catalog-navigation-readiness",
+      "readyMs": 121.81980499999986,
+      "requests": [
+        "/api/images",
+        "/api/health",
+        "/api/images/02c093a2-702a-42ea-96e9-e9f3586f0141/preview",
+        "/api/images/02c093a2-702a-42ea-96e9-e9f3586f0141/thumbnail",
+        "/api/images/9d548ef7-ff16-4dce-9302-0ac4e295e18b/thumbnail",
+        "/api/images/3fed168a-45e8-4439-8dd3-4ce1a5370cd2/thumbnail",
+        "/api/images/d097d875-4e3f-4406-b7e2-09e0379fd70a/thumbnail",
+        "/api/images/de67fad2-d155-43b5-a5d9-54e1b61eefb3/thumbnail",
+        "/api/images/a90b409d-7a99-4e6d-925b-24288b8c0835/thumbnail",
+        "/api/images/f60134e2-433a-4da3-accf-62910ff30c51/thumbnail",
+        "/api/images/17773d94-b35b-4553-98f2-426bf364bd2a/thumbnail"
+      ],
+      "geometry": {
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "scroll": 0,
+        "grid": {
+          "top": 434,
+          "bottom": 774,
+          "width": 1280,
+          "height": 340,
+          "hit": true
+        },
+        "card": {
+          "top": 458,
+          "bottom": 655,
+          "width": 192,
+          "height": 197,
+          "hit": true
+        },
+        "thumbnail": {
+          "top": 467,
+          "bottom": 597.5,
+          "width": 174,
+          "height": 130.5,
+          "hit": true
+        },
+        "filename": {
+          "top": 629.5,
+          "bottom": 646,
+          "width": 174,
+          "height": 16.5,
+          "hit": true
+        },
+        "overflow": false,
+        "imageCount": 8,
+        "selectedCount": 0,
+        "text": "◉\nRAW\nSTUDIO\nLOCAL / 01\nLibrary\nDevelop\nImport\nExport\nCatalog\nBrowse folders\nLibrary\n8 photographs\nThumbnail size\nSmall\nMedium\nLarge\nOpen in Develop\nEdit reuse\nCompare selected\nSelect exactly two photographs in the current Catalog results.\nMerge\nSelect at least two originals to merge.\n0 selected\nSelect all results\nClear selection\nSelection can span result pages.\nPick\nReject\nClear flag\nSet rating (optional)\nClear stars\n1 stars\n2 stars\n3 stars\n4 stars\n5 stars\nReject never deletes photographs\nAuto-advance\nCulling keyboard help\n\nSelect photographs, then Export.\n\nSearch filenames\nSort by\nImport date\nCapture date\nFilename\nRating\nFlag\nSort direction\nDescending\nAscending\nFlag filter\nAll flags\nUnflagged\nPicked\nRejected\nRating filter\nAll ratings\nUnrated\n1+ stars\n2+ stars\n3+ stars\n4+ stars\n5+ stars\nType filters\nOriginals\nHDR\nFocus\nNoise\nEdited only\n\nSelected types match any; none selected shows all. Search and Edited only narrow these results. Only saved edits count.\n\nClear search and filters\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-7.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-6.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-5.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-4.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-3.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-2.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-1.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-0.png\nPrevious page\nPage 1 of 1 · 8 of 8 photographs\nNext page\nLocal processing. Original files untouched.\n8-bit sRGB export · No cloud"
+      }
+    },
+    {
+      "phase": "library-390-0",
+      "kind": "catalog-navigation-readiness",
+      "readyMs": 120.90343400000006,
+      "requests": [
+        "/api/images",
+        "/api/health",
+        "/api/images/02c093a2-702a-42ea-96e9-e9f3586f0141/preview",
+        "/api/images/02c093a2-702a-42ea-96e9-e9f3586f0141/thumbnail",
+        "/api/images/9d548ef7-ff16-4dce-9302-0ac4e295e18b/thumbnail",
+        "/api/images/3fed168a-45e8-4439-8dd3-4ce1a5370cd2/thumbnail",
+        "/api/images/d097d875-4e3f-4406-b7e2-09e0379fd70a/thumbnail",
+        "/api/images/de67fad2-d155-43b5-a5d9-54e1b61eefb3/thumbnail",
+        "/api/images/a90b409d-7a99-4e6d-925b-24288b8c0835/thumbnail",
+        "/api/images/f60134e2-433a-4da3-accf-62910ff30c51/thumbnail",
+        "/api/images/17773d94-b35b-4553-98f2-426bf364bd2a/thumbnail"
+      ],
+      "geometry": {
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "scroll": 0,
+        "grid": {
+          "top": 678,
+          "bottom": 1226.59375,
+          "width": 390,
+          "height": 548.59375,
+          "hit": false
+        },
+        "card": {
+          "top": 690,
+          "bottom": 876.5,
+          "width": 178,
+          "height": 186.5,
+          "hit": true
+        },
+        "thumbnail": {
+          "top": 699,
+          "bottom": 819,
+          "width": 160,
+          "height": 120,
+          "hit": true
+        },
+        "filename": {
+          "top": 851,
+          "bottom": 867.5,
+          "width": 160,
+          "height": 16.5,
+          "hit": false
+        },
+        "overflow": false,
+        "imageCount": 8,
+        "selectedCount": 0,
+        "text": "◉\nRAW\nLibrary\nDevelop\nImport\nExport\nCatalog\nBrowse folders\nLibrary\n8 photographs\nThumbnail size\nSmall\nMedium\nLarge\nOpen in Develop\nEdit reuse\nCompare selected\nSelect exactly two photographs in the current Catalog results.\nMerge\nSelect at least two originals to merge.\n0 selected\nSelect all results\nClear selection\nPick\nReject\nClear flag\nSet rating (optional)\nClear stars\n1 stars\n2 stars\n3 stars\n4 stars\n5 stars\nReject never deletes photographs\nAuto-advance\nCulling keyboard help\n\nSelect photographs, then Export.\n\nSearch filenames\nSort by\nImport date\nCapture date\nFilename\nRating\nFlag\nSort direction\nDescending\nAscending\nFlag filter\nAll flags\nUnflagged\nPicked\nRejected\nRating filter\nAll ratings\nUnrated\n1+ stars\n2+ stars\n3+ stars\n4+ stars\n5+ stars\nType filters\nOriginals\nHDR\nFocus\nNoise\nEdited only\nClear search and filters\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-7.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-6.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-5.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-4.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-3.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-2.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-1.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-0.png\nPrevious page\nPage 1 of 1 · 8 of 8 photographs\nNext page\nLocal processing. Original files untouched.\n8-bit sRGB export · No cloud"
+      }
+    },
+    {
+      "phase": "library-390-1",
+      "kind": "catalog-navigation-readiness",
+      "readyMs": 121.98869300000024,
+      "requests": [
+        "/api/images",
+        "/api/health",
+        "/api/images/02c093a2-702a-42ea-96e9-e9f3586f0141/preview",
+        "/api/images/02c093a2-702a-42ea-96e9-e9f3586f0141/thumbnail",
+        "/api/images/9d548ef7-ff16-4dce-9302-0ac4e295e18b/thumbnail",
+        "/api/images/3fed168a-45e8-4439-8dd3-4ce1a5370cd2/thumbnail",
+        "/api/images/d097d875-4e3f-4406-b7e2-09e0379fd70a/thumbnail",
+        "/api/images/de67fad2-d155-43b5-a5d9-54e1b61eefb3/thumbnail",
+        "/api/images/a90b409d-7a99-4e6d-925b-24288b8c0835/thumbnail",
+        "/api/images/f60134e2-433a-4da3-accf-62910ff30c51/thumbnail",
+        "/api/images/17773d94-b35b-4553-98f2-426bf364bd2a/thumbnail"
+      ],
+      "geometry": {
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "scroll": 0,
+        "grid": {
+          "top": 678,
+          "bottom": 1226.59375,
+          "width": 390,
+          "height": 548.59375,
+          "hit": false
+        },
+        "card": {
+          "top": 690,
+          "bottom": 876.5,
+          "width": 178,
+          "height": 186.5,
+          "hit": true
+        },
+        "thumbnail": {
+          "top": 699,
+          "bottom": 819,
+          "width": 160,
+          "height": 120,
+          "hit": true
+        },
+        "filename": {
+          "top": 851,
+          "bottom": 867.5,
+          "width": 160,
+          "height": 16.5,
+          "hit": false
+        },
+        "overflow": false,
+        "imageCount": 8,
+        "selectedCount": 0,
+        "text": "◉\nRAW\nLibrary\nDevelop\nImport\nExport\nCatalog\nBrowse folders\nLibrary\n8 photographs\nThumbnail size\nSmall\nMedium\nLarge\nOpen in Develop\nEdit reuse\nCompare selected\nSelect exactly two photographs in the current Catalog results.\nMerge\nSelect at least two originals to merge.\n0 selected\nSelect all results\nClear selection\nPick\nReject\nClear flag\nSet rating (optional)\nClear stars\n1 stars\n2 stars\n3 stars\n4 stars\n5 stars\nReject never deletes photographs\nAuto-advance\nCulling keyboard help\n\nSelect photographs, then Export.\n\nSearch filenames\nSort by\nImport date\nCapture date\nFilename\nRating\nFlag\nSort direction\nDescending\nAscending\nFlag filter\nAll flags\nUnflagged\nPicked\nRejected\nRating filter\nAll ratings\nUnrated\n1+ stars\n2+ stars\n3+ stars\n4+ stars\n5+ stars\nType filters\nOriginals\nHDR\nFocus\nNoise\nEdited only\nClear search and filters\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-7.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-6.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-5.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-4.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-3.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-2.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-1.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-0.png\nPrevious page\nPage 1 of 1 · 8 of 8 photographs\nNext page\nLocal processing. Original files untouched.\n8-bit sRGB export · No cloud"
+      }
+    },
+    {
+      "phase": "library-390-2",
+      "kind": "catalog-navigation-readiness",
+      "readyMs": 121.36843499999986,
+      "requests": [
+        "/api/images",
+        "/api/health",
+        "/api/images/02c093a2-702a-42ea-96e9-e9f3586f0141/preview",
+        "/api/images/02c093a2-702a-42ea-96e9-e9f3586f0141/thumbnail",
+        "/api/images/9d548ef7-ff16-4dce-9302-0ac4e295e18b/thumbnail",
+        "/api/images/3fed168a-45e8-4439-8dd3-4ce1a5370cd2/thumbnail",
+        "/api/images/d097d875-4e3f-4406-b7e2-09e0379fd70a/thumbnail",
+        "/api/images/de67fad2-d155-43b5-a5d9-54e1b61eefb3/thumbnail",
+        "/api/images/a90b409d-7a99-4e6d-925b-24288b8c0835/thumbnail",
+        "/api/images/f60134e2-433a-4da3-accf-62910ff30c51/thumbnail",
+        "/api/images/17773d94-b35b-4553-98f2-426bf364bd2a/thumbnail"
+      ],
+      "geometry": {
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "scroll": 0,
+        "grid": {
+          "top": 678,
+          "bottom": 1226.59375,
+          "width": 390,
+          "height": 548.59375,
+          "hit": false
+        },
+        "card": {
+          "top": 690,
+          "bottom": 876.5,
+          "width": 178,
+          "height": 186.5,
+          "hit": true
+        },
+        "thumbnail": {
+          "top": 699,
+          "bottom": 819,
+          "width": 160,
+          "height": 120,
+          "hit": true
+        },
+        "filename": {
+          "top": 851,
+          "bottom": 867.5,
+          "width": 160,
+          "height": 16.5,
+          "hit": false
+        },
+        "overflow": false,
+        "imageCount": 8,
+        "selectedCount": 0,
+        "text": "◉\nRAW\nLibrary\nDevelop\nImport\nExport\nCatalog\nBrowse folders\nLibrary\n8 photographs\nThumbnail size\nSmall\nMedium\nLarge\nOpen in Develop\nEdit reuse\nCompare selected\nSelect exactly two photographs in the current Catalog results.\nMerge\nSelect at least two originals to merge.\n0 selected\nSelect all results\nClear selection\nPick\nReject\nClear flag\nSet rating (optional)\nClear stars\n1 stars\n2 stars\n3 stars\n4 stars\n5 stars\nReject never deletes photographs\nAuto-advance\nCulling keyboard help\n\nSelect photographs, then Export.\n\nSearch filenames\nSort by\nImport date\nCapture date\nFilename\nRating\nFlag\nSort direction\nDescending\nAscending\nFlag filter\nAll flags\nUnflagged\nPicked\nRejected\nRating filter\nAll ratings\nUnrated\n1+ stars\n2+ stars\n3+ stars\n4+ stars\n5+ stars\nType filters\nOriginals\nHDR\nFocus\nNoise\nEdited only\nClear search and filters\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-7.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-6.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-5.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-4.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-3.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-2.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-1.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-0.png\nPrevious page\nPage 1 of 1 · 8 of 8 photographs\nNext page\nLocal processing. Original files untouched.\n8-bit sRGB export · No cloud"
+      }
+    },
+    {
+      "phase": "import-0",
+      "kind": "import-to-enabled",
+      "readyMs": 97.08718699999963,
+      "geometry": {
+        "viewport": {
+          "width": 1366,
+          "height": 900
+        },
+        "scroll": 0,
+        "grid": {
+          "top": 434,
+          "bottom": 809,
+          "width": 1366,
+          "height": 375,
+          "hit": true
+        },
+        "card": {
+          "top": 458,
+          "bottom": 665.734375,
+          "width": 206.328125,
+          "height": 207.734375,
+          "hit": true
+        },
+        "thumbnail": {
+          "top": 467,
+          "bottom": 608.234375,
+          "width": 188.328125,
+          "height": 141.234375,
+          "hit": true
+        },
+        "filename": {
+          "top": 640.234375,
+          "bottom": 656.734375,
+          "width": 188.328125,
+          "height": 16.5,
+          "hit": true
+        },
+        "overflow": false,
+        "imageCount": 9,
+        "selectedCount": 0,
+        "text": "◉\nRAW\nSTUDIO\nLOCAL / 01\nLibrary\nDevelop\nImport\nExport\nCatalog\nBrowse folders\nLibrary\n9 photographs\nThumbnail size\nSmall\nMedium\nLarge\nOpen in Develop\nEdit reuse\nCompare selected\nSelect exactly two photographs in the current Catalog results.\nMerge\nSelect at least two originals to merge.\n0 selected\nSelect all results\nClear selection\nSelection can span result pages.\nPick\nReject\nClear flag\nSet rating (optional)\nClear stars\n1 stars\n2 stars\n3 stars\n4 stars\n5 stars\nReject never deletes photographs\nAuto-advance\nCulling keyboard help\n\nSelect photographs, then Export.\n\nSearch filenames\nSort by\nImport date\nCapture date\nFilename\nRating\nFlag\nSort direction\nDescending\nAscending\nFlag filter\nAll flags\nUnflagged\nPicked\nRejected\nRating filter\nAll ratings\nUnrated\n1+ stars\n2+ stars\n3+ stars\n4+ stars\n5+ stars\nType filters\nOriginals\nHDR\nFocus\nNoise\nEdited only\n\nSelected types match any; none selected shows all. Search and Edited only narrow these results. Only saved edits count.\n\nClear search and filters\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-ui-0.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-7.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-6.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-5.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-4.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-3.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-2.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-1.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-0.png\nPrevious page\nPage 1 of 1 · 9 of 9 photographs\nNext page\nLocal processing. Original files untouched.\n8-bit sRGB export · No cloud"
+      }
+    },
+    {
+      "phase": "import-1",
+      "kind": "import-to-enabled",
+      "readyMs": 60.98840900000005,
+      "geometry": {
+        "viewport": {
+          "width": 1366,
+          "height": 900
+        },
+        "scroll": 0,
+        "grid": {
+          "top": 434,
+          "bottom": 809,
+          "width": 1366,
+          "height": 375,
+          "hit": true
+        },
+        "card": {
+          "top": 458,
+          "bottom": 665.734375,
+          "width": 206.328125,
+          "height": 207.734375,
+          "hit": true
+        },
+        "thumbnail": {
+          "top": 467,
+          "bottom": 608.234375,
+          "width": 188.328125,
+          "height": 141.234375,
+          "hit": true
+        },
+        "filename": {
+          "top": 640.234375,
+          "bottom": 656.734375,
+          "width": 188.328125,
+          "height": 16.5,
+          "hit": true
+        },
+        "overflow": false,
+        "imageCount": 10,
+        "selectedCount": 0,
+        "text": "◉\nRAW\nSTUDIO\nLOCAL / 01\nLibrary\nDevelop\nImport\nExport\nCatalog\nBrowse folders\nLibrary\n10 photographs\nThumbnail size\nSmall\nMedium\nLarge\nOpen in Develop\nEdit reuse\nCompare selected\nSelect exactly two photographs in the current Catalog results.\nMerge\nSelect at least two originals to merge.\n0 selected\nSelect all results\nClear selection\nSelection can span result pages.\nPick\nReject\nClear flag\nSet rating (optional)\nClear stars\n1 stars\n2 stars\n3 stars\n4 stars\n5 stars\nReject never deletes photographs\nAuto-advance\nCulling keyboard help\n\nSelect photographs, then Export.\n\nSearch filenames\nSort by\nImport date\nCapture date\nFilename\nRating\nFlag\nSort direction\nDescending\nAscending\nFlag filter\nAll flags\nUnflagged\nPicked\nRejected\nRating filter\nAll ratings\nUnrated\n1+ stars\n2+ stars\n3+ stars\n4+ stars\n5+ stars\nType filters\nOriginals\nHDR\nFocus\nNoise\nEdited only\n\nSelected types match any; none selected shows all. Search and Edited only narrow these results. Only saved edits count.\n\nClear search and filters\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-ui-1.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-ui-0.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-7.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-6.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-5.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-4.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-3.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-2.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-1.png\nIMAGE\naudit-management-4e7d5e38-275f-4c86-91f7-c6281dd8b33b-0.png\nPrevious page\nPage 1 of 1 · 10 of 10 photographs\nNext page\nLocal processing. Original files untouched.\n8-bit sRGB export · No cloud"
+      }
+    }
+  ],
+  "events": [],
+  "cleanup": [
+    {
+      "id": "17773d94-b35b-4553-98f2-426bf364bd2a",
+      "status": 204
+    },
+    {
+      "id": "f60134e2-433a-4da3-accf-62910ff30c51",
+      "status": 204
+    },
+    {
+      "id": "a90b409d-7a99-4e6d-925b-24288b8c0835",
+      "status": 204
+    },
+    {
+      "id": "de67fad2-d155-43b5-a5d9-54e1b61eefb3",
+      "status": 204
+    },
+    {
+      "id": "d097d875-4e3f-4406-b7e2-09e0379fd70a",
+      "status": 204
+    },
+    {
+      "id": "3fed168a-45e8-4439-8dd3-4ce1a5370cd2",
+      "status": 204
+    },
+    {
+      "id": "9d548ef7-ff16-4dce-9302-0ac4e295e18b",
+      "status": 204
+    },
+    {
+      "id": "02c093a2-702a-42ea-96e9-e9f3586f0141",
+      "status": 204
+    },
+    {
+      "id": "5e97dcb9-a0ab-4eb1-829d-6d68c7f96a37",
+      "status": 204
+    },
+    {
+      "id": "e5446e3d-bb95-4f9c-99dc-5673692beba5",
+      "status": 204
+    }
+  ],
+  "syntheticSourceHash": "32c445950462ce7a9a9555e7e44110a7316d8c5493ff19673d7219a8640a53f7"
+}

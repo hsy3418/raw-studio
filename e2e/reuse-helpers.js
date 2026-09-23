@@ -1,3 +1,4 @@
+import { openLibraryFilters } from './ui.js';
 import { expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { randomUUID, createHash } from 'node:crypto';
@@ -42,7 +43,9 @@ export async function browse(page, prefix, navigate = true) {
   await page.getByRole('button', { name: 'Library', exact: true }).click();
   await page.getByRole('button', { name: 'Catalog', exact: true }).click();
   await page.getByRole('searchbox', { name: 'Search filenames' }).fill(prefix);
+  await openLibraryFilters(page);
   await page.getByRole('combobox', { name: 'Sort by', exact: true }).selectOption('filename');
+  await openLibraryFilters(page);
   await page.getByRole('combobox', { name: 'Sort direction', exact: true }).selectOption('asc');
 }
 export function card(page, row) { return page.locator('.library-card').filter({ hasText: row.filename }); }

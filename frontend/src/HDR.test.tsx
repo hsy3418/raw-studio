@@ -63,6 +63,9 @@ it('shows resumed progress and permits cancellation before the library is availa
   finishList([photo('a'), photo('b')]);
   expect(await screen.findByTestId('photo-preview')).toHaveAttribute('alt', 'Edited preview of a.CR2');
   expect(within(dialog).getByText('HDR merge cancelled. Originals are unchanged.')).toBeVisible();
+  // Import is intentionally guarded while the native modal still owns focus.
+  expect(screen.getByRole('button', { name: 'Import' })).toBeDisabled();
+  await user.click(within(dialog).getByRole('button', { name: 'Close' }));
   expect(screen.getByRole('button', { name: 'Import' })).toBeEnabled();
 });
 
@@ -83,11 +86,12 @@ it('shows cancellation and failure states and allows closing without starting a 
   await user.click(within(dialog).getByRole('button', { name: 'Cancel HDR merge' }));
   expect(cancel).toHaveBeenCalledExactlyOnceWith('job');
   expect(within(dialog).getByText('HDR merge cancelled. Originals are unchanged.')).toBeVisible();
-  expect(screen.getByRole('button', { name: 'Import' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Import' })).toBeDisabled();
   vi.mocked(api.startHDR).mockResolvedValue(job({ status: 'failed', error: 'Dimensions do not match' }));
   await user.click(within(dialog).getByRole('button', { name: 'Merge HDR' }));
   expect(within(dialog).getByRole('alert')).toHaveTextContent('Dimensions do not match');
   await user.click(within(dialog).getByRole('button', { name: 'Close' }));
+  expect(screen.getByRole('button', { name: 'Import' })).toBeEnabled();
   await user.click(screen.getByRole('button', { name: 'Library' }));
   await user.click(screen.getByRole('button', { name: /b.CR2/ }));
   fireEvent.click(screen.getByRole('button', { name: /a.CR2/ }), { ctrlKey: true });

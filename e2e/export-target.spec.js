@@ -1,3 +1,4 @@
+import { openLibraryFilters } from './ui.js';
 import { test, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { syntheticPng } from './reuse-helpers.js';
@@ -54,7 +55,9 @@ test('Develop A then Library B/C exports only B/C pixels and keeps hidden/empty 
     await expect(page.locator('.library-card[aria-pressed="true"]')).toHaveCount(1);
     // Export order follows the query, not click order. Make B/C's expected
     // archive order explicit rather than assuming the default newest-first sort.
+    await openLibraryFilters(page);
     await page.getByRole('combobox', { name: 'Sort by', exact: true }).selectOption('filename');
+    await openLibraryFilters(page);
     await page.getByRole('combobox', { name: 'Sort direction', exact: true }).selectOption('asc');
     await photo(page, b).click();
     await photo(page, c).click({ modifiers: ['Control'] });

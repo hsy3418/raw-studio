@@ -535,7 +535,7 @@ def create_app(data_dir=None, *, places_factory=trusted_places):
             detail_admission.release()
 
     @app.delete("/api/images/{image_id}", status_code=204)
-    def delete_image(image_id: UUID):
+    def delete_image(image_id: UUID, expected_generation: str | None = Query(None)):
         if any(manager.uses_source(str(image_id)) for manager in (jobs, focus_jobs, noise_jobs, export_jobs)):
             raise HTTPException(
                 409, "Image is in use by an HDR, focus, noise or export job; cancel or wait first"
@@ -549,7 +549,11 @@ def create_app(data_dir=None, *, places_factory=trusted_places):
                 )
             folder = storage / str(image_id)
             with image_lock(folder):
-                load_record(folder)
+                record = load_record(folder)
+                if expected_generation is not None:
+                    generation = (record.get("source") or {}).get("generation", "")
+                    if generation != expected_generation:
+                        raise HTTPException(409, "The photograph was replaced; select the current record again")
                 # Close mappings and drop the entry before the source disappears.
                 source_cache.discard(remove=True)
                 shutil.rmtree(folder)

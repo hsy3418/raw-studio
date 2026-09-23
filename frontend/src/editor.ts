@@ -10,6 +10,8 @@ import { validateFocus } from './focus';
 import { validateNoise } from './noise';
 import { defaults, identityFrame, type Frame, type Adjustments, type Health, type NoiseJob, type NoiseRequest, type FocusJob, type FocusRequest, type HDRJob, type HDRRequest, type ImageRecord, type Preview } from './types';
 
+export interface ImportResult { addedIds: string[]; failed: { filename: string; message: string }[] }
+export interface RemovalResult { removed: string[]; failed: { id: string; filename: string; message: string }[] }
 export interface FolderBatch {
   status: 'running' | 'completed' | 'cancelled'; folderId: string; paths: readonly string[];
   total: number; completed: number; addedIds: string[]; errors: { path: string; message: string }[];
@@ -83,6 +85,7 @@ export class Editor {
   private requestSequence = 0;
   private reviews = new Map<string, { review: ImageRecord['review']; generation: string | undefined; sequence: number; pending: boolean }>();
   private disposed = false;
+  private catalogRemoving = false;
   private exportEpoch = 0;
   private exportTimer?: ReturnType<typeof setTimeout>;
   private exportAbort?: AbortController;
@@ -114,7 +117,7 @@ export class Editor {
   private previewPauses = 0;
   private previewAbort?: AbortController;
   private listeners = new Set<() => void>();
-  private get stackBusy() { return this.state.exportCapturing || !!this.exportFrozen || this.state.exportBusy || this.state.recovering || !!this.state.editBatch?.running || this.state.noiseBusy || this.state.focusBusy || this.state.hdrBusy || this.state.folderBatch?.status === 'running'; }
+  private get stackBusy() { return this.catalogRemoving || this.state.exportCapturing || !!this.exportFrozen || this.state.exportBusy || this.state.recovering || !!this.state.editBatch?.running || this.state.noiseBusy || this.state.focusBusy || this.state.hdrBusy || this.state.folderBatch?.status === 'running'; }
   getSnapshot = () => this.state;
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
   private mergeReview(image: ImageRecord, requestSequence?: number): ImageRecord {
@@ -709,7 +712,7 @@ export class Editor {
     this.saveTimer = setTimeout(() => { this.saveTimer = undefined; void this.flush(); }, 700);
   }
   async flush(): Promise<boolean> {
-    if (this.state.exportCapturing || this.exportFrozen || this.state.exportBusy || this.state.editBatch?.running || this.state.recovering) return false;
+    if (this.disposed || this.state.deleting || this.state.exportCapturing || this.exportFrozen || this.state.exportBusy || this.state.editBatch?.running || this.state.recovering) return false;
     clearTimeout(this.saveTimer); this.saveTimer = undefined;
     const id = this.state.selectedId;
     const session = this.sessions.get(id ?? '');
@@ -733,7 +736,7 @@ export class Editor {
           session.savedVersion = version;
           session.persisted = structuredClone({ ...defaults(image.kind), ...image.adjustments });
           this.emit({ images: this.state.images.map((item) => item.id === id ? this.mergeReview(image, requestSequence) : item) });
-          if ((this.state.exportCapturing || this.exportFrozen || this.state.exportBusy || this.state.editBatch?.running) && session.savedVersion !== session.version) {
+          if ((this.state.deleting || this.state.exportCapturing || this.exportFrozen || this.state.exportBusy || this.state.editBatch?.running) && session.savedVersion !== session.version) {
             if (this.state.selectedId === id) this.emit({ saveStatus: 'Unsaved changes' });
             return 'paused';
           }
@@ -753,6 +756,7 @@ export class Editor {
     if (this.stackBusy || this.state.switching || id === this.state.selectedId || !this.sessions.has(id) || (canActivate && !canActivate())) return;
     this.emit({ switching: true });
     const saved = await this.flush();
+    if (this.disposed) return;
     if (folderEpoch !== undefined && folderEpoch !== this.listEpoch) return;
     if (!saved || (canActivate && !canActivate())) { this.emit({ switching: false }); return; }
     this.invalidatePreview();
@@ -867,26 +871,40 @@ export class Editor {
       if (epoch === this.listEpoch) this.emit({ switching: false });
     }
   }
-  async importFiles(files: File[]) {
-    if (this.stackBusy || !files.length || this.state.importing || this.state.switching) return;
-    this.emit({ importing: 'Preparing import…', error: null });
-    if (!(await this.flush())) { this.emit({ importing: null }); return; }
+  async importFiles(files: File[], options?: { activate?: boolean }): Promise<ImportResult | null> {
+    if (this.disposed || this.stackBusy || !files.length || this.state.importing || this.state.switching || this.state.deleting || this.state.exporting || this.state.reviewBatch?.running) return null;
+    const activate = options?.activate !== false;
+    const queue = [...files];
+    this.emit({ importing: 'Preparing import…', ...(activate ? { error: null } : {}) });
+    if (activate && !(await this.flush())) { if (!this.disposed) this.emit({ importing: null }); return null; }
+    if (this.disposed) return null;
     ++this.listEpoch;
-    const errors: string[] = [];
-    let first: string | null = null;
-    for (const [index, file] of files.entries()) {
-      this.emit({ importing: `Importing ${index + 1} of ${files.length} · ${file.name}`, loading: false });
+    const result: ImportResult = { addedIds: [], failed: [] };
+    for (const [index, file] of queue.entries()) {
+      if (this.disposed) return null;
+      this.emit({ importing: `Importing ${index + 1} of ${queue.length} · ${file.name}`, loading: false });
+      let sent = false;
       try {
         if (file.size > 64 * 1024 * 1024) throw new Error('File exceeds the 64 MiB import limit.');
+        sent = true;
         const image = await api.import(file);
-        this.sessions.set(image.id, { generation: image.source?.generation, persisted: structuredClone({ ...defaults(image.kind), ...image.adjustments }), present: { ...defaults(image.kind), ...image.adjustments }, past: [], future: [], version: 0, savedVersion: 0 });
+        if (this.disposed) return null;
+        this.restoreSessions([image]);
         this.emit({ images: [image, ...this.state.images.filter((item) => item.id !== image.id)] });
-        first ??= image.id;
-      } catch (error) { errors.push(`${file.name}: ${message(error)}`); }
+        if (!result.addedIds.includes(image.id)) result.addedIds.push(image.id);
+      } catch (error) {
+        if (this.disposed) return null;
+        const status = error && typeof error === 'object' && 'status' in error ? Number(error.status) : 0;
+        const uncertain = sent && !(status >= 400 && status < 500);
+        result.failed.push({ filename: file.name, message: uncertain && !activate
+          ? `Import outcome unknown: ${message(error)} Check Catalog before retrying; this upload will not be resent automatically.` : message(error) });
+      }
     }
     this.emit({ importing: null });
-    if (first) await this.select(first);
-    if (errors.length) this.emit({ error: errors.join(' · ') });
+    if (activate && result.addedIds[0]) await this.select(result.addedIds[0]);
+    if (this.disposed) return null;
+    if (activate && result.failed.length) this.emit({ error: result.failed.map(failure => `${failure.filename}: ${failure.message}`).join(' · ') });
+    return result;
   }
   async exportImage(format: 'jpeg' | 'png', quality: number) {
     const { selectedId, adjustments } = this.state;
@@ -930,6 +948,81 @@ export class Editor {
     } catch (error) { this.emit({ error: message(error) }); return null; }
     finally { this.emit({ exporting: false }); }
   }
+  async removeImages(targets: readonly ImageRecord[], replacementScope?: readonly string[]): Promise<RemovalResult | null> {
+    if (this.disposed || this.stackBusy || this.state.loading || this.state.switching || this.state.importing || this.state.deleting || this.state.exporting || this.state.reviewBatch?.running) return null;
+    if (!targets.length || targets.length > 200 || new Set(targets.map(image => image.id)).size !== targets.length) {
+      this.emit({ error: 'Select 1–200 unique current photographs.' }); return null;
+    }
+    const frozen = structuredClone([...targets]);
+    const scope = replacementScope === undefined ? [] : [...replacementScope];
+    const reserved = new Map(frozen.map(image => [image.id, this.sessions.get(image.id)]));
+    const current = (target: ImageRecord) => !this.disposed && this.sessions.get(target.id) === reserved.get(target.id)
+      && this.state.images.some(image => image.id === target.id && image.filename === target.filename
+        && image.created_at === target.created_at && image.source?.generation === target.source?.generation
+        && image.source?.folder_id === target.source?.folder_id && image.source?.relative_path === target.source?.relative_path);
+    const activeId = this.state.selectedId;
+    const active = this.sessions.get(activeId ?? '');
+    const activeWriter = active?.saving;
+    const interruptedSave = this.saveTimer !== undefined || !!activeWriter;
+    const interruptedPreview = this.state.previewBusy;
+    const writers = [...this.sessions.values()].flatMap(session => session.saving ? [session.saving] : []);
+    const result: RemovalResult = { removed: [], failed: [] };
+    this.catalogRemoving = true;
+    this.emit({ deleting: true });
+    clearTimeout(this.saveTimer); this.saveTimer = undefined;
+    this.invalidatePreview(); ++this.listEpoch;
+    let activeOutcome: SaveOutcome | undefined;
+    try {
+      await Promise.all(writers); activeOutcome = await activeWriter;
+      for (const target of frozen) {
+        if (this.disposed) return null;
+        let sent = false;
+        try {
+          if (!current(target)) throw new Error('The photograph was removed or replaced. Select the current record again.');
+          sent = true;
+          await api.remove(target.id, target.source?.generation ?? '');
+          if (this.disposed) return null;
+          if (!current(target)) throw new Error('The photograph changed during removal. Check Catalog before retrying.');
+          ++this.listEpoch;
+          this.sessions.delete(target.id); this.reviews.delete(target.id);
+          const thumbnails = { ...this.state.thumbnails }; delete thumbnails[target.id];
+          const wasActive = this.state.selectedId === target.id;
+          if (wasActive) this.selectionIntentionallyCleared = true;
+          this.emit({ images: this.state.images.filter(image => image.id !== target.id), thumbnails,
+            ...(wasActive ? { selectedId: null, adjustments: null, preview: null, previewFrame: null, previewBusy: false, previewError: null,
+              canUndo: false, canRedo: false, before: false, previewBefore: false, saveStatus: 'No image selected' } : {}) });
+          result.removed.push(target.id);
+        } catch (error) {
+          if (this.disposed) return null;
+          const status = error && typeof error === 'object' && 'status' in error ? Number(error.status) : 0;
+          const uncertain = sent && !(status >= 400 && status < 500);
+          result.failed.push({ id: target.id, filename: target.filename, message: uncertain
+            ? `Removal outcome unknown: ${message(error)} Check Catalog before retrying; removal will not be resent automatically.` : message(error) });
+        }
+      }
+    } finally {
+      this.catalogRemoving = false;
+      if (!this.disposed) this.emit({ deleting: false });
+    }
+    if (this.disposed) return null;
+    if (activeId && result.removed.includes(activeId)) {
+      const index = scope.indexOf(activeId);
+      const candidates = index < 0 ? [] : [...scope.slice(index + 1), ...scope.slice(0, index).reverse()];
+      const replacement = candidates.find(id => this.state.images.some(image => image.id === id));
+      if (replacement) await this.select(replacement);
+    } else if (activeId && active && this.state.selectedId === activeId && this.sessionCurrent(activeId, active)) {
+      // Resume only unfinished work; never retry failed writers or failed removals.
+      if (interruptedSave && activeOutcome !== 'failed' && !active.blocked && active.version !== active.savedVersion
+        && !result.failed.some(failure => failure.id === activeId)) {
+        this.saveTimer = setTimeout(() => {
+          this.saveTimer = undefined;
+          if (!this.stackBusy && this.state.selectedId === activeId && this.sessionCurrent(activeId, active) && !active.blocked) void this.flush();
+        }, 700);
+      }
+      if (interruptedPreview) void this.renderPreview();
+    }
+    return this.disposed ? null : result;
+  }
   async removeSelected(replacementScope?: readonly string[]) {
     const id = this.state.selectedId;
     if (this.stackBusy || !id || this.state.deleting || this.state.switching) return;
@@ -958,6 +1051,7 @@ export class Editor {
         const surviving = new Set(images.map(image => image.id));
         replacement = candidates.find(candidate => surviving.has(candidate));
       }
+      this.emit({ deleting: false });
       if (replacement) await this.select(replacement);
     } catch (error) { this.emit({ error: message(error), previewBusy: false }); }
     finally { this.emit({ deleting: false }); }
@@ -1275,7 +1369,7 @@ export class Editor {
   }
   retryPreview() { if (!this.stackBusy) return this.renderPreview(); }
   private async renderPreview() {
-    if (this.previewPauses || this.disposed) return;
+    if (this.previewPauses || this.disposed || this.state.deleting) return;
     const { selectedId, adjustments } = this.state;
     if (!selectedId || !adjustments) return;
     const session = this.sessions.get(selectedId);

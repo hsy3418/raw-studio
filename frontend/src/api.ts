@@ -69,8 +69,9 @@ export const api = {
     });
     return (await checked(response)).blob();
   },
-  async remove(id: string): Promise<void> {
-    await checked(await fetch(`/api${imagePath(id)}`, { method: 'DELETE' }));
+  async remove(id: string, expectedGeneration?: string): Promise<void> {
+    const guard = expectedGeneration === undefined ? '' : `?expected_generation=${encodeURIComponent(expectedGeneration)}`;
+    await checked(await fetch(`/api${imagePath(id)}${guard}`, { method: 'DELETE' }));
   },
   list: () => json<ImageRecord[]>('/images', 'GET'),
   preview: (id: string, adjustments: Adjustments, signal?: AbortSignal) => json<Preview>(`${imagePath(id)}/preview`, 'POST', adjustments, signal),

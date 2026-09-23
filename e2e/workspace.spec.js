@@ -143,6 +143,11 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await page.keyboard.press('Escape'); await expect(merge).toBeFocused();
       await merge.press('ArrowDown'); await page.keyboard.press('Tab');
       await expect(page.getByRole('menuitem')).toHaveCount(0);
+      // Catalog removal is now the next real toolbar action; Tab must reach it,
+      // then continue to Select all without opening a destructive confirmation.
+      await expect(page.getByRole('button', { name: 'Remove selected', exact: true })).toBeFocused();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await page.keyboard.press('Tab');
       await expect(page.getByRole('button', { name: 'Select all results', exact: true })).toBeFocused();
       await merge.focus(); await merge.press('ArrowDown'); await page.keyboard.press('Shift+Tab');
       await expect(page.getByRole('menuitem')).toHaveCount(0);

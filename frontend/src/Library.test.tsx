@@ -1,3 +1,4 @@
+import { openLibraryFilters } from './test/library-ui';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -86,6 +87,7 @@ it('intersects query selections, notifies removal and resets the range anchor on
   await user.click(screen.getByRole('button', { name: 'Clear search and filters' }));
   expect(screen.getByLabelText('Selected photographs')).toHaveTextContent('1 selected');
   await user.click(screen.getByRole('button', { name: /a.CR2/ }));
+  openLibraryFilters();
   await user.selectOptions(screen.getByLabelText('Sort by'), 'filename');
   fireEvent.click(screen.getByRole('button', { name: /c.CR2/ }), { shiftKey: true });
   expect(screen.getByLabelText('Selected photographs')).toHaveTextContent('1 selected');
@@ -98,6 +100,7 @@ it('launches an ordered Catalog-only merge with primary reference and filtered c
   await user.click(screen.getByRole('button', { name: 'Library' }));
   expect(screen.getByRole('button', { name: 'Merge' })).toBeDisabled();
   fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'trip' } });
+  openLibraryFilters();
   await user.selectOptions(screen.getByLabelText('Sort by'), 'filename');
   await user.click(screen.getByRole('button', { name: /trip-a.CR2/ }));
   fireEvent.click(screen.getByRole('button', { name: /trip-c.CR2/ }), { ctrlKey: true });
@@ -146,6 +149,7 @@ it('navigates the full filtered sorted outing with a bounded filmstrip and prese
   const user = userEvent.setup(); render(<App />); await screen.findByTestId('photo-preview');
   await user.click(screen.getByRole('button', { name: 'Library' }));
   fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'trip' } });
+  openLibraryFilters();
   await user.selectOptions(screen.getByLabelText('Sort by'), 'filename');
   await user.click(screen.getByRole('button', { name: /trip-59.CR2/ }));
   fireEvent.click(screen.getByRole('button', { name: /trip-58.CR2/ }), { ctrlKey: true });

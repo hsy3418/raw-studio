@@ -1,3 +1,4 @@
+import { openLibraryFilters } from './ui.js';
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -65,8 +66,11 @@ for (const [width, height] of [[1440, 900], [1280, 720], [390, 844]]) {
       await click(page.getByRole('button', { name: 'Library', exact: true }));
       await click(page.getByRole('button', { name: 'Catalog', exact: true }));
       await page.getByRole('searchbox', { name: 'Search filenames' }).fill(prefix);
+      await openLibraryFilters(page);
       await page.getByRole('combobox', { name: 'Sort by', exact: true }).selectOption('filename');
+      await openLibraryFilters(page);
       await page.getByRole('combobox', { name: 'Sort direction', exact: true }).selectOption('asc');
+      await page.getByRole('button', { name: 'Filters', exact: true }).click();
       await click(card(page, rows[0]));
       await click(page.getByRole('button', { name: 'Open in Develop', exact: true }));
       const image = page.getByTestId('photo-preview');

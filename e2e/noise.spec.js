@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { singleExport } from './export-ui.js';
-import { openMerge, selectMergeSources } from './ui.js';
+import { openLibraryFilters, openMerge, selectMergeSources } from './ui.js';
 import fs from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -146,8 +146,11 @@ test('real noise cancellation survives reload before library requests and exclud
     const photoLibrary = page.getByRole('region', { name: 'Photo library', exact: true });
     await page.getByRole('searchbox', { name: 'Search filenames', exact: true }).fill(originals[0].filename);
     await expect(photoLibrary.locator('.library-card')).toHaveCount(1);
+    await openLibraryFilters(page);
     await page.getByRole('checkbox', { name: 'Originals', exact: true }).check();
+    await openLibraryFilters(page);
     await page.getByRole('combobox', { name: 'Sort by', exact: true }).selectOption('filename');
+    await openLibraryFilters(page);
     await page.getByRole('checkbox', { name: 'Edited only', exact: true }).check();
     await expect(photoLibrary.locator('.library-card')).toHaveCount(0);
     await page.getByRole('button', { name: 'Clear search and filters', exact: true }).click();
