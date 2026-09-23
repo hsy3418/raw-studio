@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { singleExport } from './export-ui.js';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -35,12 +36,7 @@ async function openTools(page) {
   if (!await summary.evaluate(s=>s.parentElement.open)) await summary.click();
 }
 async function download(page) {
-  await page.getByRole('button',{name:'Export',exact:true}).click();
-  const dialog=page.getByRole('dialog',{name:'Export photograph'});
-  await dialog.getByRole('combobox',{name:'File format'}).selectOption('png');
-  const pending=page.waitForEvent('download',{timeout:120000});
-  await dialog.getByRole('button',{name:'Download image',exact:true}).click();
-  const result=await pending;expect(await result.failure()).toBeNull();
+  const result = await singleExport(page, { format: 'png' });
   return {bytes:await fs.readFile(await result.path()),filename:result.suggestedFilename()};
 }
 async function cleanup(page,request,owned) {
@@ -127,7 +123,11 @@ test('single-frame export uses current filters even when saving fails',async({pa
     await page.route('**/api/images/*/adjustments',route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({detail:'Injected save failure'})}));
     await page.getByRole('slider',{name:'Color noise reduction',exact:true}).fill('80');
     await expect(page.getByTestId('save-status')).toHaveText('Save failed');
+    const submitted = page.waitForRequest(req => new URL(req.url()).pathname === '/api/export/jobs' && req.method() === 'POST');
     const output=await download(page);expect(pixelDifference(output.bytes,baseline)).toBeGreaterThan(.001);
+    const snapshot = (await submitted).postDataJSON();
+    expect(snapshot.items).toHaveLength(1);
+    expect(snapshot.items[0]).toMatchObject({ image_id: record.id, edit_source: 'current', adjustments: { detail: { color: 80 } } });
     expect((await saved(request,record.id)).detail.color).toBe(0);
     await expect(page.getByTestId('save-status')).toHaveText('Save failed');
   } finally {await cleanup(page,request,owned);}

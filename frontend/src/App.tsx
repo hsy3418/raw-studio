@@ -26,7 +26,8 @@ import { HDRDialog } from './HDRDialog';
 import { FocusDialog } from './FocusDialog';
 import { NoiseDialog } from './NoiseDialog';
 import { NoiseProvenance } from './NoiseProvenance';
-import { NumberInput } from './NumberInput';
+import { ExportDialog } from './ExportDialog';
+import { ExportProgress } from './ExportProgress';
 import { PhotoViewer } from './PhotoViewer';
 import { defaults, type ImageRecord, type ReviewPatch } from './types';
 import { api } from './api';
@@ -40,7 +41,7 @@ function comparisonIdentity(image: ImageRecord) {
 }
 function comparisonInvalidReason(items: readonly ComparisonItem[], state: EditorState, activating: boolean) {
   if (state.loading) return 'Comparison closed while the Catalog reloads. Select two photographs again to compare current sources.';
-  if (state.editBatch?.running || state.recovering || state.hdrBusy || state.focusBusy || state.noiseBusy || state.folderBatch?.status === 'running' || state.reviewBatch?.running
+  if (state.exportCapturing || state.exportBusy || state.editBatch?.running || state.recovering || state.hdrBusy || state.focusBusy || state.noiseBusy || state.folderBatch?.status === 'running' || state.reviewBatch?.running
     || state.importing || state.exporting || state.deleting || (state.switching && !activating)) return 'Comparison closed for the current operation. Return to Catalog when it finishes to compare again.';
   if (items.some(item => {
     const image = state.images.find(image => image.id === item.image.id);
@@ -73,7 +74,7 @@ export default function App() {
     updateView({ browseId: id });
   }
   const state = useSyncExternalStore(editor.subscribe, editor.getSnapshot);
-  const [modal, setModal] = useState<'copy' | 'paste' | 'presets' | 'recover' | 'white-balance' | 'frame' | 'export' | 'delete' | 'hdr' | 'focus' | 'noise' | null>(null);
+  const [modal, setModal] = useState<'copy' | 'paste' | 'presets' | 'recover' | 'white-balance' | 'frame' | 'export' | 'export-progress' | 'delete' | 'hdr' | 'focus' | 'noise' | null>(null);
   const [clipboard, setClipboard] = useState<{ transfer: EditTransfer; sourceLabel: string } | null>(null);
   type ReuseCapture = { scope: 'library' | 'develop'; transfer: EditTransfer | null; sourceLabel: string; targets: EditTarget[]; source: EditTarget[] | null };
   const [reuse, setReuse] = useState<ReuseCapture | null>(null);
@@ -90,8 +91,8 @@ export default function App() {
   const unavailableProgress = progressOnly && (modal === 'hdr' || modal === 'focus' || modal === 'noise') && !state[`${modal}Job`] && !state[`${modal}Busy`]
     ? { title: { hdr: 'HDR merge', focus: 'Focus stack', noise: 'Noise stack' }[modal], error: state[`${modal}Error`] ?? 'Job status is unavailable.' } : null;
   const [trackedStack, setTrackedStack] = useState<'hdr' | 'focus' | 'noise' | null>(null);
-  const [format, setFormat] = useState<'jpeg' | 'png'>('jpeg');
-  const [quality, setQuality] = useState(95);
+  const exportOpen = useRef(false);
+  const exportSeen = useRef(false);
   const [notice, setNotice] = useState('');
   const [autoAdvance, setAutoAdvance] = useState(false);
   const [reviewExpanded, setReviewExpanded] = useState(true);
@@ -134,7 +135,7 @@ export default function App() {
     if (window.scrollX !== destination.x || window.scrollY !== destination.y) window.scrollTo(destination.x, destination.y);
   }, [comparison, workspace, folders]);
   const fileInput = useRef<HTMLInputElement>(null);
-  const busy = !!state.editBatch?.running || state.recovering || state.folderBatch?.status === 'running' || state.noiseBusy || state.focusBusy || state.hdrBusy || state.switching || !!state.importing || state.deleting || state.exporting;
+  const busy = state.exportCapturing || state.exportBusy || !!state.editBatch?.running || state.recovering || state.folderBatch?.status === 'running' || state.noiseBusy || state.focusBusy || state.hdrBusy || state.switching || !!state.importing || state.deleting || state.exporting;
   const selected = state.images.find((image) => image.id === state.selectedId);
   const output = selected ? frameDimensions(selected.width, selected.height, state.adjustments?.frame) : null;
   const results = useMemo(() => queryCatalog(state.images, view), [state.images, view.query, view.sort, view.direction, view.kinds, view.editedOnly, view.flag, view.rating]);
@@ -157,6 +158,20 @@ export default function App() {
   const reuseIds = workspace === 'develop' ? state.selectedId ? [state.selectedId] : [] : folders ? [] : resultIds.filter(id => safeSelection.ids.includes(id));
   const reuseScope = useRef({ workspace, ids: reuseIds });
   reuseScope.current = { workspace, ids: reuseIds };
+  function closeExport() { exportOpen.current = false; editor.closeExportCapture(); setModal(null); }
+  function openExport() {
+    if (state.exportJob || state.exportBusy) { setModal('export-progress'); return; }
+    if (busy || state.loading || comparison || modal || !reuseIds.length || reuseIds.length > 200) return;
+    exportOpen.current = true; exportSeen.current = false;
+    const scope = workspace; const ids = [...reuseIds];
+    setModal('export');
+    void editor.captureExportTargets(ids, () => exportOpen.current && reuseScope.current.workspace === scope && JSON.stringify(reuseScope.current.ids) === JSON.stringify(ids));
+  }
+  useEffect(() => {
+    if (!exportSeen.current && (state.exportBusy || state.exportJob)) {
+      exportSeen.current = true; exportOpen.current = false; setModal('export-progress');
+    }
+  }, [state.exportBusy, state.exportJob]);
   const reuseDisabled = busy || state.loading || !!comparison || !!state.reviewBatch?.running || modal !== null;
   function captureIsCurrent(capture: ReuseCapture, source = false) {
     const live = editor.getSnapshot();
@@ -360,9 +375,9 @@ export default function App() {
     setProgressOnly(false);
     setModal(mode);
   }
-  async function download(master = false) {
+  async function downloadMaster() {
     if (comparison || workspace !== 'develop' || busy || state.loading) return;
-    const result = master ? (selected?.kind === 'noise' ? await editor.exportNoiseMaster() : selected?.kind === 'focus' ? await editor.exportFocusMaster() : await editor.exportHDRMaster()) : await editor.exportImage(format, quality);
+    const result = selected?.kind === 'noise' ? await editor.exportNoiseMaster() : selected?.kind === 'focus' ? await editor.exportFocusMaster() : await editor.exportHDRMaster();
     if (!result) return;
     const url = URL.createObjectURL(result.blob);
     const link = document.createElement('a');
@@ -388,7 +403,8 @@ export default function App() {
         {trackedStack && <button onClick={() => { closeComparison(false); setProgressOnly(true); setModal(trackedStack); }}>Stack progress</button>}
         <input ref={fileInput} className="visually-hidden" type="file" multiple aria-label="Import photographs" accept=".cr2,.dng,.nef,.arw,.raf,.rw2,.orf,.pef,.jpg,.jpeg,.png,.webp,.tif,.tiff" onChange={(event) => { importFiles(event.target.files); event.target.value = ''; }} />
         <button disabled={!!comparison || busy || state.loading} onClick={() => { if (!comparison) fileInput.current?.click(); }}>Import</button>
-        <button className="primary" disabled={!!comparison || workspace !== 'develop' || !selected || busy} aria-describedby={workspace === 'library' ? 'library-export-help' : undefined} onClick={() => { if (!comparison) setModal('export'); }}>Export</button>
+        <button className="primary" disabled={!!comparison || busy || state.loading || reuseIds.length < 1 || reuseIds.length > 200 || modal !== null} onClick={openExport}>Export</button>
+        {(state.exportBusy || state.exportJob || state.exportError) && <button onClick={() => setModal('export-progress')}>Export progress</button>}
       </div>
     </header>
     {state.folderBatch && folderBatchExpanded && <section className="folder-batch" aria-label="Adding folder photographs">
@@ -451,17 +467,17 @@ export default function App() {
         <DetailControls detail={state.adjustments?.detail} disabled={busy || state.loading || state.before || modal !== null} onChange={detail => editor.change({ detail })} />
         <LensControls imageId={selected.id} lens={state.adjustments?.lens} disabled={busy || state.loading || state.before || modal !== null} onChange={lens => editor.change({ lens })} />
         {selected?.kind === 'hdr' && <section className="control-section hdr-master">
-          <button disabled={busy} onClick={() => void download(true)}>Download HDR master</button>
+          <button disabled={busy} onClick={() => void downloadMaster()}>Download HDR master</button>
           <p className="panel-note">Float32 linear-sRGB TIFF radiance, not display-ready. Current edits are not baked in. Use Export for an edited JPEG or PNG.</p>
           {selected.hdr?.warnings?.map((warning, index) => <p className="panel-note" key={index}>{warning}</p>)}
         </section>}
         {selected?.kind === 'focus' && <section className="control-section hdr-master">
-          <button disabled={busy} onClick={() => void download(true)}>Download focus master</button>
+          <button disabled={busy} onClick={() => void downloadMaster()}>Download focus master</button>
           <p className="panel-note">Unedited float32 linear-sRGB TIFF, not display-ready and not a depth map. Use Export for an edited JPEG or PNG.</p>
           {selected.focus?.warnings?.map((warning, index) => <p className="panel-note" key={index}>{warning}</p>)}
         </section>}
         {selected?.kind === 'noise' && <section className="control-section hdr-master">
-          <button disabled={busy} onClick={() => void download(true)}>Download noise master</button>
+          <button disabled={busy} onClick={() => void downloadMaster()}>Download noise master</button>
           <p className="panel-note">Float32 TIFF of the unedited linear-sRGB noise master, not display-ready. Current edits are not baked in. Use Export for an edited JPEG or PNG.</p>
           <NoiseProvenance image={selected} images={state.images} />
           {selected.noise?.warnings?.map((warning, index) => <p className="panel-note" key={index}>{warning}</p>)}
@@ -506,15 +522,11 @@ export default function App() {
     {modal === 'focus' && !unavailableProgress && <FocusDialog key={progressOnly ? 'progress' : mergeKey} {...(progressOnly ? {} : mergeSeed)} state={state} onStack={request => void editor.startFocus(request)} onCancel={() => void editor.cancelFocus()} onClose={() => setModal(null)} />}
     {modal === 'hdr' && !unavailableProgress && <HDRDialog key={progressOnly ? 'progress' : mergeKey} {...(progressOnly ? {} : mergeSeed)} state={state} onMerge={(request) => void editor.startHDR(request)} onCancel={() => void editor.cancelHDR()} onClose={() => setModal(null)} />}
     {unavailableProgress && <Dialog title={unavailableProgress.title} locked={false} onClose={() => setModal(null)}><p role="alert">{unavailableProgress.error}</p><div className="dialog-actions"><button onClick={() => setModal(null)}>Close</button></div></Dialog>}
-    {modal === 'export' && selected && <Dialog title="Export photograph" locked={state.exporting} onClose={() => setModal(null)}>
-      <p className="dialog-description">A full-resolution copy of <strong>{selected.filename}</strong>, with your current edits.</p>
-      <div className="export-summary"><span>{output!.width.toLocaleString()} × {output!.height.toLocaleString()} px</span><span>8-bit sRGB</span></div>
-      <div className="dialog-field"><label htmlFor="export-format">File format</label><select id="export-format" value={format} disabled={state.exporting} onChange={(event) => setFormat(event.target.value as 'jpeg' | 'png')}><option value="jpeg">JPEG — smaller file</option><option value="png">PNG — lossless</option></select></div>
-      {format === 'jpeg' && <div className="dialog-field"><span>JPEG quality</span><NumberInput label="JPEG quality" value={quality} min={1} max={100} step={1} disabled={state.exporting} onChange={(value) => setQuality(Math.round(value))} /></div>}
-      <p className="panel-note">Embedded sRGB profile. Original EXIF and GPS are not included. Your source file stays unchanged.</p>
-      {state.error && <p className="dialog-error" role="alert">{state.error}</p>}
-      <div className="dialog-actions"><button autoFocus disabled={state.exporting} onClick={() => setModal(null)}>Cancel</button><button className="primary" disabled={state.exporting} onClick={() => void download()}>{state.exporting ? 'Rendering full resolution…' : 'Download image'}</button></div>
-    </Dialog>}
+    {modal === 'export' && <ExportDialog targets={state.exportTargets ?? []} busy={state.exportCapturing || state.exportBusy} error={state.exportError} onClose={closeExport}
+      onPrepare={(settings, source) => { const pending = editor.startExport(settings, source); if (editor.getSnapshot().exportBusy) { exportOpen.current = false; exportSeen.current = true; setModal('export-progress'); } void pending; }} />}
+    {modal === 'export-progress' && <ExportProgress job={state.exportJob} busy={!state.exportJob ? state.exportBusy : state.exportBusy && !state.exportError && !['queued', 'running'].includes(state.exportJob.status) && !['pending', 'running'].includes(state.exportJob.archive.status)} error={state.exportError} cancelling={state.exportCancelling}
+      onCancel={() => void editor.cancelExport()} onRetryStatus={() => void editor.retryExportStatus()} onRetryArchive={() => void editor.retryExportArchive()}
+      onDiscard={() => void editor.discardExport()} onClose={() => setModal(null)} />}
     {modal === 'delete' && selected && <Dialog title={selected.source?.kind === 'linked' ? 'Remove linked photograph?' : 'Delete local copy?'} locked={state.deleting} onClose={() => setModal(null)}>
       <p className="dialog-description">Remove <strong>{selected.filename}</strong> and its edits from this library? Your source file will not be touched.</p>
       {selected.source?.kind === 'linked' ? <><p className="panel-note">Only app-managed caches and edit metadata will be removed. The disk file and its folder will not be touched.</p><p className="panel-note">This cannot be undone. Reopening the file creates an unedited entry.</p></> : <p className="panel-note">This cannot be undone. You can import the source file again.</p>}

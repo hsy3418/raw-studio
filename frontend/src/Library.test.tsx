@@ -30,6 +30,8 @@ it('selects multiple Catalog photographs without changing the active edit sessio
   const fetcher = server([photo('a'), photo('b'), photo('c')]); const user = userEvent.setup(); render(<App />);
   await screen.findByTestId('photo-preview');
   await user.click(screen.getByRole('button', { name: 'Library' }));
+  expect(screen.getByText('Select photographs, then Export.')).toBeVisible();
+  expect(screen.queryByText('To export, open a photograph in Develop.')).not.toBeInTheDocument();
   const a = screen.getByRole('button', { name: /a.CR2/ });
   const b = screen.getByRole('button', { name: /b.CR2/ });
   const c = screen.getByRole('button', { name: /c.CR2/ });

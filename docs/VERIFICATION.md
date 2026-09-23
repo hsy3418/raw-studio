@@ -1,6 +1,23 @@
 # Verification — Raw Studio
 
-## Selective copy/paste and versioned presets (#11) — current branch
+## Unified single/batch export (#12) — current branch
+
+- **1,592 backend tests passed**, zero failures/errors/skips (253.94s), including real Canon resized JPEG/PNG, source/master hashes, quotas/pins, source-vs-spool failures, admission/cancellation races, expiry/discard recovery, UNKNOWN identity and descriptor-constructor boundaries.
+- **1,020 frontend tests across 68 files passed**, Node22; TypeScript/production build and backend Ruff passed. Ten observer-only audit classifier tests also pass.
+- **124 production Chromium tests passed**, zero failures/skips/flaky (580.29s), on final post-metadata-guard code with fresh suite storage. Prior test storage was restored hash-identically and port8000 released. [Machine-readable results](audits/batch-final/verification.json).
+- Independent frontend, backend/ownership and final metadata-constructor reviews pass. Exact pushed-head Linux/macOS CI is pending publication; no merge is performed by the agent.
+
+[Final performance/UX report](audits/batch-final/report.md): 119 timing samples over 29 preparations (25 successful, one partial, three real active RAW cancellations). Unchanged baseline traffic remains285 requests/165 thumbnails; photograph/grid geometry matches at desktop, short laptop and mobile. Tiny-image readiness includes about one-second polling; explicit named discard before another export is retained workflow friction. The two-Canon-identity JPEG batch took5435.45ms to ready at long edge256; downloads and cancellation are measured separately. Sampled server/tree RSS peaked846,229,504 bytes; small-output spool observations are not quota stress or hard memory bounds. The feature audit includes the final metadata guard; an earlier complete browser run before that guard is retained separately and superseded by the final run above.
+
+The initial Library Export RED was observed before implementation; legacy target-safety tests now prove actual B/C ZIP names/pixels instead of only disabling Library Export. Six initial browser failures were corrected observer assumptions: restored progress must close before another dialog, only primary selection survives reload, native download failure requires transport-level observation, and native Tab may visit browser chrome rather than a background app control. Pixel/original/partial/recovery invariants were retained. The final tests add ten explicit export/discard cycles and lost-before-admission cancellation rejecting a delayed original request.
+
+Review led to coherent ownership states rather than a filesystem-wide atomicity claim. Incomplete creation retains UNKNOWN identity; later pathname reads cannot manufacture ownership. Verified absence and parent sync can release it; persistent unknown entries may require operator cleanup. All export-module FD/stream/response constructor handoffs are exception-safe, and failed discard restores recovery visibility. The configured spool/ancestors/permissions/ACLs and one application writer are trusted prerequisites, not protection against same-UID/privileged external writers. [Review resolution](BATCH-EXPORT-REVIEW-NOTES.md) and [contract](BATCH-EXPORT-CONTRACT.md).
+
+Audit development history is retained locally: first run failed at HTTP CONNECT proxy setup; second completed flows/cleanup but treated confirmed DELETE204/subsequentGET404 diagnostics as unexpected. Classification now requires exact named-discard/wire evidence, keeps all events and has negative tests. An optional archive of earlier attempts was not approved; user explicitly authorized publication without it. Final raw audit evidence is committed. A report subagent timed out; the retained JSON was aggregated directly by a reproducible script. Vision provider rejected its temperature field, so screenshots support DOM/focus/hit-test findings, not claimed visual-model inspection.
+
+No target-Mac interaction speed, physical drive, Safari, touch, screen-reader or broader camera/stack quality claim. Edited export remains8-bit sRGB with sourceEXIF/GPS stripped, browser-controlled destination, cooperative native cancellation, one current UI result and bounded temporary storage. Guide: [Batch export](BATCH-EXPORT.md).
+
+## Selective copy/paste and versioned presets (#11) — prior feature
 
 Local implementation uses guarded source-generation/saved-setting writes, independent per-photo Undo, sequential explicit-target application and bounded preset storage. Prior review caught interrupted preview/autosave work, unresolved saved-state labels and a deferred failed-writer retry; all have regression fixes and independent passing re-review. Metadata reconciliation now sends no-store; preset creation failure tests distinguish errors before publication from visible-but-uncertain results.
 
@@ -8,7 +25,7 @@ Local implementation uses guarded source-generation/saved-setting writes, indepe
 - Complete frontend: **881 passed across 61 files**, Node 22; production TypeScript/Vite build passed.
 - Targeted production Chromium: **13 passed**, including dirty-source selective apply, independent Undo/Redo, partial failures/cancellation, real decoded export pixels/geometry, lost-success-response recovery and preset roundtrip. Four layout cases cover desktop/short-laptop/mobile before any auto-scroll and 13-target overflow.
 - Complete final production Chromium: **113 passed, 0 failed/skipped**, 451.61s on the unchanged final bundle. The runner preserved pre-existing test storage, used a fresh suite-owned directory and restored the prior file manifest exactly afterward. [Machine-readable suite results](audits/reuse-verification/results.json).
-- Exact-head Linux/macOS CI is pending until this branch is pushed; no merge performed.
+- Exact-head CI for PR #50 passed at `d86f4f829651bb965d52ac30c5a6b95ef2aa58f4`: [run 35697823495](https://github.com/hsy3418/raw-studio/actions/runs/35697823495), Linux 1,425 backend / 881 frontend / 113 browser and production build; macOS 692 passed, 3 skipped. PR left open/unmerged when the next batch-export slice began.
 
 TDD evidence includes the initial missing Edit reuse browser RED, deferred writer/unknown outcome tests, and live layout RED→GREEN. Audit discovered negative-left dropdowns, initially scrolled Presets, below-fold mobile Cancel, and one additional mobile toolbar row. Corrected all four, retaining source dimensions, category opt-in, initial Cancel focus, complete result rows and current-target cancellation. The original audit photo-top comparison needed document scroll normalization: baseline y193.70 was at scrollY33; zero-scroll y226.70 is separately checked, not manufactured by removing another 33px.
 

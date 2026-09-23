@@ -1,4 +1,7 @@
 import { api } from './api';
+import { exportApi, exportUUID, validExportSettings, validateExportJob, validateRequestCancellation } from './export-api';
+import type { ExportJob, ExportTarget, ExportSettings, ExportRequest } from './export-types';
+import { exportNames, exportDimensions } from './export-settings';
 import { transferFromAdjustments, type EditTarget, type EditTransfer } from './edit-transfer';
 import type { ComparisonItem } from './comparison-types';
 import type { ReviewPatch } from './types';
@@ -19,6 +22,7 @@ export interface ReviewBatch {
 export interface EditResult extends EditTarget { status: 'succeeded' | 'unchanged' | 'failed' | 'uncertain' | 'skipped'; message?: string }
 export interface EditBatch { running: boolean; total: number; current: string | null; cancelling: boolean; results: EditResult[] }
 export interface EditorState {
+  exportCapturing: boolean; exportTargets: readonly ExportTarget[] | null; exportJob: ExportJob | null; exportBusy: boolean; exportError: string | null; exportCancelling: boolean;
   writeIssues: { id: string; filename: string; kind: 'conflict' | 'uncertain'; message: string }[]; recovering: boolean;
   editBatch: EditBatch | null;
   reviewBatch: ReviewBatch | null;
@@ -53,13 +57,43 @@ function rememberHDR(id: string | null) {
 function rememberedHDR() {
   try { return sessionStorage.getItem(HDR_STORAGE_KEY); } catch { return null; }
 }
+const EXPORT_STORAGE_KEY = 'raw-studio.export-job';
+interface ExportTracking { requestId: string; jobId: string | null }
+function rememberExport(tracking: ExportTracking | null) {
+  try { if (tracking) sessionStorage.setItem(EXPORT_STORAGE_KEY, JSON.stringify(tracking)); else sessionStorage.removeItem(EXPORT_STORAGE_KEY); return true; }
+  catch { return false; }
+}
+function rememberedExport(): ExportTracking | null {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(EXPORT_STORAGE_KEY) ?? 'null');
+    if (v && exportUUID(v.requestId) && (v.jobId === null || exportUUID(v.jobId))) return { requestId: v.requestId, jobId: v.jobId };
+  } catch { /* Discard invalid or unavailable storage. */ }
+  return null;
+}
+function sameExportEdits(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
+  const left = a as Record<string, unknown>, right = b as Record<string, unknown>;
+  return Object.keys(left).length === Object.keys(right).length && Object.keys(left).every(key => Object.hasOwn(right, key) && sameExportEdits(left[key], right[key]));
+}
 const message = (error: unknown) => error instanceof Error ? error.message : 'Something went wrong. Please try again.';
 export class Editor {
-  private state: EditorState = { writeIssues: [], recovering: false, editBatch: null, reviewBatch: null, folderBatch: null, folderRevisions: {}, noiseJob: null, noiseBusy: false, noiseError: null, noiseCancelling: false, focusJob: null, focusBusy: false, focusError: null, focusCancelling: false, hdrJob: null, hdrBusy: false, hdrError: null, hdrCancelling: false, images: [], selectedId: null, adjustments: null, preview: null, previewFrame: null, previewBusy: false, previewError: null, previewBefore: false, thumbnails: {}, loading: true, health: null, error: null, saveStatus: 'No image selected', canUndo: false, canRedo: false, switching: false, before: false, importing: null, exporting: false, deleting: false };
+  private state: EditorState = { exportCapturing: false, exportTargets: null, exportJob: null, exportBusy: false, exportError: null, exportCancelling: false, writeIssues: [], recovering: false, editBatch: null, reviewBatch: null, folderBatch: null, folderRevisions: {}, noiseJob: null, noiseBusy: false, noiseError: null, noiseCancelling: false, focusJob: null, focusBusy: false, focusError: null, focusCancelling: false, hdrJob: null, hdrBusy: false, hdrError: null, hdrCancelling: false, images: [], selectedId: null, adjustments: null, preview: null, previewFrame: null, previewBusy: false, previewError: null, previewBefore: false, thumbnails: {}, loading: true, health: null, error: null, saveStatus: 'No image selected', canUndo: false, canRedo: false, switching: false, before: false, importing: null, exporting: false, deleting: false };
   // Protect overlapping responses, not future authoritative catalog reads.
   private requestSequence = 0;
   private reviews = new Map<string, { review: ImageRecord['review']; generation: string | undefined; sequence: number; pending: boolean }>();
   private disposed = false;
+  private exportEpoch = 0;
+  private exportTimer?: ReturnType<typeof setTimeout>;
+  private exportAbort?: AbortController;
+  private exportPoll: Promise<void> | null = null;
+  private exportTracking: ExportTracking | null = null;
+  private exportRequest: ExportRequest | null = null;
+  private exportExpected: { output_name: string; width: number; height: number }[] | null = null;
+  private exportCaptureEpoch = 0;
+  private exportFrozen: ExportTarget[] | null = null;
+  private exportScopeCurrent: (() => boolean) | null = null;
+  private exportResume: (() => void) | null = null;
   private noiseEpoch = 0;
   private noiseTimer?: ReturnType<typeof setTimeout>;
   private noiseAbort?: AbortController;
@@ -80,7 +114,7 @@ export class Editor {
   private previewPauses = 0;
   private previewAbort?: AbortController;
   private listeners = new Set<() => void>();
-  private get stackBusy() { return this.state.recovering || !!this.state.editBatch?.running || this.state.noiseBusy || this.state.focusBusy || this.state.hdrBusy || this.state.folderBatch?.status === 'running'; }
+  private get stackBusy() { return this.state.exportCapturing || !!this.exportFrozen || this.state.exportBusy || this.state.recovering || !!this.state.editBatch?.running || this.state.noiseBusy || this.state.focusBusy || this.state.hdrBusy || this.state.folderBatch?.status === 'running'; }
   getSnapshot = () => this.state;
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
   private mergeReview(image: ImageRecord, requestSequence?: number): ImageRecord {
@@ -102,6 +136,225 @@ export class Editor {
   }
 
   constructor(private readonly initialSelectedId: string | null = null) {}
+
+  private hasRetainedExport() { return !!(this.exportTracking || this.state.exportJob || rememberedExport()); }
+
+  async captureExportTargets(ids: readonly string[], scopeCurrent: () => boolean = () => true): Promise<ExportTarget[] | null> {
+    if (this.hasRetainedExport()) return null;
+    if (this.disposed || this.stackBusy || this.state.loading || this.state.switching || this.state.importing || this.state.exporting || this.state.deleting || this.state.reviewBatch?.running) return null;
+    if (!ids.length || ids.length > 200 || new Set(ids).size !== ids.length) {
+      this.emit({ exportError: 'Select 1–200 current photographs.' }); return null;
+    }
+    const sources = ids.map(id => this.state.images.find(image => image.id === id));
+    if (sources.some(image => !image)) { this.emit({ exportError: 'A photograph was removed. Select current photographs again.' }); return null; }
+    const captured = sources.map(image => ({ image: structuredClone(image!), session: this.sessions.get(image!.id), live: structuredClone(this.sessions.get(image!.id)?.present ?? null) }));
+    const epoch = ++this.exportCaptureEpoch;
+    const current = () => !this.disposed && epoch === this.exportCaptureEpoch && scopeCurrent() && captured.every(({ image, session }) =>
+      this.state.images.some(live => live.id === image.id && live.source?.generation === image.source?.generation)
+      && this.sessions.get(image.id) === session && (!session || session.generation === image.source?.generation));
+    const activeId = this.state.selectedId;
+    const active = this.sessions.get(activeId ?? '');
+    const activeWriter = active?.saving;
+    const interruptedSave = this.saveTimer !== undefined || !!activeWriter;
+    const interruptedPreview = this.state.previewBusy;
+    const writers = [...this.sessions.values()].flatMap(session => session.saving ? [session.saving] : []);
+    this.emit({ exportCapturing: true, exportTargets: null, exportError: null });
+    clearTimeout(this.saveTimer); this.saveTimer = undefined; this.invalidatePreview();
+    let activeOutcome: SaveOutcome | undefined;
+    this.exportResume = async () => {
+      // Closing while an existing writer settles must not race its failure.
+      const settled = activeWriter ? await activeWriter : activeOutcome;
+      if (!activeId || !active || this.stackBusy || this.state.selectedId !== activeId || !this.sessionCurrent(activeId, active)) return;
+      if (interruptedSave && settled !== 'failed' && !active.blocked && active.version !== active.savedVersion) {
+        this.saveTimer = setTimeout(() => { this.saveTimer = undefined; if (this.sessionCurrent(activeId, active) && this.state.selectedId === activeId && !this.stackBusy && !active.blocked) void this.flush(); }, 700);
+      }
+      if (interruptedPreview && !this.stackBusy) void this.renderPreview();
+    };
+    try {
+      await Promise.all(writers); activeOutcome = await activeWriter;
+      const targets: ExportTarget[] = [];
+      for (const { image, live } of captured) {
+        if (!current()) throw new Error('The export selection or source changed. Select current photographs again.');
+        const saved = await api.image(image.id);
+        if (!current() || saved.id !== image.id || saved.source?.generation !== image.source?.generation) throw new Error('The export source was removed or replaced. Select current photographs again.');
+        const savedAdjustments = structuredClone({ ...defaults(saved.kind), ...saved.adjustments });
+        const currentAdjustments = live ?? structuredClone(savedAdjustments);
+        targets.push({ image_id: image.id, expected_generation: saved.source?.generation ?? null, filename: saved.filename, width: saved.width, height: saved.height,
+          saved_adjustments: savedAdjustments, current_adjustments: currentAdjustments,
+          current_unsaved: !sameExportEdits(currentAdjustments, savedAdjustments) });
+      }
+      this.exportFrozen = structuredClone(targets); this.exportScopeCurrent = current;
+      this.emit({ exportCapturing: false, exportTargets: structuredClone(targets) });
+      return targets;
+    } catch (error) {
+      if (!this.disposed && epoch === this.exportCaptureEpoch) { this.emit({ exportError: message(error) }); this.closeExportCapture(); }
+      return null;
+    }
+  }
+  closeExportCapture() {
+    ++this.exportCaptureEpoch; this.exportFrozen = null; this.exportScopeCurrent = null;
+    if (this.disposed) return;
+    this.emit({ exportCapturing: false, exportTargets: null });
+    if (!this.state.exportBusy) { const resume = this.exportResume; this.exportResume = null; resume?.(); }
+  }
+
+  async startExport(settings: ExportSettings, editSource: 'current' | 'saved'): Promise<boolean> {
+    if (this.disposed || this.hasRetainedExport() || this.state.exportCapturing || this.state.exportBusy || !this.exportFrozen) return false;
+    if (!this.exportScopeCurrent?.() || !validExportSettings(settings) || !['current', 'saved'].includes(editSource)) {
+      this.emit({ exportError: 'The export settings, source or selection changed. Close and capture current photographs again.' }); return false;
+    }
+    try {
+      const names = exportNames(this.exportFrozen.map(target => target.filename), settings.format);
+      this.exportExpected = this.exportFrozen.map((target, n) => ({ output_name: names[n], ...exportDimensions(target.width, target.height, (editSource === 'saved' ? target.saved_adjustments : target.current_adjustments).frame, settings.resize) }));
+    } catch (error) { this.emit({ exportError: `Export cannot be prepared: ${message(error)}` }); return false; }
+    const request: ExportRequest = { client_request_id: crypto.randomUUID(), settings: structuredClone(settings), items: this.exportFrozen.map(target => ({
+      image_id: target.image_id, expected_generation: target.expected_generation, edit_source: editSource,
+      adjustments: structuredClone(editSource === 'saved' ? target.saved_adjustments : target.current_adjustments),
+    })) };
+    const tracking = { requestId: request.client_request_id, jobId: null };
+    if (!rememberExport(tracking)) { this.emit({ exportError: 'Recovery identifier could not be saved in session storage. Enable browser storage before preparing an export; nothing was submitted.' }); return false; }
+    const epoch = ++this.exportEpoch;
+    this.exportTracking = tracking; this.exportRequest = request;
+    this.emit({ exportBusy: true, exportJob: null, exportError: null, exportCancelling: false });
+    this.closeExportCapture();
+    try {
+      const job = await exportApi.start(structuredClone(request));
+      if (!this.exportCurrent(epoch)) return false;
+      if (this.exportTracking?.jobId) return true; // A recovery read is newer than the admission snapshot.
+      this.acceptExport(job, epoch);
+    } catch (error) {
+      if (!this.exportCurrent(epoch)) return false;
+      // Recovery may already have accepted this request while POST was pending.
+      // Its retained result/token wins over a late admission failure.
+      if (this.exportTracking?.jobId) return true;
+      const status = error && typeof error === 'object' && 'status' in error ? Number(error.status) : 0;
+      if (status >= 400 && status < 500 && status !== 425) {
+        this.releaseExportTracking();
+        this.emit({ exportBusy: false, exportError: `Export was not accepted: ${message(error)}` }); this.resumeAfterExport();
+        return false;
+      }
+      this.emit({ exportError: `Acceptance unknown: ${message(error)} Checking the original request; no duplicate export will be submitted.` });
+      await this.retryExportStatus();
+    }
+    return !!this.state.exportJob;
+  }
+  async cancelExport() {
+    const tracking = this.exportTracking;
+    if (this.disposed || !tracking || !this.state.exportBusy || this.state.exportCancelling) return;
+    const epoch = ++this.exportEpoch; clearTimeout(this.exportTimer); this.exportAbort?.abort();
+    this.emit({ exportCancelling: true, exportError: null });
+    try {
+      if (tracking.jobId) {
+        const job = await exportApi.cancel(tracking.jobId);
+        if (this.exportCurrent(epoch)) this.acceptExport(job, epoch);
+      } else {
+        const response = await exportApi.cancelRequest(tracking.requestId);
+        if (!this.exportCurrent(epoch)) return;
+        const ack = validateRequestCancellation(response, tracking.requestId);
+        if (ack.job) this.acceptExport(ack.job, epoch);
+        else {
+          this.releaseExportTracking();
+          this.emit({ exportBusy: false, exportJob: null, exportCancelling: false, exportError: 'Export cancelled before admission. No photographs were prepared.' });
+          this.resumeAfterExport();
+        }
+      }
+    }
+    catch (error) {
+      if (!this.exportCurrent(epoch)) return;
+      this.emit({ exportCancelling: false, exportError: `Cancellation unconfirmed: ${message(error)}` }); this.scheduleExport(epoch);
+    }
+  }
+  async retryExportArchive() {
+    const job = this.state.exportJob;
+    if (this.disposed || this.stackBusy || !job || !['failed', 'cancelled'].includes(job.archive.status)) return;
+    const epoch = ++this.exportEpoch; clearTimeout(this.exportTimer); this.exportAbort?.abort();
+    this.emit({ exportBusy: true, exportError: null });
+    try { const result = await exportApi.retryArchive(job.id); if (this.exportCurrent(epoch)) this.acceptExport(result, epoch); }
+    catch (error) {
+      if (!this.exportCurrent(epoch)) return;
+      this.emit({ exportError: `ZIP retry unconfirmed: ${message(error)} Checking status without rerendering photographs.` }); this.scheduleExport(epoch);
+    }
+  }
+  async discardExport() {
+    const job = this.state.exportJob;
+    if (this.disposed || this.stackBusy || !job) return;
+    const epoch = ++this.exportEpoch; clearTimeout(this.exportTimer); this.exportAbort?.abort();
+    this.emit({ exportBusy: true, exportError: null });
+    try {
+      await exportApi.discard(job.id);
+      if (!this.exportCurrent(epoch)) return;
+      try { await exportApi.status(job.id); throw new Error('Prepared files still exist; discard was not confirmed.'); }
+      catch (error) { if (!(error && typeof error === 'object' && 'status' in error && error.status === 404)) throw error; }
+      if (!this.exportCurrent(epoch)) return;
+      this.releaseExportTracking();
+      this.emit({ exportBusy: false, exportJob: null, exportError: 'Prepared files discarded. Original photographs and edits are unchanged.', exportCancelling: false });
+    } catch (error) { if (this.exportCurrent(epoch)) this.emit({ exportBusy: false, exportError: `Discard unconfirmed: ${message(error)}` }); }
+  }
+  private releaseExportTracking() {
+    // Definitive disposition also retires pending POST/poll handlers, even when fetch ignores abort.
+    ++this.exportEpoch; clearTimeout(this.exportTimer); this.exportAbort?.abort();
+    rememberExport(null); this.exportTracking = null; this.exportRequest = null; this.exportExpected = null;
+    // Keep exportPoll until its physical request settles; its finally resumes any new request.
+  }
+  private exportCurrent(epoch: number) { return !this.disposed && epoch === this.exportEpoch; }
+  private scheduleExport(epoch: number) {
+    clearTimeout(this.exportTimer);
+    if (!this.exportCurrent(epoch)) return;
+    this.exportTimer = setTimeout(() => { void this.retryExportStatus(); }, 1000);
+  }
+  retryExportStatus(): Promise<void> {
+    if (this.disposed || !this.exportTracking) return Promise.resolve();
+    if (this.exportPoll) return this.exportPoll;
+    clearTimeout(this.exportTimer);
+    const epoch = this.exportEpoch; const tracking = { ...this.exportTracking };
+    this.exportAbort = new AbortController();
+    const signal = this.exportAbort.signal;
+    this.exportPoll = (async () => {
+      try {
+        const job = tracking.jobId ? await exportApi.status(tracking.jobId, signal) : await exportApi.byRequest(tracking.requestId, signal);
+        if (this.exportCurrent(epoch)) this.acceptExport(job, epoch);
+      } catch (error) {
+        if (!this.exportCurrent(epoch)) return;
+        const status = error && typeof error === 'object' && 'status' in error ? Number(error.status) : 0;
+        const cancelled = !tracking.jobId && status === 410;
+        // A request-only 404 can race the original POST. Only known-job expiry
+        // or a positive cancellation tombstone releases recovery/admission.
+        if (tracking.jobId && status === 404 || cancelled) {
+          this.releaseExportTracking();
+          this.emit({ exportBusy: false, exportCancelling: false, exportJob: null, exportError: cancelled
+            ? 'Export cancelled before admission. No photographs were prepared.'
+            : 'Export is no longer available. The service may have restarted or the temporary files expired. No download was started by this recovery. Capture photographs again to start a new export.' });
+          this.resumeAfterExport();
+        } else {
+          this.emit({ exportError: `Export status unknown: ${message(error)} Retrying status; this does not mean the export failed.` });
+          this.scheduleExport(epoch);
+        }
+      }
+    })().finally(() => {
+      this.exportPoll = null;
+      // An abort-ignoring old request may outlive Cancel's next timer. Keep the
+      // physical one-request limit, then resume the new epoch after it settles.
+      if (!this.disposed && epoch !== this.exportEpoch && this.state.exportBusy && this.exportTracking) this.scheduleExport(this.exportEpoch);
+    });
+    return this.exportPoll;
+  }
+  private acceptExport(value: ExportJob, epoch: number) {
+    if (!this.exportCurrent(epoch) || !this.exportTracking) return;
+    const job = validateExportJob(value, { id: this.exportTracking.jobId ?? undefined, requestId: this.exportTracking.requestId, request: this.exportRequest ?? undefined });
+    const previous = this.state.exportJob;
+    if (previous && (previous.items.length !== job.items.length || previous.items.some((item, n) => item.id !== job.items[n].id || item.image_id !== job.items[n].image_id || item.edit_source !== job.items[n].edit_source))) throw new Error('Export response changed an accepted item identity.');
+    this.exportTracking = { requestId: job.client_request_id, jobId: job.id }; rememberExport(this.exportTracking);
+    const busy = ['queued', 'running'].includes(job.status) || ['pending', 'running'].includes(job.archive.status);
+    const mismatch = this.exportExpected && job.items.some((item, n) => !['failed', 'skipped', 'cancelled'].includes(item.status) && (item.output_name !== this.exportExpected![n]?.output_name || item.width !== null && item.width !== this.exportExpected![n]?.width || item.height !== null && item.height !== this.exportExpected![n]?.height));
+    this.emit({ exportJob: job, exportBusy: busy, exportError: mismatch ? 'The server output names or dimensions differ from preparation. Review the authoritative results below before downloading, or cancel this export.' : null, exportCancelling: busy && job.cancel_requested });
+    if (busy) this.scheduleExport(epoch); else { clearTimeout(this.exportTimer); this.resumeAfterExport(); }
+  }
+  private resumeAfterExport() {
+    if (this.disposed || this.state.exportBusy) return;
+    const resume = this.exportResume; this.exportResume = null; resume?.();
+    if (this.state.loading) void this.load();
+    else if (!resume && (!this.state.preview || this.state.previewBusy)) void this.renderPreview();
+  }
 
   captureEditTargets(ids: readonly string[]): EditTarget[] | null {
     if (!ids.length || ids.length > 200 || new Set(ids).size !== ids.length) return null;
@@ -328,7 +581,16 @@ export class Editor {
   }
 
   async load() {
-    if (this.stackBusy) return;
+    if (this.disposed || this.stackBusy) return;
+    const savedExport = !this.exportTracking ? rememberedExport() : null;
+    if (savedExport) {
+      this.exportTracking = savedExport; ++this.exportEpoch;
+      this.emit({ exportBusy: true, exportError: null, loading: true });
+      await this.retryExportStatus();
+      if (this.disposed) return;
+      if (this.state.exportBusy) void this.loadLibraryForBrowsing();
+      return;
+    }
     const epoch = ++this.listEpoch;
     const requestSequence = ++this.requestSequence;
     let savedNoise: string | null = null;
@@ -447,7 +709,7 @@ export class Editor {
     this.saveTimer = setTimeout(() => { this.saveTimer = undefined; void this.flush(); }, 700);
   }
   async flush(): Promise<boolean> {
-    if (this.state.editBatch?.running || this.state.recovering) return false;
+    if (this.state.exportCapturing || this.exportFrozen || this.state.exportBusy || this.state.editBatch?.running || this.state.recovering) return false;
     clearTimeout(this.saveTimer); this.saveTimer = undefined;
     const id = this.state.selectedId;
     const session = this.sessions.get(id ?? '');
@@ -471,7 +733,7 @@ export class Editor {
           session.savedVersion = version;
           session.persisted = structuredClone({ ...defaults(image.kind), ...image.adjustments });
           this.emit({ images: this.state.images.map((item) => item.id === id ? this.mergeReview(image, requestSequence) : item) });
-          if (this.state.editBatch?.running && session.savedVersion !== session.version) {
+          if ((this.state.exportCapturing || this.exportFrozen || this.state.exportBusy || this.state.editBatch?.running) && session.savedVersion !== session.version) {
             if (this.state.selectedId === id) this.emit({ saveStatus: 'Unsaved changes' });
             return 'paused';
           }
@@ -1038,5 +1300,5 @@ export class Editor {
       if (current()) this.emit({ previewBusy: false, previewError: message(error) });
     }
   }
-  dispose() { this.folderActivationAbort?.abort(); this.disposed = true; this.noiseEpoch++; clearTimeout(this.noiseTimer); this.noiseAbort?.abort(); this.focusEpoch++; clearTimeout(this.focusTimer); this.focusAbort?.abort(); this.hdrEpoch++; clearTimeout(this.hdrTimer); this.hdrAbort?.abort(); this.listEpoch++; clearTimeout(this.saveTimer); this.invalidatePreview(); this.listeners.clear(); }
+  dispose() { ++this.exportEpoch; ++this.exportCaptureEpoch; clearTimeout(this.exportTimer); this.exportAbort?.abort(); this.folderActivationAbort?.abort(); this.disposed = true; this.noiseEpoch++; clearTimeout(this.noiseTimer); this.noiseAbort?.abort(); this.focusEpoch++; clearTimeout(this.focusTimer); this.focusAbort?.abort(); this.hdrEpoch++; clearTimeout(this.hdrTimer); this.hdrAbort?.abort(); this.listEpoch++; clearTimeout(this.saveTimer); this.invalidatePreview(); this.listeners.clear(); }
 }

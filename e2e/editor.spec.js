@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { singleExport } from './export-ui.js';
 import { openGroup } from './ui.js';
 import { deflateSync } from 'node:zlib';
 import fs from 'node:fs/promises';
@@ -93,11 +94,7 @@ test('real browser imports, edits, saves across reload, and downloads', async ({
     await expect.poll(() => preview.getAttribute('src')).not.toBe(oldSource);
     await page.reload();
     await expect(page.getByRole('slider', { name: 'Exposure', exact: true })).toHaveValue('1');
-    await page.getByRole('button', { name: 'Export', exact: true }).click();
-    await expect(page.getByRole('dialog')).toBeVisible();
-    const downloadPromise = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Download image', exact: true }).click();
-    const download = await downloadPromise;
+    const download = await singleExport(page, { format: 'jpeg' });
     expect(await download.failure()).toBeNull();
     const path = await download.path();
     expect((await fs.stat(path)).size).toBeGreaterThan(100);
@@ -135,10 +132,7 @@ test('real Canon CR2 in Chromium: import, curve edit, save, full-size JPEG downl
     }).toBe(0.65);
     await expect.poll(() => preview.getAttribute('src')).not.toBe(before);
     await page.screenshot({ path: testInfo.outputPath('real-cr2-editor.png'), fullPage: true });
-    await page.getByRole('button', { name: 'Export', exact: true }).click();
-    const downloadPromise = page.waitForEvent('download', { timeout: 60_000 });
-    await page.getByRole('button', { name: 'Download image', exact: true }).click();
-    const download = await downloadPromise;
+    const download = await singleExport(page, { format: 'jpeg' });
     expect(await download.failure()).toBeNull();
     const bytes = await fs.readFile(await download.path());
     expect([...bytes.subarray(0, 2)]).toEqual([255, 216]);

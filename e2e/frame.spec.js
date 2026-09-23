@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { singleExport } from './export-ui.js';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -25,12 +26,7 @@ async function number(scope, name, value) {
   await input.fill(String(value)); await input.press('Enter');
 }
 async function downloadPng(page) {
-  await page.getByRole('button', { name: 'Export', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Export photograph' });
-  await dialog.getByLabel('File format').selectOption('png');
-  const event = page.waitForEvent('download');
-  await dialog.getByRole('button', { name: 'Download image', exact: true }).click();
-  const download = await event; expect(await download.failure()).toBeNull();
+  const download = await singleExport(page, { format: 'png' });
   const bytes = await fs.readFile(await download.path());
   const info = JSON.parse(execFileSync(python, ['-c', 'import sys,io,json; from PIL import Image; im=Image.open(io.BytesIO(sys.stdin.buffer.read())).convert("RGB"); print(json.dumps({"size":im.size,"first":im.getpixel((0,0)),"last":im.getpixel((im.width-1,im.height-1))}))'], { input: bytes, timeout: 10_000 }).toString());
   return { ...info, filename: download.suggestedFilename() };

@@ -74,6 +74,47 @@ def create_app(data_dir=None, *, places_factory=trusted_places):
     app.state.focus_jobs = focus_jobs
     noise_jobs = NoiseJobs(storage, HEAVY_LOCK, admission)
     app.state.noise_jobs = noise_jobs
+    from .export_jobs import ExportJobs
+    from .export_models import ExportJobRequest
+    export_jobs = ExportJobs(storage, HEAVY_LOCK, admission)
+    app.state.export_jobs = export_jobs
+
+    @app.post("/api/export/jobs", status_code=202)
+    def start_export(request: ExportJobRequest):
+        return export_jobs.start(request)
+
+    @app.get("/api/export/requests/{request_id}")
+    async def export_by_request(request_id: UUID):
+        return export_jobs.by_request(str(request_id))
+
+    @app.post("/api/export/requests/{request_id}/cancel")
+    async def cancel_export_request(request_id: UUID):
+        return export_jobs.cancel_request(str(request_id))
+
+    @app.get("/api/export/jobs/{job_id}")
+    async def export_status(job_id: UUID):
+        return export_jobs.get(str(job_id))
+
+    @app.post("/api/export/jobs/{job_id}/cancel")
+    async def cancel_export(job_id: UUID):
+        return export_jobs.cancel(str(job_id))
+
+    @app.delete("/api/export/jobs/{job_id}", status_code=204)
+    def discard_export(job_id: UUID):
+        export_jobs.discard(str(job_id))
+        return Response(status_code=204)
+
+    @app.post("/api/export/jobs/{job_id}/archive", status_code=202)
+    def retry_export_archive(job_id: UUID):
+        return export_jobs.retry_archive(str(job_id))
+
+    @app.get("/api/export/jobs/{job_id}/archive")
+    def export_archive(job_id: UUID):
+        return export_jobs.download(str(job_id), "archive")
+
+    @app.get("/api/export/jobs/{job_id}/files/{item_id}")
+    def export_download(job_id: UUID, item_id: UUID):
+        return export_jobs.download(str(job_id), str(item_id))
 
     @app.exception_handler(RequestValidationError)
     def invalid_request(request, exc):
@@ -404,8 +445,13 @@ def create_app(data_dir=None, *, places_factory=trusted_places):
                     if record.get("kind") in {"hdr", "focus", "noise"}
                     else decode(source, record["is_raw"])
                 )
-                content = export_image(linear, request,
-                                       **({"lens_context": context} if context else {}))
+                try:
+                    content = export_image(linear, request,
+                                           **({"lens_context": context} if context else {}))
+                finally:
+                    mapping = getattr(linear, "_mmap", None)
+                    if mapping is not None:
+                        mapping.close()
                 extension = "jpg" if request.format == "jpeg" else "png"
                 return Response(
                     content,
@@ -490,16 +536,16 @@ def create_app(data_dir=None, *, places_factory=trusted_places):
 
     @app.delete("/api/images/{image_id}", status_code=204)
     def delete_image(image_id: UUID):
-        if any(manager.uses_source(str(image_id)) for manager in (jobs, focus_jobs, noise_jobs)):
+        if any(manager.uses_source(str(image_id)) for manager in (jobs, focus_jobs, noise_jobs, export_jobs)):
             raise HTTPException(
-                409, "Image is in use by an HDR, focus or noise job; cancel or wait first"
+                409, "Image is in use by an HDR, focus, noise or export job; cancel or wait first"
             )
         with HEAVY_LOCK:
             if any(
-                manager.uses_source(str(image_id)) for manager in (jobs, focus_jobs, noise_jobs)
+                manager.uses_source(str(image_id)) for manager in (jobs, focus_jobs, noise_jobs, export_jobs)
             ):
                 raise HTTPException(
-                    409, "Image is in use by an HDR, focus or noise job; cancel or wait first"
+                    409, "Image is in use by an HDR, focus, noise or export job; cancel or wait first"
                 )
             folder = storage / str(image_id)
             with image_lock(folder):

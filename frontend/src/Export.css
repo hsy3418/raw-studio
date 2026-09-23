@@ -1,0 +1,29 @@
+@layer components {
+  /* Only the body scrolls: native dialog header and safe actions never do. */
+  .dialog[open]:has(> .export-dialog, > .export-progress, > .export-discard) { display: flex; flex-direction: column; width: min(680px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: hidden; }
+  .dialog:has(> .export-dialog, > .export-progress, > .export-discard) > .dialog-header { flex-shrink: 0; margin-bottom: 10px; }
+  .export-dialog, .export-progress, .export-discard { display: flex; flex-direction: column; min-height: 0; min-width: 0; gap: 10px; overflow-wrap: anywhere; }
+  .export-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding-right: 4px; }
+  .export-targets { max-height: min(28dvh, 220px); overflow-y: auto; overscroll-behavior: contain; margin: 8px 0 16px; padding: 0 8px 0 22px; }
+  .export-targets li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .export-targets li > span, .export-targets li > strong, .export-targets li > a { display: block; }
+  .export-targets li > strong { font-weight: 500; }
+  .export-targets li > span { color: var(--secondary); font-size: 12px; line-height: 1.6; }
+  .export-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .export-fields label { display: grid; gap: 5px; min-width: 0; font-size: 12px; }
+  .export-fields select, .export-fields input { width: 100%; max-width: 100%; min-width: 0; padding: 8px; color: var(--text); background: var(--canvas); border: 1px solid var(--line); border-radius: 4px; }
+  .export-fields [aria-invalid="true"] { border-color: var(--danger); }
+  .export-actions { display: flex; flex-wrap: wrap; gap: 8px; flex-shrink: 0; }
+  .export-actions button, .export-actions a { min-height: 40px; }
+  .export-actions a { display: inline-flex; align-items: center; padding: 8px 12px; border: 1px solid var(--line); border-radius: 4px; }
+  .export-body p { font-size: 12px; line-height: 1.6; margin: 8px 0; }
+  .export-body [role="alert"] { color: var(--danger); }
+  .export-progress progress { width: 100%; }
+  .export-dialog a, .export-progress a { color: var(--text); text-underline-offset: 3px; }
+}
+@layer responsive {
+  @media (max-width: 520px) {
+    .dialog[open]:has(> .export-dialog, > .export-progress, > .export-discard) { padding: 16px; }
+    .export-fields { grid-template-columns: minmax(0, 1fr); }
+  }
+}

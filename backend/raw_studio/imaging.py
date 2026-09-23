@@ -13,8 +13,8 @@ MAX_PIXELS = 50_000_000
 
 
 def check_pixels(width, height):
-    if width * height > MAX_PIXELS:
-        raise HTTPException(413, "Image exceeds the 50 million pixel limit")
+    if width * height > MAX_PIXELS or max(width, height) > 32768 or min(width, height) < 1:
+        raise HTTPException(413, "Image exceeds the 50 million pixel or 32768 edge limit")
 
 
 def srgb_to_linear(pixels):
@@ -84,10 +84,12 @@ def correction_renderer(linear, adjustments, *, full_size=None, lens_context=Non
     return FrameRenderer(linear, adjustments.frame, full_size=full_size, sampler=sampler)
 
 
-def render(linear, adjustments, *, full_size=None, lens_context=None):
+def render(linear, adjustments, *, full_size=None, lens_context=None, check=None):
     framed = correction_renderer(linear, adjustments, full_size=full_size, lens_context=lens_context)
     output = np.empty((framed.height, framed.width, 3), dtype=np.uint8)
     for rows, columns, tile in filtered_tiles(framed, adjustments.detail):
+        if check is not None:
+            check()
         output[rows, columns] = _render_tile(tile, adjustments)
     return output
 
@@ -132,16 +134,32 @@ def _render_tile(linear, adjustments):
     return np.rint(np.clip(pixels, 0, 1) * 255).astype(np.uint8)
 
 
+def encode_export(linear, adjustments, settings, stream, *, lens_context=None, check=None):
+    profile = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+    if check is not None:
+        check()
+    with Image.fromarray(render(linear, adjustments, lens_context=lens_context, check=check)) as image:
+        from .export_models import resized_dimensions
+        resize = getattr(settings, "resize", None)
+        size = resized_dimensions(*image.size, resize) if resize is not None else image.size
+        if check is not None:
+            check()
+        resized = image.resize(size, Image.Resampling.LANCZOS) if size != image.size else image
+        try:
+            if check is not None:
+                check()
+            resized.save(stream, settings.format.upper(), quality=settings.quality,
+                         subsampling=0, icc_profile=profile)
+        finally:
+            if resized is not image:
+                resized.close()
+    if check is not None:
+        check()
+
+
 def export_image(linear, request, *, lens_context=None):
     stream = BytesIO()
-    profile = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
-    Image.fromarray(render(linear, request.adjustments, lens_context=lens_context)).save(
-        stream,
-        request.format.upper(),
-        quality=request.quality,
-        subsampling=0,
-        icc_profile=profile,
-    )
+    encode_export(linear, request.adjustments, request, stream, lens_context=lens_context)
     return stream.getvalue()
 
 

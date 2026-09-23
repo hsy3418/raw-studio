@@ -111,7 +111,7 @@ export function Library({ autoAdvance, onAutoAdvance, focusId, onFocusHandled, c
       <label><input type="checkbox" checked={autoAdvance} onChange={event => onAutoAdvance(event.target.checked)} />Auto-advance</label>
       <details className="culling-help"><summary>Culling keyboard help</summary><p>P Pick · X Reject · U Clear flag · 0..5 stars · arrows navigate. Focus a Catalog photo card; shortcuts apply to the selected photographs.</p></details>
     </div>
-    <p className="library-query-hint" id="library-export-help">To export, open a photograph in Develop.</p>
+    <p className="library-query-hint" id="library-export-help">Select photographs, then Export.</p>
     <div className="library-query-controls">
       <label className="library-search">Search filenames <input type="search" maxLength={MAX_QUERY_LENGTH} value={view.query} onChange={event => changeQuery({ query: event.target.value.slice(0, MAX_QUERY_LENGTH) })} /></label>
       <label>Sort by <select value={view.sort} onChange={event => changeQuery({ sort: event.target.value as LibraryView['sort'] })}><option value="import">Import date</option><option value="capture">Capture date</option><option value="filename">Filename</option><option value="rating">Rating</option><option value="flag">Flag</option></select></label>

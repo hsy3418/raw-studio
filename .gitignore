@@ -17,6 +17,9 @@ playwright-report/
 test-results/
 *.pem
 *.key
+# Retained audit runtime stores stay local; manifests/results are committed.
+docs/audits/batch-final/browser/storage/
+docs/audits/batch-final/browser-final/storage/
 # Deliberate fixtures belong only in the explicitly designated private folder.
 *.[Cc][Rr]2
 !test-data/cr2/**/*.[Cc][Rr]2

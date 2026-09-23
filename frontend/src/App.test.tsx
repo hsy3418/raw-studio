@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import App from './App';
 import './test/dialog';
+import { completedExport, imageId } from './test/export-fixtures';
 import { defaults, type ImageRecord, type Preview } from './types';
 
 const photo = (id = 'a'): ImageRecord => ({ id, filename: `${id}.CR2`, width: 5760, height: 3840, is_raw: true, created_at: '2026-01-01T00:00:00Z', adjustments: defaults() });
@@ -20,7 +21,8 @@ function mockServer(images: ImageRecord[] = []) {
         source_width: 5760, source_height: 3840, representation: body.before ? 'before' : 'edited' };
     }
     else if (url.endsWith('/adjustments')) value = { ...photo(url.split('/')[3]), adjustments: JSON.parse(init!.body as string).adjustments };
-    else if (url.endsWith('/export')) return new Response('export bytes', { headers: { 'content-type': 'image/jpeg' } });
+    else if (url === '/api/export/jobs') value = completedExport(JSON.parse(init!.body as string), images);
+    else if (url.startsWith('/api/images/') && !url.slice('/api/images/'.length).includes('/')) value = images.find(image => image.id === url.split('/')[3]);
     else if (init?.method === 'DELETE') return new Response(null, { status: 204 });
     else throw Error(`Unexpected fetch: ${url}`);
     return new Response(JSON.stringify(value));
@@ -28,7 +30,7 @@ function mockServer(images: ImageRecord[] = []) {
   vi.stubGlobal('fetch', fetchMock);
   return fetchMock;
 }
-afterEach(() => vi.useRealTimers());
+afterEach(() => { vi.useRealTimers(); sessionStorage.removeItem('raw-studio.export-job'); localStorage.removeItem('raw-studio.export-settings.v1'); });
 
 it('edits single-frame detail independently with isolated reset, history and Before guards', async () => {
   const image = photo();
@@ -128,10 +130,11 @@ it('disables detail during import and hydrates imported legacy detail without a 
 });
 
 it.each(['pending', 'failed'] as const)('exports current detail edits when persistence is %s and disables modal editing', async persistence => {
-  const image = photo();
+  const image = { ...photo(), id: imageId };
   const fetchMock = mockServer([image]); const original = fetchMock.getMockImplementation()!;
+  let finishSave!: (value: Response) => void;
   fetchMock.mockImplementation((url, init) => url.endsWith('/adjustments')
-    ? persistence === 'failed' ? Promise.reject(new Error('Save unavailable')) : new Promise<Response>(() => {})
+    ? persistence === 'failed' ? Promise.reject(new Error('Save unavailable')) : new Promise<Response>(resolve => { finishSave = resolve; })
     : original(url, init));
   const create = vi.fn().mockReturnValue('blob:detail-export');
   vi.stubGlobal('URL', { createObjectURL: create, revokeObjectURL: vi.fn() });
@@ -149,14 +152,20 @@ it.each(['pending', 'failed'] as const)('exports current detail edits when persi
     expect(screen.getByRole('spinbutton', { name: `${label} value` })).toBeDisabled();
   }
   expect(screen.getByRole('button', { name: 'Reset detail', hidden: true })).toBeDisabled();
-  const dialog = within(screen.getByRole('dialog', { name: 'Export photograph' }));
-  fireEvent.change(dialog.getByLabelText('File format'), { target: { value: 'png' } });
-  fireEvent.click(dialog.getByRole('button', { name: 'Download image' }));
-  await waitFor(() => expect(create).toHaveBeenCalledOnce());
-  expect(download).toHaveBeenCalledOnce(); expect(create.mock.calls[0][0].size).toBe(12);
-  const request = fetchMock.mock.calls.find(([url]) => url.endsWith('/export'))!;
-  expect(JSON.parse(request[1]!.body as string)).toEqual({ adjustments: { ...image.adjustments, detail: { luminance: 35, color: 55, sharpening: 75 } }, format: 'png', quality: 95 });
-  expect(screen.getByTestId('save-status')).toHaveTextContent(persistence === 'failed' ? 'Save failed' : 'Saving…');
+  const dialog = within(screen.getByRole('dialog', { name: 'Export photographs' }));
+  if (persistence === 'pending') {
+    expect(dialog.getByRole('button', { name: 'Prepare export' })).toBeDisabled();
+    await act(async () => finishSave(new Response(JSON.stringify({ ...image, adjustments: { ...image.adjustments, detail: { luminance: 35, color: 55, sharpening: 75 } } }))));
+  }
+  await waitFor(() => expect(dialog.getByRole('button', { name: 'Prepare export' })).toBeEnabled());
+  fireEvent.change(dialog.getByRole('combobox', { name: 'File format' }), { target: { value: 'png' } });
+  fireEvent.click(dialog.getByRole('button', { name: 'Prepare export' }));
+  const attachment = await screen.findByRole('link', { name: 'Download image' });
+  expect(attachment).toHaveAttribute('href', expect.stringMatching(/^\/api\/export\/jobs\/.*\/files\//));
+  expect(download).not.toHaveBeenCalled(); expect(create).not.toHaveBeenCalled();
+  const request = fetchMock.mock.calls.find(([url]) => url === '/api/export/jobs')!;
+  expect(JSON.parse(request[1]!.body as string)).toMatchObject({ items: [{ image_id: imageId, adjustments: { ...image.adjustments, detail: { luminance: 35, color: 55, sharpening: 75 } }, edit_source: 'current' }], settings: { format: 'png', quality: 95 } });
+  expect(screen.getByTestId('save-status')).toHaveTextContent(persistence === 'failed' ? 'Save failed' : 'Saved locally');
 });
 
 it('offers a detected lens without applying it and persists only explicit independent corrections', async () => {
@@ -291,7 +300,7 @@ it('frames numerically in a modal with independent reset, history and canonical 
   expect(dialog.getByRole('spinbutton', { name: 'Crop height (%)' })).toHaveValue(50);
   fireEvent.click(dialog.getByRole('button', { name: 'Done' }));
   fireEvent.click(screen.getByRole('button', { name: 'Export' }));
-  expect(within(screen.getByRole('dialog', { name: 'Export photograph' })).getByText('360 × 240 px')).toBeVisible();
+  expect(await within(screen.getByRole('dialog', { name: 'Export photographs' })).findByText('360 × 240 px')).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
   fireEvent.click(screen.getByRole('button', { name: 'Frame' }));
   fireEvent.click(screen.getByRole('button', { name: 'Reset frame' }));
@@ -402,8 +411,8 @@ it('edits exposure with undo, redo, reset and a real before comparison', async (
   expect(screen.getByRole('slider', { name: 'White point' })).toHaveAttribute('min', '0.51');
 });
 
-it('saves the numeric master curve and exports a real binary download', async () => {
-  const fetchMock = mockServer([photo()]); const user = userEvent.setup();
+it('saves the numeric master curve and prepares a direct image attachment', async () => {
+  const fetchMock = mockServer([{ ...photo(), id: imageId }]); const user = userEvent.setup();
   const create = vi.fn().mockReturnValue('blob:local-export'); const revoke = vi.fn();
   vi.stubGlobal('URL', { createObjectURL: create, revokeObjectURL: revoke });
   const download = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
@@ -413,16 +422,18 @@ it('saves the numeric master curve and exports a real binary download', async ()
   const output = screen.getByLabelText('Point 2 output');
   fireEvent.change(output, { target: { value: '0.8' } }); fireEvent.blur(output);
   await user.click(screen.getByRole('button', { name: 'Export' }));
-  const dialog = screen.getByRole('dialog', { name: 'Export photograph' });
-  await user.selectOptions(within(dialog).getByLabelText('File format'), 'png');
-  await user.click(within(dialog).getByRole('button', { name: 'Download image' }));
-  await waitFor(() => expect(create).toHaveBeenCalledOnce());
-  expect(create.mock.calls[0][0].size).toBe(12);
-  expect(download).toHaveBeenCalledOnce();
-  const request = fetchMock.mock.calls.find(([url]) => url.endsWith('/export'))!;
-  expect(JSON.parse(request[1]!.body as string).format).toBe('png');
-  expect(JSON.parse(request[1]!.body as string).adjustments.curve[1]).toEqual({ x: 0.5, y: 0.8 });
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  const dialog = screen.getByRole('dialog', { name: 'Export photographs' });
+  await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Prepare export' })).toBeEnabled());
+  await user.selectOptions(within(dialog).getByRole('combobox', { name: 'File format' }), 'png');
+  await user.click(within(dialog).getByRole('button', { name: 'Prepare export' }));
+  const attachment = await screen.findByRole('link', { name: 'Download image' });
+  expect(attachment).toHaveAttribute('href', expect.stringMatching(/^\/api\/export\/jobs\/.*\/files\//));
+  expect(create).not.toHaveBeenCalled(); expect(download).not.toHaveBeenCalled();
+  const request = fetchMock.mock.calls.find(([url]) => url === '/api/export/jobs')!;
+  expect(JSON.parse(request[1]!.body as string).settings.format).toBe('png');
+  expect(JSON.parse(request[1]!.body as string).items[0].adjustments.curve[1]).toEqual({ x: 0.5, y: 0.8 });
+  expect(JSON.parse(request[1]!.body as string).items[0].image_id).toBe(imageId);
+  expect(screen.getByRole('dialog', { name: 'Export progress' })).toBeInTheDocument();
 });
 
 it('requires confirmation to delete a local image and preserves it when canceled', async () => {
