@@ -167,7 +167,31 @@ def test_unexpected_identity_fault_preserves_original_and_unknown_owner(store, m
 
 
 def fd_count():
-    return len(list(Path("/proc/self/fd").iterdir()))
+    # macOS exposes descriptors through devfs, not Linux procfs. Keep the
+    # before/after leak assertions active on both platforms; never skip them.
+    try:
+        return len(list(Path("/proc/self/fd").iterdir()))
+    except FileNotFoundError:
+        return len(list(Path("/dev/fd").iterdir()))
+
+
+@pytest.mark.parametrize("without_proc", [False, True])
+def test_fd_count_detects_live_descriptor_without_proc(monkeypatch, without_proc):
+    real_iterdir = Path.iterdir
+
+    def iterdir(path):
+        if without_proc and path == Path("/proc/self/fd"):
+            raise FileNotFoundError(errno.ENOENT, "procfs unavailable", str(path))
+        return real_iterdir(path)
+
+    monkeypatch.setattr(Path, "iterdir", iterdir)
+    before = fd_count()
+    fd = os.open(os.devnull, os.O_RDONLY)
+    try:
+        assert fd_count() == before + 1
+    finally:
+        os.close(fd)
+    assert fd_count() == before
 
 
 @pytest.mark.parametrize("failure", ["fstat", "finalizer"])
