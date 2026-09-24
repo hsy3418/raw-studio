@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { purgeOwnedRemoved } from './trash-ui.js';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import fs from 'node:fs/promises';
@@ -56,7 +57,7 @@ test('Catalog removal confirms the browsed image, never the other active Develop
     await page.getByRole('button', { name: 'Develop', exact: true }).click();
     await expect(page.getByTestId('photo-preview')).toHaveAttribute('alt', `Edited preview of ${keep.filename}`);
     await page.reload(); expect((await request.get(`/api/images/${remove.id}`)).status()).toBe(404);
-  } finally { for (const image of [keep, remove]) await request.delete(`/api/images/${image.id}`); }
+  } finally { for (const image of [keep, remove]) await request.delete(`/api/images/${image.id}`); await purgeOwnedRemoved(request, [keep.id, remove.id]); }
 });
 
 test('Catalog first filename fits narrow viewport before any photo auto-scroll', async ({ page, request }, testInfo) => {
@@ -109,7 +110,7 @@ test('multi-selection removal preserves non-targets and typing Backspace never o
     await dialog.getByRole('button', { name: 'Remove from library', exact: true }).click();
     await expect(card(page, images[1].filename)).toHaveCount(0); await expect(card(page, images[2].filename)).toHaveCount(0);
     expect((await request.get(`/api/images/${images[0].id}`)).status()).toBe(200);
-  } finally { for (const image of images) await request.delete(`/api/images/${image.id}`); }
+  } finally { for (const image of images) await request.delete(`/api/images/${image.id}`); await purgeOwnedRemoved(request, images.map(image => image.id)); }
 });
 
 test('mixed import retains success and offers file-specific recovery without Reconnect', async ({ page, request }) => {
@@ -163,5 +164,5 @@ test('actual Canon RAW can be imported again through Library and its copy remove
     await page.getByRole('button',{name:'Remove selected',exact:true}).click();
     await page.getByRole('dialog',{name:'Remove from library?',exact:true}).getByRole('button',{name:'Remove from library',exact:true}).click();
     await expect(tile).toHaveCount(0); expect(await hash()).toBe(before);
-  } finally { if(image) await request.delete(`/api/images/${image.id}`); expect(await hash()).toBe(before); }
+  } finally { if(image) { await request.delete(`/api/images/${image.id}`); await purgeOwnedRemoved(request, [image.id]); } expect(await hash()).toBe(before); }
 });

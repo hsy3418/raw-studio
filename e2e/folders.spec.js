@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { purgeOwnedRemoved } from './trash-ui.js';
 import { singleExport } from './export-ui.js';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -97,7 +98,7 @@ for(const viewport of [{width:1280,height:720},{width:1280,height:500},{width:39
 }
 
 test('external-drive disconnect keeps cached browsing and edits, reconnect restores export and removal preserves disk',async({page,request})=>{
-  test.setTimeout(120000);const disk=await fs.mkdtemp(path.join(os.tmpdir(),'raw-external-drive-'));const unplugged=disk+'-disconnected';let registered;
+  test.setTimeout(120000);const disk=await fs.mkdtemp(path.join(os.tmpdir(),'raw-external-drive-'));const unplugged=disk+'-disconnected';let registered, removedId;
   try{
     makePhoto(path.join(disk,'drive-photo.png'));const original=await fs.readFile(path.join(disk,'drive-photo.png'));
     await addFolder(page,disk);registered=await rootRecord(request,disk);
@@ -107,17 +108,17 @@ test('external-drive disconnect keeps cached browsing and edits, reconnect resto
     await folderGrid(page);await expect.poll(()=>page.getByRole('button',{name:'drive-photo.png',exact:true}).locator('img').evaluate(im=>im.complete&&im.naturalWidth>0)).toBe(true);
     await fs.rename(disk,unplugged);await page.getByRole('button',{name:'Rescan folder',exact:true}).click();
     await expect(page.getByText('Folder disconnected or unavailable',{exact:true})).toBeVisible();await expect(page.getByText(/Cached listing and thumbnails/)).toBeVisible();
-    const rows=await(await request.get('/api/images')).json();const record=rows.find(r=>r.source?.folder_id===registered.id);expect(record.adjustments.exposure).toBe(.5);
+    const rows=await(await request.get('/api/images')).json();const record=rows.find(r=>r.source?.folder_id===registered.id);removedId=record.id;expect(record.adjustments.exposure).toBe(.5);
     const denied=await request.post(`/api/images/${record.id}/export`,{data:{adjustments:record.adjustments,format:'png'}});expect(denied.status()).toBe(409);
     await fs.rename(unplugged,disk);await page.getByRole('button',{name:'Rescan folder',exact:true}).click();await expect(page.getByText('Folder disconnected or unavailable',{exact:true})).toHaveCount(0);
     await page.getByRole('button',{name:'drive-photo.png',exact:true}).dblclick();await expect(page.getByRole('slider',{name:'Exposure',exact:true})).toHaveValue('0.5');
     const reopened=await pngDownload(page);expect(reopened.length).toBeGreaterThan(0);
-    await page.getByRole('button',{name:'Delete selected',exact:true}).click();const dialog=page.getByRole('dialog',{name:'Remove linked photograph?'});
-    await expect(dialog.getByText(/disk file and its folder will not be touched/)).toBeVisible();await expect(dialog.getByRole('button',{name:'Cancel',exact:true})).toBeFocused();
-    await dialog.getByRole('button',{name:'Remove cached edits',exact:true}).click();await expect(dialog).toHaveCount(0);
+    await page.getByRole('button',{name:'Delete selected',exact:true}).click();const dialog=page.getByRole('dialog',{name:'Remove from library?'});
+    await expect(dialog.getByText(/Your source file will not be touched/)).toBeVisible();await expect(dialog.getByRole('button',{name:'Cancel',exact:true})).toBeFocused();
+    await dialog.getByRole('button',{name:'Remove from library',exact:true}).click();await expect(dialog).toHaveCount(0);
     expect((await fs.readFile(path.join(disk,'drive-photo.png'))).equals(original)).toBe(true);
     expect((await(await request.get('/api/images')).json()).some(r=>r.id===record.id)).toBe(false);
-  }finally{await page.goto('about:blank');if(registered)await clearLinked(request,registered.id);await fs.rm(disk,{recursive:true,force:true});await fs.rm(unplugged,{recursive:true,force:true});}
+  }finally{await page.goto('about:blank');if(registered)await clearLinked(request,registered.id);if(removedId)await purgeOwnedRemoved(request,[removedId]);await fs.rm(disk,{recursive:true,force:true});await fs.rm(unplugged,{recursive:true,force:true});}
 });
 
 test('changed files are rejected without replacing saved edits, and failed saves block opening another disk photo',async({page,request})=>{

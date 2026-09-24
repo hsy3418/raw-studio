@@ -1,3 +1,5 @@
+import { trashApi } from './trash-api';
+import { removalReceipt } from './test/trash';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { Editor } from './editor';
 import { api, APIError } from './api';
@@ -11,7 +13,8 @@ beforeEach(async () => {
   vi.spyOn(api, 'health').mockResolvedValue({ status: 'ok', raw_supported: true, version: 'test' });
   vi.spyOn(api, 'preview').mockResolvedValue({ image: 'pixels', width: 100, height: 80, histogram: { red: [], green: [], blue: [], luminance: [] }, clipping: { shadows: 0, highlights: 0 } });
   vi.spyOn(api, 'save').mockImplementation(async (id, adjustments) => ({ ...photo(id), adjustments: structuredClone(adjustments) }));
-  vi.spyOn(api, 'remove').mockResolvedValue();
+  vi.spyOn(trashApi, 'remove').mockImplementation(removalReceipt);
+  vi.spyOn(trashApi, 'status').mockRejectedValue(new APIError('Missing status', 404));
   editor = new Editor(); await editor.load();
 });
 afterEach(() => { editor.dispose(); vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers(); });
@@ -66,7 +69,7 @@ it('returns Catalog import outcomes without flushing, activating, rendering or l
 });
 it('reserves deletion before awaiting writers, blocks conflicting operations, and pauses rather than drains the writer', async () => {
   const save = deferred<ImageRecord>(); vi.mocked(api.save).mockReturnValueOnce(save.promise);
-  const remove = deferred<void>(); vi.mocked(api.remove).mockReturnValueOnce(remove.promise);
+  const remove = deferred<void>(); vi.mocked(trashApi.remove).mockImplementationOnce(async (id, request) => { await remove.promise; return removalReceipt(id, request); });
   const review = vi.spyOn(api, 'review'); const upload = vi.spyOn(api, 'import');
   editor.change({ exposure: 1 }); const saving = editor.flush(); editor.change({ contrast: 2 });
   const pending = editor.removeImages([photo('b')]);
@@ -80,10 +83,10 @@ it('reserves deletion before awaiting writers, blocks conflicting operations, an
   expect(await editor.flush()).toBe(false);
   expect(editor.getSnapshot()).toMatchObject({ selectedId: 'a', adjustments: { exposure: 1, contrast: 2 }, before: false });
   expect(review).not.toHaveBeenCalled(); expect(upload).not.toHaveBeenCalled(); expect(api.list).toHaveBeenCalledTimes(1);
-  expect(api.remove).not.toHaveBeenCalled(); expect(api.preview).toHaveBeenCalledTimes(1);
+  expect(trashApi.remove).not.toHaveBeenCalled(); expect(api.preview).toHaveBeenCalledTimes(1);
   save.resolve({ ...photo('a'), adjustments: { ...defaults(), exposure: 1 } }); await saving;
   await vi.advanceTimersByTimeAsync(1000);
-  expect(api.save).toHaveBeenCalledTimes(1); expect(api.remove).toHaveBeenCalledTimes(1);
+  expect(api.save).toHaveBeenCalledTimes(1); expect(trashApi.remove).toHaveBeenCalledTimes(1);
   remove.resolve(); await pending; await vi.advanceTimersByTimeAsync(1000);
   expect(api.save).toHaveBeenCalledTimes(2);
   expect(editor.getSnapshot().adjustments).toMatchObject({ exposure: 1, contrast: 2 });
@@ -100,14 +103,14 @@ it.each([422, 409, 500])('does not retry an unrelated active writer which fails 
 });
 it('reports partial deletion failures without dropping their drafts or automatically resending', async () => {
   editor.change({ exposure: 2 });
-  vi.mocked(api.remove).mockRejectedValueOnce(new APIError('Image in use', 409)).mockResolvedValueOnce().mockRejectedValueOnce(new Error('Connection lost'));
+  vi.mocked(trashApi.remove).mockRejectedValueOnce(new APIError('Image in use', 409)).mockImplementationOnce(removalReceipt).mockRejectedValueOnce(new Error('Connection lost'));
   const result = await editor.removeImages([photo('a'), photo('b'), photo('c')], ['a', 'b', 'c']);
   expect(result?.removed).toEqual(['b']);
   expect(result?.failed).toEqual([{ id: 'a', filename: 'a.CR2', message: 'Image in use' }, { id: 'c', filename: 'c.CR2', message: expect.stringMatching(/outcome unknown.*Check Catalog.*not be resent/) }]);
   expect(editor.getSnapshot().images.map(image => image.id)).toEqual(['a', 'c']);
   expect(editor.getSnapshot()).toMatchObject({ selectedId: 'a', adjustments: { exposure: 2 }, canUndo: true });
   await vi.advanceTimersByTimeAsync(2000);
-  expect(api.remove).toHaveBeenCalledTimes(3); expect(api.save).not.toHaveBeenCalled();
+  expect(trashApi.remove).toHaveBeenCalledTimes(3); expect(api.save).toHaveBeenCalledTimes(1);
 });
 it.each([[], ['a'], ['a', 'b', 'c']].map(scope => ({ scope })))('restores only a surviving supplied outing after active removal: $scope', async ({ scope }) => {
   await editor.removeImages([photo('a'), photo('b')], scope);
@@ -128,35 +131,35 @@ it.each(['missing', 'filename', 'generation'] as const)('rejects a frozen target
   if (mismatch === 'generation') stale.source = photo('b', 'obsolete').source;
   const result = await editor.removeImages([stale]);
   expect(result?.removed).toEqual([]); expect(result?.failed[0].message).toMatch(/removed or replaced/);
-  expect(api.remove).not.toHaveBeenCalled();
+  expect(trashApi.remove).not.toHaveBeenCalled();
 });
 it.each([0, 201, 'duplicates'] as const)('refuses invalid target counts: %s', async count => {
   const targets = count === 'duplicates' ? [photo('a'), photo('a')] : Array.from({ length: count }, (_, n) => photo(String(n)));
-  expect(await editor.removeImages(targets)).toBeNull(); expect(api.remove).not.toHaveBeenCalled();
+  expect(await editor.removeImages(targets)).toBeNull(); expect(trashApi.remove).not.toHaveBeenCalled();
 });
 it('accepts exactly 200 frozen records with a guarded request for each', async () => {
   const photos = Array.from({ length: 200 }, (_, n) => photo(String(n), `generation-${n}`));
   vi.mocked(api.list).mockResolvedValue(photos); await editor.load();
   const result = await editor.removeImages(photos);
   expect(result?.removed).toEqual(photos.map(image => image.id)); expect(result?.failed).toEqual([]);
-  expect(api.remove).toHaveBeenCalledTimes(200);
-  expect(api.remove).toHaveBeenLastCalledWith('199', 'generation-199');
+  expect(trashApi.remove).toHaveBeenCalledTimes(200);
+  expect(trashApi.remove).toHaveBeenLastCalledWith('199', { removal_id: expect.any(String), expected_generation: 'generation-199', expected_record_token: 'generation-199' });
 });
 it.each(['before send', 'during request'] as const)('disposal %s fences deletion publication, later requests and resumed work', async phase => {
   const save = deferred<ImageRecord>(); const remove = deferred<void>();
   editor.change({ exposure: 2 });
   let saving: Promise<boolean> | undefined;
   if (phase === 'before send') { vi.mocked(api.save).mockReturnValueOnce(save.promise); saving = editor.flush(); }
-  else vi.mocked(api.remove).mockReturnValueOnce(remove.promise);
+  else vi.mocked(trashApi.remove).mockImplementationOnce(async (id, request) => { await remove.promise; return removalReceipt(id, request); });
   const pending = editor.removeImages([photo('b'), photo('c')]); await vi.advanceTimersByTimeAsync(0);
   editor.dispose(); const state = editor.getSnapshot();
   if (phase === 'before send') { save.resolve({ ...photo('a'), adjustments: { ...defaults(), exposure: 2 } }); await saving; }
   else remove.resolve();
   expect(await pending).toBeNull(); await vi.advanceTimersByTimeAsync(2000);
-  expect(editor.getSnapshot()).toBe(state); expect(api.remove).toHaveBeenCalledTimes(phase === 'before send' ? 0 : 1);
+  expect(editor.getSnapshot()).toBe(state); expect(trashApi.remove).toHaveBeenCalledTimes(phase === 'before send' ? 0 : 1);
 });
 it.each(['before send', 'during request'] as const)('replacement %s cannot delete or drop the new generation', async phase => {
-  const remove = deferred<void>(); vi.mocked(api.remove).mockReturnValueOnce(remove.promise);
+  const remove = deferred<void>(); vi.mocked(trashApi.remove).mockImplementationOnce(async (id, request) => { await remove.promise; return removalReceipt(id, request); });
   const save = deferred<ImageRecord>();
   let saving: Promise<boolean> | undefined;
   if (phase === 'before send') { editor.change({ exposure: 2 }); vi.mocked(api.save).mockReturnValueOnce(save.promise); saving = editor.flush(); }
@@ -169,7 +172,7 @@ it.each(['before send', 'during request'] as const)('replacement %s cannot delet
   const result = await pending;
   expect(result?.removed).toEqual([]); expect(result?.failed).toHaveLength(1);
   expect(editor.getSnapshot().images.find(image => image.id === 'b')?.source?.generation).toBe('new');
-  expect(api.remove).toHaveBeenCalledTimes(phase === 'before send' ? 0 : 1);
+  expect(trashApi.remove).toHaveBeenCalledTimes(phase === 'before send' ? 0 : 1);
 });
 it('does not publish a replacement selection after disposal during its flush await', async () => {
   let disposedState: ReturnType<Editor['getSnapshot']> | undefined;
@@ -181,15 +184,15 @@ it('does not publish a replacement selection after disposal during its flush awa
   expect(await editor.removeImages([photo('a')], ['a', 'b'])).toBeNull();
   expect(editor.getSnapshot()).toBe(disposedState);
 });
-it('settles an active target writer without sending its newer draft before removal', async () => {
+it('settles an active target writer and persists its newer draft before removal', async () => {
   const save = deferred<ImageRecord>(); vi.mocked(api.save).mockReturnValueOnce(save.promise);
   editor.change({ exposure: 1 }); const saving = editor.flush(); editor.change({ contrast: 2 });
   const pending = editor.removeImages([photo('a')], ['a', 'b']);
-  await vi.advanceTimersByTimeAsync(1000); expect(api.remove).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(1000); expect(trashApi.remove).not.toHaveBeenCalled();
   save.resolve({ ...photo('a'), adjustments: { ...defaults(), exposure: 1 } }); await saving;
   expect(await pending).toEqual({ removed: ['a'], failed: [] });
   await vi.advanceTimersByTimeAsync(1000);
-  expect(api.save).toHaveBeenCalledTimes(1); expect(editor.getSnapshot().selectedId).toBe('b');
+  expect(api.save).toHaveBeenCalledTimes(2); expect(editor.getSnapshot().selectedId).toBe('b');
 });
 it('fences an abort-ignoring preview and resumes autosave independently of a slow replacement preview', async () => {
   const initial = editor.getSnapshot().preview!;
@@ -206,23 +209,23 @@ it('fences an abort-ignoring preview and resumes autosave independently of a slo
 });
 it.each([403, 500])('retains permission/storage removal failures and never retries DELETE (%s)', async status => {
   editor.change({ exposure: 2 });
-  vi.mocked(api.remove).mockRejectedValueOnce(new APIError('Removal denied', status)).mockResolvedValueOnce();
+  vi.mocked(trashApi.remove).mockRejectedValueOnce(new APIError('Removal denied', status)).mockImplementationOnce(removalReceipt);
   const result = await editor.removeImages([photo('a'), photo('b')], ['a', 'b', 'c']);
   expect(result?.removed).toEqual(['b']);
   expect(result?.failed).toEqual([{ id: 'a', filename: 'a.CR2', message: status === 500 ? expect.stringMatching(/outcome unknown.*Check Catalog/) : 'Removal denied' }]);
   expect(editor.getSnapshot()).toMatchObject({ selectedId: 'a', adjustments: { exposure: 2 }, canUndo: true });
-  await vi.advanceTimersByTimeAsync(2000); expect(api.remove).toHaveBeenCalledTimes(2); expect(api.save).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(2000); expect(trashApi.remove).toHaveBeenCalledTimes(2); expect(api.save).toHaveBeenCalledTimes(1);
 });
-it.each([true, false])('legacy Develop deletion settles only its existing writer and preserves rejected drafts (success=%s)', async succeeds => {
+it.each([true, false])('Develop removal saves the latest target draft and preserves rejected drafts (success=%s)', async succeeds => {
   const save = deferred<ImageRecord>(); vi.mocked(api.save).mockReturnValueOnce(save.promise);
-  if (!succeeds) vi.mocked(api.remove).mockRejectedValueOnce(new APIError('Image in use', 409));
+  if (!succeeds) vi.mocked(trashApi.remove).mockRejectedValueOnce(new APIError('Image in use', 409));
   editor.change({ exposure: 1 }); const saving = editor.flush(); editor.change({ contrast: 2 });
   const pending = editor.removeSelected(['a', 'b']);
-  await vi.advanceTimersByTimeAsync(1000); expect(api.remove).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(1000); expect(trashApi.remove).not.toHaveBeenCalled();
   save.resolve({ ...photo('a'), adjustments: { ...defaults(), exposure: 1 } }); await saving; await pending;
-  await vi.advanceTimersByTimeAsync(1000); expect(api.save).toHaveBeenCalledTimes(1); expect(api.remove).toHaveBeenCalledExactlyOnceWith('a');
+  await vi.advanceTimersByTimeAsync(1000); expect(api.save).toHaveBeenCalledTimes(2); expect(trashApi.remove).toHaveBeenCalledExactlyOnceWith('a', { removal_id: expect.any(String), expected_generation: '', expected_record_token: 'a' });
   if (succeeds) expect(editor.getSnapshot().selectedId).toBe('b');
-  else expect(editor.getSnapshot()).toMatchObject({ selectedId: 'a', adjustments: { exposure: 1, contrast: 2 }, canUndo: true, error: 'Image in use' });
+  else expect(editor.getSnapshot()).toMatchObject({ selectedId: 'a', adjustments: { exposure: 1, contrast: 2 }, canUndo: true, error: 'a.CR2: Image in use' });
 });
 it('freezes caller arrays and records before awaiting a writer', async () => {
   const save = deferred<ImageRecord>(); vi.mocked(api.save).mockReturnValueOnce(save.promise);
@@ -231,14 +234,14 @@ it('freezes caller arrays and records before awaiting a writer', async () => {
   const pending = editor.removeImages(targets);
   target.id = 'c'; targets.push(photo('a'));
   save.resolve({ ...photo('a'), adjustments: { ...defaults(), exposure: 2 } }); await saving;
-  expect(await pending).toEqual({ removed: ['b'], failed: [] }); expect(api.remove).toHaveBeenCalledExactlyOnceWith('b', '');
+  expect(await pending).toEqual({ removed: ['b'], failed: [] }); expect(trashApi.remove).toHaveBeenCalledExactlyOnceWith('b', { removal_id: expect.any(String), expected_generation: '', expected_record_token: 'b' });
 });
 it('removes frozen Catalog B without changing active Develop A or saving its draft', async () => {
   editor.change({ exposure: 2 });
   const before = editor.getSnapshot();
   const result = await editor.removeImages([photo('b')], ['a', 'c']);
   expect(result).toEqual({ removed: ['b'], failed: [] });
-  expect(api.remove).toHaveBeenCalledExactlyOnceWith('b', '');
+  expect(trashApi.remove).toHaveBeenCalledExactlyOnceWith('b', { removal_id: expect.any(String), expected_generation: '', expected_record_token: 'b' });
   expect(editor.getSnapshot()).toMatchObject({ selectedId: 'a', adjustments: before.adjustments, preview: before.preview, canUndo: true });
   expect(editor.getSnapshot().images.map(image => image.id)).toEqual(['a', 'c']);
   expect(api.save).not.toHaveBeenCalled();

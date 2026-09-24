@@ -20,7 +20,7 @@ it('looks up lens profiles with the public schema and an abortable encoded image
   vi.stubGlobal('fetch', fetchMock);
   const signal = new AbortController().signal;
   expect(await api.lensProfiles('image/a', signal)).toEqual(profiles);
-  expect(fetchMock).toHaveBeenCalledExactlyOnceWith('/api/images/image%2Fa/lens-profiles', { method: 'GET', signal });
+  expect(fetchMock).toHaveBeenCalledExactlyOnceWith('/api/images/image%2Fa/lens-profiles', { method: 'GET', cache: 'no-store', signal });
 });
 
 describe('local API', () => {
@@ -35,7 +35,7 @@ describe('local API', () => {
     expect(await api.cancelNoise('noise-job')).toEqual(job);
     expect(fetchMock.mock.calls).toEqual([
       ['/api/noise/jobs', expect.objectContaining({ method: 'POST', body: JSON.stringify(body) })],
-      ['/api/noise/jobs/noise-job', { method: 'GET', signal }],
+      ['/api/noise/jobs/noise-job', { method: 'GET', cache: 'no-store', signal }],
       ['/api/noise/jobs/noise-job/cancel', { method: 'POST' }],
     ]);
     fetchMock.mockResolvedValueOnce(new Response(new Uint8Array([73, 73, 42, 0])));
@@ -53,7 +53,7 @@ describe('local API', () => {
     expect(await api.cancelFocus('focus-job')).toEqual(job);
     expect(fetchMock.mock.calls).toEqual([
       ['/api/focus/jobs', expect.objectContaining({ method: 'POST', body: JSON.stringify(body) })],
-      ['/api/focus/jobs/focus-job', { method: 'GET', signal }],
+      ['/api/focus/jobs/focus-job', { method: 'GET', cache: 'no-store', signal }],
       ['/api/focus/jobs/focus-job/cancel', { method: 'POST' }],
     ]);
     fetchMock.mockResolvedValueOnce(new Response(new Uint8Array([73, 73, 42, 0])));
@@ -71,7 +71,7 @@ describe('local API', () => {
     expect(await api.cancelHDR('job-a')).toEqual(job);
     expect(fetchMock.mock.calls.slice(0, 3)).toEqual([
       ['/api/hdr/jobs', expect.objectContaining({ method: 'POST', body: JSON.stringify(body) })],
-      ['/api/hdr/jobs/job-a', { method: 'GET', signal }],
+      ['/api/hdr/jobs/job-a', { method: 'GET', cache: 'no-store', signal }],
       ['/api/hdr/jobs/job-a/cancel', { method: 'POST' }],
     ]);
     fetchMock.mockResolvedValueOnce(new Response(new Uint8Array([73, 73, 42, 0]), { headers: { 'content-type': 'image/tiff' } }));

@@ -18,7 +18,7 @@ from .hdr import HDRError, align_frames, merge_radiance
 from .imaging import decode, downsample
 from .models import Adjustments, Review
 from .sources import source_batch
-from .storage import load_record, save_record, sync_directory
+from .storage import load_record, master_library_bytes, save_record, sync_directory
 
 logger = logging.getLogger(__name__)
 
@@ -133,7 +133,7 @@ class HDRJobs:
                     pass
                 pixels = records[0]["width"] * records[0]["height"]
                 needed = self.work_bytes(pixels, len(records))
-                library = sum(p.stat().st_size for p in self.storage.glob("*/master.tif"))
+                library = master_library_bytes(self.storage)
                 if (
                     pixels > 50_000_000
                     or max(records[0]["width"], records[0]["height"]) > self.max_edge

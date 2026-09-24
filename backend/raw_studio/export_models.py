@@ -66,6 +66,7 @@ class ExportSettings(StrictModel):
 class ExportTarget(StrictModel):
     image_id: UUID
     expected_generation: str | None = Field(max_length=200)
+    expected_record_token: str | None = Field(default=None, max_length=200, strict=True)
     adjustments: Adjustments
     edit_source: Literal["current", "saved"]
 

@@ -1,0 +1,152 @@
+{
+  "fixture": "synthetic 96x64 PNG; second import exact-byte renamed duplicate",
+  "method": "e2e/audit-duplicate-import.mjs; actual Add photos/file chooser; Linux headless Chromium; single sample per scenario per stage",
+  "baseline": "7c9e085 pre-recovery implementation measurements retained from earlier session",
+  "after": "recovery candidate before final review corrections; these probes measure import/layout, not retention durability",
+  "observations": [
+    {
+      "stage": "before",
+      "viewport": {
+        "width": 1366,
+        "height": 900
+      },
+      "status": 201,
+      "importToEnabledMs": 90.4,
+      "scrollY": 0,
+      "filenameBottom": 585.734375,
+      "filenameHit": true
+    },
+    {
+      "stage": "before",
+      "viewport": {
+        "width": 1366,
+        "height": 900
+      },
+      "status": 200,
+      "importToEnabledMs": 46.2,
+      "scrollY": 0,
+      "filenameBottom": 585.734375,
+      "filenameHit": true
+    },
+    {
+      "stage": "before",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "status": 201,
+      "importToEnabledMs": 76.7,
+      "scrollY": 0,
+      "filenameBottom": 575,
+      "filenameHit": true
+    },
+    {
+      "stage": "before",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "status": 200,
+      "importToEnabledMs": 49.2,
+      "scrollY": 0,
+      "filenameBottom": 575,
+      "filenameHit": true
+    },
+    {
+      "stage": "before",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "status": 201,
+      "importToEnabledMs": 72.1,
+      "scrollY": 0,
+      "filenameBottom": 826.5,
+      "filenameHit": true
+    },
+    {
+      "stage": "before",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "status": 200,
+      "importToEnabledMs": 56.8,
+      "scrollY": 0,
+      "filenameBottom": 826.5,
+      "filenameHit": true
+    },
+    {
+      "stage": "final",
+      "viewport": {
+        "width": 1366,
+        "height": 900
+      },
+      "status": 201,
+      "importToEnabledMs": 78.9,
+      "scrollY": 0,
+      "filenameBottom": 585.734375,
+      "filenameHit": true
+    },
+    {
+      "stage": "final",
+      "viewport": {
+        "width": 1366,
+        "height": 900
+      },
+      "status": 200,
+      "importToEnabledMs": 47.1,
+      "scrollY": 0,
+      "filenameBottom": 585.734375,
+      "filenameHit": true
+    },
+    {
+      "stage": "final",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "status": 201,
+      "importToEnabledMs": 65.5,
+      "scrollY": 0,
+      "filenameBottom": 575,
+      "filenameHit": true
+    },
+    {
+      "stage": "final",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "status": 200,
+      "importToEnabledMs": 47.7,
+      "scrollY": 0,
+      "filenameBottom": 575,
+      "filenameHit": true
+    },
+    {
+      "stage": "final",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "status": 201,
+      "importToEnabledMs": 66.1,
+      "scrollY": 0,
+      "filenameBottom": 826.5,
+      "filenameHit": true
+    },
+    {
+      "stage": "final",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "status": 200,
+      "importToEnabledMs": 57.1,
+      "scrollY": 0,
+      "filenameBottom": 826.5,
+      "filenameHit": true
+    }
+  ]
+}

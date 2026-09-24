@@ -1,3 +1,4 @@
+import { removalResponse } from './test/trash';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -23,7 +24,7 @@ function mockServer(images: ImageRecord[] = []) {
     else if (url.endsWith('/adjustments')) value = { ...photo(url.split('/')[3]), adjustments: JSON.parse(init!.body as string).adjustments };
     else if (url === '/api/export/jobs') value = completedExport(JSON.parse(init!.body as string), images);
     else if (url.startsWith('/api/images/') && !url.slice('/api/images/'.length).includes('/')) value = images.find(image => image.id === url.split('/')[3]);
-    else if (init?.method === 'DELETE') return new Response(null, { status: 204 });
+    else if (url.endsWith('/remove')) return removalResponse(url, init);
     else throw Error(`Unexpected fetch: ${url}`);
     return new Response(JSON.stringify(value));
   });
@@ -440,13 +441,13 @@ it('requires confirmation to delete a local image and preserves it when canceled
   const fetchMock = mockServer([photo(), photo('b')]); const user = userEvent.setup();
   render(<App />); await screen.findByTestId('photo-preview');
   await user.click(screen.getByRole('button', { name: 'Delete selected' }));
-  let dialog = screen.getByRole('dialog', { name: 'Delete local copy?' });
+  let dialog = screen.getByRole('dialog', { name: 'Remove from library?' });
   expect(within(dialog).getByText(/source file will not be touched/)).toBeVisible();
   await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
-  expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(false);
+  expect(fetchMock.mock.calls.some(([url]) => url.endsWith('/remove'))).toBe(false);
   await user.click(screen.getByRole('button', { name: 'Delete selected' }));
-  dialog = screen.getByRole('dialog', { name: 'Delete local copy?' });
-  await user.click(within(dialog).getByRole('button', { name: 'Delete local copy' }));
+  dialog = screen.getByRole('dialog', { name: 'Remove from library?' });
+  await user.click(within(dialog).getByRole('button', { name: 'Remove from library' }));
   await waitFor(() => expect(within(screen.getByTestId('image-list')).queryByText('a.CR2')).not.toBeInTheDocument());
   expect(within(screen.getByTestId('image-list')).getByText('b.CR2')).toBeVisible();
 });

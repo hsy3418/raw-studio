@@ -14,7 +14,8 @@ class LocalOnlyMiddleware:
 
     async def __call__(self, scope, receive, send):
         if scope["type"] == "http":
-            if scope["path"].startswith("/api/export/"):
+            if (scope["path"].startswith(("/api/export/", "/api/removed-images"))
+                    or (scope["path"].startswith("/api/images/") and scope["path"].endswith("/remove"))):
                 original_send = send
 
                 async def no_store_send(message):

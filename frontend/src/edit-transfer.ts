@@ -16,8 +16,8 @@ export type TransferCategory = keyof TransferCategories;
 export interface EditTransfer { format: 'raw-studio-edit-transfer'; version: 1; categories: Partial<TransferCategories> }
 export interface PortablePreset { format: 'raw-studio-preset'; version: 1; name: string; transfer: EditTransfer }
 export interface PresetRecord extends PortablePreset { id: string; revision: number; created_at: string; updated_at: string }
-export interface EditTarget { id: string; filename: string; generation: string | null }
-export interface SaveGuard { expected_generation: string | null; expected_adjustments: Adjustments }
+export interface EditTarget { record_token?: string; id: string; filename: string; generation: string | null }
+export interface SaveGuard { expected_record_token?: string; expected_generation: string | null; expected_adjustments: Adjustments }
 export interface ApplyEditsRequest extends SaveGuard { transfer: EditTransfer; base_adjustments: Adjustments }
 export interface ApplyEditsResponse { image: ImageRecord; changed: boolean }
 

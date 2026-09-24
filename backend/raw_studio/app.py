@@ -44,7 +44,7 @@ from .preview_process import cancellation_scope
 from .security import LocalOnlyMiddleware
 from .source_cache import SourceCache
 from .sources import DescriptorSource, relative_parts, source_context, stat_identity
-from .storage import image_lock, load_record, save_record, sync_directory
+from .storage import check_record_token, image_lock, load_record, save_record, sync_directory
 from .thumbnails import get_thumbnail
 from .white_balance import white_balance_payload
 
@@ -388,13 +388,14 @@ def create_app(data_dir=None, *, places_factory=trusted_places):
         return sorted(records, key=lambda r: r["created_at"], reverse=True)
 
     @app.patch("/api/images/{image_id}/review")
-    def save_review(image_id: UUID, review: ReviewPatch):
+    def save_review(image_id: UUID, review: ReviewPatch, x_record_token: str | None = Header(None)):
         folder = storage / str(image_id)
         # Metadata only: no source validation, rendering or heavy-operation lock.
         # Re-read inside the same lock as edits/deletion; never publish a stale
         # snapshot or recreate a deleted image directory.
         with image_lock(folder):
             record = load_record(folder, hydrate_adjustments=False)
+            check_record_token(record, x_record_token)
             record["review"].update(review.model_dump(exclude_unset=True))
             save_record(folder, record)
             return {"id": record["id"], "review": record["review"]}
@@ -416,11 +417,12 @@ def create_app(data_dir=None, *, places_factory=trusted_places):
             return load_record(folder)
 
     @app.post("/api/images/{image_id}/apply-edits")
-    def apply_edits(image_id: UUID, request: ApplyEdits):
+    def apply_edits(image_id: UUID, request: ApplyEdits, x_record_token: str | None = Header(None)):
         with HEAVY_LOCK:
             folder = storage / str(image_id)
             with image_lock(folder):
                 record = load_record(folder, hydrate_adjustments=False)
+                check_record_token(record, x_record_token)
                 settings, raw = merge_transfer(record, request)
                 if "hdr" in request.transfer.categories and record.get("kind") != "hdr":
                     raise HTTPException(422, "HDR tone mapping requires an HDR target")
@@ -436,11 +438,12 @@ def create_app(data_dir=None, *, places_factory=trusted_places):
                 return {"image": {**record, "adjustments": settings.model_dump()}, "changed": changed}
 
     @app.put("/api/images/{image_id}/adjustments")
-    def save_adjustments(image_id: UUID, adjustments: Adjustments | GuardedSave):
+    def save_adjustments(image_id: UUID, adjustments: Adjustments | GuardedSave, x_record_token: str | None = Header(None)):
         with HEAVY_LOCK:
             folder = storage / str(image_id)
             with image_lock(folder):
                 record = load_record(folder)
+                check_record_token(record, x_record_token)
                 guarded = isinstance(adjustments, GuardedSave)
                 if guarded:
                     check_expected(record, adjustments)
@@ -454,10 +457,12 @@ def create_app(data_dir=None, *, places_factory=trusted_places):
                 return record
 
     @app.post("/api/images/{image_id}/export")
-    def export(image_id: UUID, request: ExportRequest):
+    def export(image_id: UUID, request: ExportRequest, x_record_token: str | None = Header(None)):
         with HEAVY_LOCK:
             folder = storage / str(image_id)
-            record = load_record(folder)
+            with image_lock(folder):
+                record = load_record(folder)
+                check_record_token(record, x_record_token)
             with source_context(folder, record) as source:
                 context = validate_lens(folder, record, request.adjustments.lens)
                 linear = (
@@ -553,6 +558,61 @@ def create_app(data_dir=None, *, places_factory=trusted_places):
                 HEAVY_LOCK.release()
         finally:
             detail_admission.release()
+
+    from .trash import TrashStore
+    from .trash_models import RemovalStatus, RemoveRequest
+    trash = TrashStore(storage)
+    app.state.trash = trash
+    with HEAVY_LOCK:
+        trash.recover()
+
+    @app.get('/api/removed-images')
+    def removed_images(response: Response, offset: int = Query(0, ge=0),
+                       limit: int = Query(48, ge=1, le=200)):
+        response.headers['Cache-Control'] = 'no-store'
+        return trash.list(offset, limit)
+
+    @app.get('/api/removed-images/{removal_id}')
+    def removal_status(removal_id: UUID, response: Response):
+        response.headers['Cache-Control'] = 'no-store'
+        return trash.status(str(removal_id))
+
+    @app.post('/api/removed-images/{removal_id}/reconcile', response_model=RemovalStatus,
+              response_model_exclude_unset=True)
+    def reconcile_removal(removal_id: UUID, response: Response):
+        response.headers['Cache-Control'] = 'no-store'
+        with HEAVY_LOCK:
+            return trash.reconcile(str(removal_id))
+
+    @app.post('/api/removed-images/{removal_id}/restore')
+    def restore_image(removal_id: UUID, response: Response):
+        response.headers['Cache-Control'] = 'no-store'
+        image_id = trash.status(str(removal_id))['image_id']
+        guard_removal(image_id)
+        with HEAVY_LOCK:
+            guard_removal(image_id)
+            return trash.restore(str(removal_id), lambda: source_cache.discard(remove=True))
+
+    @app.delete('/api/removed-images/{removal_id}', status_code=204)
+    def purge_image(removal_id: UUID):
+        image_id = trash.status(str(removal_id))['image_id']
+        guard_removal(image_id)
+        with HEAVY_LOCK:
+            guard_removal(image_id)
+            trash.purge(str(removal_id))
+        return Response(status_code=204, headers={'Cache-Control': 'no-store'})
+
+    def guard_removal(image_id):
+        if any(manager.uses_source(str(image_id)) for manager in (jobs, focus_jobs, noise_jobs, export_jobs)):
+            raise HTTPException(409, 'Image is in use by an HDR, focus, noise or export job; cancel or wait first')
+
+    @app.post('/api/images/{image_id}/remove')
+    def remove_image(image_id: UUID, request: RemoveRequest, response: Response):
+        response.headers['Cache-Control'] = 'no-store'
+        guard_removal(image_id)
+        with HEAVY_LOCK:
+            guard_removal(image_id)
+            return trash.remove(str(image_id), request, lambda: source_cache.discard(remove=True))
 
     @app.delete("/api/images/{image_id}", status_code=204)
     def delete_image(image_id: UUID, expected_generation: str | None = Query(None)):

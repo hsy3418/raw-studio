@@ -22,7 +22,7 @@ from .imaging import decode, encode_export
 from .lens import validate_lens
 from .models import Adjustments
 from .sources import DescriptorSource, changed_source, source_context, stat_identity
-from .storage import image_lock
+from .storage import check_record_token, image_lock
 
 TERMINAL = {"succeeded", "partial", "failed", "cancelled"}
 JANITOR_INTERVAL = 60
@@ -284,6 +284,7 @@ class ExportJobs:
                     folder = self.storage / str(target.image_id)
                     with image_lock(folder):
                         record = load_record(folder)
+                        check_record_token(record, target.expected_record_token)
                         if record.get("source", {}).get("generation") != target.expected_generation:
                             raise changed_source()
                         if (

@@ -12,7 +12,7 @@ from PIL import Image, ImageCms
 from .imaging import render
 from .lens import ENGINE_VERSION, validate_lens
 from .models import Adjustments
-from .storage import image_lock, load_record, sync_directory
+from .storage import image_lock, load_record, record_token, sync_directory
 
 
 def render_thumbnail(folder, record):
@@ -37,7 +37,7 @@ def render_thumbnail(folder, record):
 def cache_key(record):
     # Linked IDs are path-stable, but delete/reindex replaces their preview.
     edits = Adjustments(**record["adjustments"]).model_dump()
-    version = ["thumbnail-v5-single-frame-detail", ENGINE_VERSION, record["id"], edits]
+    version = ["thumbnail-v5-single-frame-detail", ENGINE_VERSION, record["id"], edits, record_token(record)]
     if record.get("source", {}).get("kind") == "linked":
         version.append(record["source"])
     return hashlib.sha256(json.dumps(version, sort_keys=True).encode()).hexdigest().encode()

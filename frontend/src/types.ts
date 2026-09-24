@@ -48,7 +48,9 @@ export interface FolderListing { folder: FolderRoot; directory: string; entries:
 
 export interface Review { rating: 0 | 1 | 2 | 3 | 4 | 5; flag: 'unflagged' | 'picked' | 'rejected' }
 export type ReviewPatch = Partial<Review>;
+export const recordToken = (image: ImageRecord): string => image.record_token ?? image.source?.generation ?? image.id;
 export interface ImageRecord {
+  record_token?: string;
   review?: Review;
   source?: { kind: 'linked'; folder_id: string; relative_path: string; generation?: string };
   id: string; filename: string; width: number; height: number; is_raw: boolean;

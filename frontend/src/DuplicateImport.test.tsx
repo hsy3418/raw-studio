@@ -1,3 +1,5 @@
+import { trashApi } from './trash-api';
+import { removalReceipt } from './test/trash';
 // Synthetic records and mocked uploads; exact-byte identity is covered by backend/browser tests.
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, afterEach, expect, it, vi } from 'vitest';
@@ -199,7 +201,7 @@ it('never reveals a replacement from a retained previous-generation duplicate re
 });
 it('only offers existing-photo reveal for surviving matches while still allowing an independent copy', async () => {
   vi.spyOn(api, 'import').mockRejectedValue(new DuplicateImport(photo('a')));
-  vi.spyOn(api, 'remove').mockResolvedValue();
+  vi.spyOn(trashApi, 'remove').mockImplementation(removalReceipt);
   render(<App />); await screen.findByText('a.jpg'); upload('renamed.jpg');
   await screen.findByRole('region', { name: 'Import results' });
   fireEvent.click(within(screen.getByRole('region', { name: 'Photo library' })).getByRole('button', { name: /IMAGE a.jpg/ }));

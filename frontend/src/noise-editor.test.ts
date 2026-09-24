@@ -1,3 +1,4 @@
+import { trashApi } from './trash-api';
 // Mocked API integration: this exercises state, not real burst processing.
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { api } from './api';
@@ -161,7 +162,7 @@ it.each([true, false])('flushes pending edits before stacking and recovers previ
   if (success) save.mockResolvedValue({ ...photo('a'), adjustments: { ...defaults(), exposure: 1 } });
   else save.mockRejectedValue(new Error('Disk full'));
   await editor.startNoise(request);
-  expect(save).toHaveBeenCalledWith('a', expect.objectContaining({ exposure: 1 }), { expected_generation: null, expected_adjustments: defaults() });
+  expect(save).toHaveBeenCalledWith('a', expect.objectContaining({ exposure: 1 }), { expected_record_token: 'a', expected_generation: null, expected_adjustments: defaults() });
   if (success) {
     expect(save.mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(api.startNoise).mock.invocationCallOrder[0]);
   } else {
@@ -186,7 +187,7 @@ it.each(['noise', 'hdr', 'focus'] as const)('blocks every conflicting operation 
   await editor.load();
   const hdr = vi.spyOn(api, 'startHDR').mockResolvedValue(job());
   const focus = vi.spyOn(api, 'startFocus').mockResolvedValue(job());
-  const remove = vi.spyOn(api, 'remove'); const importing = vi.spyOn(api, 'import');
+  const remove = vi.spyOn(trashApi, 'remove'); const importing = vi.spyOn(api, 'import');
   const exporting = vi.spyOn(api, 'export');
   const hdrRequest = { ...request, exposure_evs: [-2, 0], deghost: 'off' as const };
   if (mode === 'noise') await editor.startNoise(request);
@@ -208,7 +209,7 @@ it.each(['jpeg', 'png'] as const)('exports restored noise results through ordina
   await editor.load();
   const exportImage = vi.spyOn(api, 'export').mockResolvedValue(new Blob(['mock display export']));
   const output = await editor.exportImage(format, 95);
-  expect(exportImage).toHaveBeenCalledExactlyOnceWith('result', adjustments, format, 95);
+  expect(exportImage).toHaveBeenCalledExactlyOnceWith('result', adjustments, format, 95, 'result');
   expect(output?.filename).toBe(`result.noise-edited.${format === 'jpeg' ? 'jpg' : 'png'}`);
   expect(editor.getSnapshot().images).toHaveLength(3);
 });

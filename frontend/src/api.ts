@@ -1,7 +1,7 @@
 import type { WhiteBalanceRequest, WhiteBalanceSample, Adjustments, DetailRegion, DetailRequest, NoiseJob, NoiseRequest, FocusJob, FocusRequest, HDRJob, HDRRequest, ImageRecord, Preview } from './types';
 
 export class APIError extends Error {
-  constructor(message: string, public status: number) { super(message); }
+  constructor(message: string, public status: number, public code?: string, public headers = new Headers()) { super(message); }
 }
 
 // Only the marked 503 establishes that publication did not happen.
@@ -13,20 +13,26 @@ export class DuplicateImport extends Error {
   constructor(public image: ImageRecord) { super('This photograph is already in the library.'); this.name = 'DuplicateImport'; }
 }
 
-async function checked(response: Response): Promise<Response> {
+export async function checked(response: Response): Promise<Response> {
   if (response.ok) return response;
   let message = `Request failed (${response.status}). Please try again.`;
+  let code: string | undefined;
   try {
-    const { detail } = await response.json();
+    const body = await response.json();
+    const detail = body.detail ?? body;
+    if (detail && typeof detail === 'object' && !Array.isArray(detail)) {
+      if (typeof detail.message === 'string') message = detail.message;
+      if (typeof detail.code === 'string') code = detail.code;
+    }
     if (typeof detail === 'string') message = detail;
     else if (Array.isArray(detail)) message = detail.map((item) => `${item.loc?.at(-1) ?? 'Request'}: ${item.msg}`).join('; ');
   } catch { /* Proxy errors are not necessarily JSON. */ }
-  throw new APIError(message, response.status);
+  throw new APIError(message, response.status, code, response.headers);
 }
 
-async function json<T>(path: string, method: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+async function json<T>(path: string, method: string, body?: unknown, signal?: AbortSignal, token?: string): Promise<T> {
   const response = await fetch(`/api${path}`, {
-    method, ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
+    method, ...(method === 'GET' ? { cache: 'no-store' as const } : {}), ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json', ...(token === undefined ? {} : { 'X-Record-Token': token }) }, body: JSON.stringify(body) }),
     ...(signal ? { signal } : {}),
   });
   return (await checked(response)).json();
@@ -36,8 +42,11 @@ const folderPath = (id: string) => `/folders/${encodeURIComponent(id)}`;
 export const folderThumbnailURL = (id: string, path: string) => `/api${folderPath(id)}/thumbnail?path=${encodeURIComponent(path)}`;
 export const api = {
   image: (id: string) => json<ImageRecord>(imagePath(id), 'GET'),
-  applyEdits: (id: string, body: import('./edit-transfer').ApplyEditsRequest) => json<import('./edit-transfer').ApplyEditsResponse>(`${imagePath(id)}/apply-edits`, 'POST', body),
-  review: (id: string, patch: import('./types').ReviewPatch) => json<{ id: string; review: import('./types').Review }>(`${imagePath(id)}/review`, 'PATCH', patch),
+  applyEdits: (id: string, body: import('./edit-transfer').ApplyEditsRequest, token?: string) => {
+    const { expected_record_token, ...payload } = body;
+    return json<import('./edit-transfer').ApplyEditsResponse>(`${imagePath(id)}/apply-edits`, 'POST', payload, undefined, token ?? expected_record_token);
+  },
+  review: (id: string, patch: import('./types').ReviewPatch, token?: string) => json<{ id: string; review: import('./types').Review }>(`${imagePath(id)}/review`, 'PATCH', patch, undefined, token),
   folderPlaces: (signal?: AbortSignal) => json<{ places: import('./types').FolderPlace[] }>('/folder-browser/places', 'GET', undefined, signal),
   folderBrowserEntries: (placeId: string, directory = '', offset = 0, signal?: AbortSignal) => json<import('./types').FolderBrowserListing>('/folder-browser/entries', 'POST', { place_id: placeId, directory, offset, limit: 48 }, signal),
   registerFolder: (placeId: string, directory: string, signal?: AbortSignal) => json<import('./types').FolderRoot>('/folder-browser/register', 'POST', { place_id: placeId, directory }, signal),
@@ -87,9 +96,9 @@ export const api = {
       && image.adjustments && typeof image.adjustments === 'object' && !Array.isArray(image.adjustments)) throw new DuplicateImport(image);
     throw invalid();
   },
-  async export(id: string, adjustments: Adjustments, format: 'jpeg' | 'png', quality = 95): Promise<Blob> {
+  async export(id: string, adjustments: Adjustments, format: 'jpeg' | 'png', quality = 95, token?: string): Promise<Blob> {
     const response = await fetch(`/api${imagePath(id)}/export`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      method: 'POST', headers: { 'Content-Type': 'application/json', ...(token === undefined ? {} : { 'X-Record-Token': token }) },
       body: JSON.stringify({ adjustments, format, quality }),
     });
     return (await checked(response)).blob();
@@ -101,5 +110,8 @@ export const api = {
   list: () => json<ImageRecord[]>('/images', 'GET'),
   preview: (id: string, adjustments: Adjustments, signal?: AbortSignal) => json<Preview>(`${imagePath(id)}/preview`, 'POST', adjustments, signal),
   detail: (id: string, body: DetailRequest, signal?: AbortSignal) => json<DetailRegion>(`${imagePath(id)}/detail`, 'POST', body, signal),
-  save: (id: string, adjustments: Adjustments, guard?: import('./edit-transfer').SaveGuard) => json<ImageRecord>(`${imagePath(id)}/adjustments`, 'PUT', guard ? { adjustments, ...guard } : adjustments),
+  save: (id: string, adjustments: Adjustments, guard?: import('./edit-transfer').SaveGuard) => {
+    const { expected_record_token, ...cas } = guard ?? {};
+    return json<ImageRecord>(`${imagePath(id)}/adjustments`, 'PUT', guard ? { adjustments, ...cas } : adjustments, undefined, expected_record_token);
+  },
 };
