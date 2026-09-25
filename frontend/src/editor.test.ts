@@ -1,3 +1,4 @@
+import { removalResponse } from './test/trash';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Editor } from './editor';
 import { defaults, type ImageRecord, type Preview } from './types';
@@ -306,7 +307,7 @@ describe('editor lifecycle', () => {
       if (url === '/api/images' && init?.method === 'POST') {
         active++; maxActive = Math.max(maxActive, active);
         await Promise.resolve(); active--;
-        return response(record(`import-${++index}`));
+        return new Response(JSON.stringify(record(`import-${++index}`)), { status: 201 });
       }
       return original(url, init);
     });
@@ -346,7 +347,7 @@ describe('editor lifecycle', () => {
     const original = fetchMock.getMockImplementation()!;
     fetchMock.mockImplementation((url, init) => {
       if (url.endsWith('/export')) return Promise.resolve(new Response('PNG bytes', { headers: { 'content-type': 'image/png' } }));
-      if (init?.method === 'DELETE') return Promise.resolve(new Response(null, { status: 204 }));
+      if (url.endsWith('/remove')) return Promise.resolve(removalResponse(url, init));
       return original(url, init);
     });
     editor.change({ exposure: 2 });
@@ -356,7 +357,7 @@ describe('editor lifecycle', () => {
     const request = fetchMock.mock.calls.find(([url]) => url.endsWith('/export'))!;
     expect(JSON.parse(request[1]!.body as string)).toEqual({ adjustments: { ...defaults(), exposure: 2 }, format: 'png', quality: 90 });
     await editor.removeSelected();
-    expect(fetchMock.mock.calls.some(([url, init]) => url === '/api/images/a' && init?.method === 'DELETE')).toBe(true);
+    expect(fetchMock.mock.calls.some(([url, init]) => url === '/api/images/a/remove' && init?.method === 'POST')).toBe(true);
     expect(editor.getSnapshot().images.map((item) => item.id)).toEqual(['b']);
     expect(editor.getSnapshot().selectedId).toBe('b');
     expect(editor.getSnapshot().adjustments?.exposure).toBe(-1);

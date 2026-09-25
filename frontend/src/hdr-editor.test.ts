@@ -1,3 +1,4 @@
+import { trashApi } from './trash-api';
 // Mocked API/state tests; these do not establish camera-bracket merge quality.
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { api } from './api';
@@ -245,7 +246,7 @@ it('requests cooperative cancellation and ignores the older in-flight poll', asy
 
 it('polls real job states, blocks conflicts, then selects the published HDR result', async () => {
   await editor.load();
-  const remove = vi.spyOn(api, 'remove'); const importing = vi.spyOn(api, 'import'); const exporting = vi.spyOn(api, 'export');
+  const remove = vi.spyOn(trashApi, 'remove'); const importing = vi.spyOn(api, 'import'); const exporting = vi.spyOn(api, 'export');
   await editor.startHDR(request);
   expect(api.startHDR).toHaveBeenCalledExactlyOnceWith(request);
   expect(editor.getSnapshot().hdrBusy).toBe(true);

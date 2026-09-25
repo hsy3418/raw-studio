@@ -1,3 +1,5 @@
+import { trashApi } from './trash-api';
+import { removalReceipt } from './test/trash';
 import { afterEach, expect, it, vi } from 'vitest';
 import { Editor } from './editor';
 import { api } from './api';
@@ -46,14 +48,13 @@ it('does not leave review protection behind when an unknown batch target is refu
 it('ignores a catalog response started while deletion was still pending', async () => {
   await setup();
   let finishDelete!: () => void;
-  vi.spyOn(api, 'remove').mockImplementation(() => new Promise(resolve => { finishDelete = resolve; }));
+  vi.spyOn(trashApi, 'remove').mockImplementation((id, request) => new Promise(resolve => { finishDelete = () => { void removalReceipt(id, request).then(resolve); }; }));
   const deleting = editor.removeSelected();
-  await Promise.resolve();
-  let finishList!: (images: ImageRecord[]) => void;
-  vi.mocked(api.list).mockImplementationOnce(() => new Promise(resolve => { finishList = resolve; }));
-  const loading = editor.load();
+  await vi.advanceTimersByTimeAsync(0);
+  const requests = vi.mocked(api.list).mock.calls.length;
+  await editor.load();
+  expect(api.list).toHaveBeenCalledTimes(requests);
   finishDelete(); await deleting;
-  finishList([photo('a'), photo('b')]); await loading;
   expect(editor.getSnapshot().images.map(image => image.id)).toEqual(['b']);
   expect(editor.getSnapshot().loading).toBe(false);
 });
@@ -181,7 +182,7 @@ it.each(['old', 'new'])('starts a fresh edit session after deletion and reindexi
   await setup([linked('old'), photo('b')]);
   let finish!: (image: ImageRecord) => void;
   const writer = vi.spyOn(api, 'save').mockImplementation(() => new Promise(resolve => { finish = resolve; }));
-  const remove = vi.spyOn(api, 'remove').mockResolvedValue(undefined);
+  const remove = vi.spyOn(trashApi, 'remove').mockImplementation(removalReceipt);
   editor.change({ exposure: 1 }); const saving = editor.flush();
   const deleting = editor.removeSelected();
   expect(remove).not.toHaveBeenCalled();
@@ -208,8 +209,9 @@ it.each(['deleted', 'reindexed', 'external replacement'] as const)('ignores a la
   vi.spyOn(api, 'review').mockImplementation(() => new Promise(resolve => { finish = resolve; }));
   const batch = editor.classify(['a'], { flag: 'picked' });
   if (replacement !== 'external replacement') {
-    vi.spyOn(api, 'remove').mockResolvedValue(undefined);
-    await editor.removeSelected();
+    // A separate client removes it while this review is in flight.
+    vi.mocked(api.list).mockResolvedValue([photo('b')]);
+    await editor.refreshCatalog();
   }
   if (replacement !== 'deleted') {
     vi.mocked(api.list).mockResolvedValue([linked('new'), photo('b')]); await editor.load();
@@ -228,7 +230,7 @@ it('honors default review when a deleted linked image is reindexed with the same
   await setup([linked('old'), photo('b')]);
   vi.spyOn(api, 'review').mockResolvedValue({ id: 'a', review: { flag: 'picked', rating: 4 } });
   await editor.classify(['a'], { flag: 'picked', rating: 4 });
-  vi.spyOn(api, 'remove').mockResolvedValue(undefined);
+  vi.spyOn(trashApi, 'remove').mockImplementation(removalReceipt);
   await editor.removeSelected();
   expect(editor.getSnapshot().images.map(image => image.id)).toEqual(['b']);
   vi.spyOn(api, 'folderOpen').mockResolvedValue(linked('new'));

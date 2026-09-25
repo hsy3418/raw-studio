@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { purgeOwnedRemoved } from './trash-ui.js';
 import fs from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 
@@ -52,7 +53,7 @@ for (const viewport of [{ width: 1440, height: 800 }, { width: 390, height: 844 
       await mistaken.click();
       await expect(mistaken).toHaveAttribute('aria-pressed', 'true');
       await page.getByRole('button', { name: 'Delete selected' }).click();
-      const dialog = page.getByRole('dialog', { name: 'Delete local copy?' });
+      const dialog = page.getByRole('dialog', { name: 'Remove from library?' });
       await expect(dialog).toContainText(mistakenName);
       await expect(dialog).toContainText('Your source file will not be touched.');
       expect(await dialog.evaluate(() => document.activeElement?.getAttribute('aria-label') || document.activeElement?.textContent)).toBe('Cancel');
@@ -61,7 +62,7 @@ for (const viewport of [{ width: 1440, height: 800 }, { width: 390, height: 844 
       expect(afterCancel.map(image => image.id).sort()).toEqual([...baseline.map(image => image.id), firstId, mistakenId].sort());
       await expect(mistaken).toBeVisible();
       await page.getByRole('button', { name: 'Delete selected' }).click();
-      await dialog.getByRole('button', { name: 'Delete local copy', exact: true }).click();
+      await dialog.getByRole('button', { name: 'Remove from library', exact: true }).click();
       await expect(dialog).not.toBeVisible();
       await expect(mistaken).toHaveCount(0);
       await expect(first).toHaveAttribute('aria-pressed', 'true');
@@ -80,6 +81,7 @@ for (const viewport of [{ width: 1440, height: 800 }, { width: 390, height: 844 
       expect(errors).toEqual([]);
     } finally {
       for (const id of ids) await request.delete(`/api/images/${id}`);
+      await purgeOwnedRemoved(request, ids);
     }
   });
 }
@@ -89,9 +91,10 @@ test('many synthetic imports stay in a bounded scrollable filmstrip with honest 
   await page.goto('/');
   await expect(page.getByRole('button', { name: 'Import', exact: true })).toBeEnabled();
   const baseline = await (await request.get('/api/images')).json();
-  const buffer = await syntheticPng(page);
   const batch = randomUUID();
-  const files = Array.from({ length: 12 }, (_, i) => ({ name: `synthetic-library-batch-${batch}-${i}.png`, mimeType: 'image/png', buffer }));
+  // This is a many-photo layout test; distinct colors make the sources truly
+  // different instead of depending on silently importing identical copies.
+  const files = await Promise.all(Array.from({ length: 12 }, async (_, i) => ({ name: `synthetic-library-batch-${batch}-${i}.png`, mimeType: 'image/png', buffer: await syntheticPng(page, `rgb(${90+i}, 150, 97)`) })));
   const ids = [];
   const uploads = [];
   page.on('response', response => {
@@ -128,5 +131,6 @@ test('many synthetic imports stay in a bounded scrollable filmstrip with honest 
   } finally {
     await Promise.all(uploads);
     for (const id of ids) await request.delete(`/api/images/${id}`);
+      await purgeOwnedRemoved(request, ids);
   }
 });

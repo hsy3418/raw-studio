@@ -74,7 +74,7 @@ it('keeps explicit conflict recovery reachable after dismissing errors and prese
   expect(dialog).toHaveTextContent('a.CR2'); expect(dialog).toHaveTextContent('preserved live draft');
   fireEvent.click(within(dialog).getByRole('button', { name: 'Save my draft' }));
   await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Recover saved edits' })).not.toBeInTheDocument());
-  expect(api.save).toHaveBeenLastCalledWith('a', expect.objectContaining({ exposure: 2 }), { expected_generation: null, expected_adjustments: expect.objectContaining({ exposure: 3 }) });
+  expect(api.save).toHaveBeenLastCalledWith('a', expect.objectContaining({ exposure: 2 }), { expected_record_token: 'a', expected_generation: null, expected_adjustments: expect.objectContaining({ exposure: 3 }) });
   expect(editor.getSnapshot().canUndo).toBe(true); expect(editor.getSnapshot().writeIssues).toEqual([]);
 });
 it('revalidates Paste targets after selection changes and cannot apply a stale Library capture to Develop', async () => {

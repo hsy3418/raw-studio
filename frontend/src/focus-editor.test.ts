@@ -1,3 +1,4 @@
+import { trashApi } from './trash-api';
 // Mocked API/state integration. No real image processing or camera-quality claims.
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { api } from './api';
@@ -216,7 +217,7 @@ it('requests cooperative cancellation and ignores the older in-flight poll', asy
 
 it('stacks sources while blocking conflicting operations, then selects an ordinary editable focus result', async () => {
   await editor.load();
-  const hdr = vi.spyOn(api, 'startHDR'); const remove = vi.spyOn(api, 'remove');
+  const hdr = vi.spyOn(api, 'startHDR'); const remove = vi.spyOn(trashApi, 'remove');
   const importing = vi.spyOn(api, 'import'); const exporting = vi.spyOn(api, 'export');
   await editor.startFocus(request);
   expect(api.startFocus).toHaveBeenCalledExactlyOnceWith(request);

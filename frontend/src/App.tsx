@@ -5,7 +5,8 @@ import { EditReuseMenu } from './EditReuseMenu';
 import { EditTransferDialog } from './EditTransferDialog';
 import { PresetDialog } from './PresetDialog';
 import type { EditTarget, EditTransfer } from './edit-transfer';
-import { Editor, type EditorState, type ImportResult, type RemovalResult } from './editor';
+import { Editor, type EditorState, type ImportResult, type ImportCopyChoice, type RemovalResult } from './editor';
+import { RecentlyRemoved } from './RecentlyRemoved';
 import { ImportResults } from './ImportResults';
 import { Library, PAGE_SIZE } from './Library';
 import { Comparison } from './Comparison';
@@ -30,7 +31,7 @@ import { NoiseProvenance } from './NoiseProvenance';
 import { ExportDialog } from './ExportDialog';
 import { ExportProgress } from './ExportProgress';
 import { PhotoViewer } from './PhotoViewer';
-import { defaults, type ImageRecord, type ReviewPatch } from './types';
+import { recordToken, defaults, type ImageRecord, type ReviewPatch } from './types';
 import { api } from './api';
 import { FrameDialog } from './FrameDialog';
 import { WhiteBalanceDialog } from './WhiteBalanceDialog';
@@ -38,7 +39,7 @@ import { frameDimensions } from './frame';
 
 // Identity excludes saved adjustments/review: saving the same original is not replacement.
 function comparisonIdentity(image: ImageRecord) {
-  return JSON.stringify([image.id, image.source, image.kind, image.created_at, image.filename, image.width, image.height, image.is_raw, image.hdr, image.focus, image.noise]);
+  return JSON.stringify([image.id, recordToken(image), image.source, image.kind, image.created_at, image.filename, image.width, image.height, image.is_raw, image.hdr, image.focus, image.noise]);
 }
 function comparisonInvalidReason(items: readonly ComparisonItem[], state: EditorState, activating: boolean) {
   if (state.loading) return 'Comparison closed while the Catalog reloads. Select two photographs again to compare current sources.';
@@ -59,8 +60,11 @@ export default function App() {
   const importEpoch = useRef(0);
   const importPending = useRef(false);
   const mounted = useRef(true);
-  const [importResult, setImportResult] = useState<(ImportResult & { added: { id: string; filename: string }[] }) | null>(null);
-  const [openResults, setOpenResults] = useState<'import' | 'removal' | null>(null);
+  type ImportReport = ImportResult & { added: { id: string; filename: string; token: string | null }[]; copyAttempted?: boolean };
+  const [importResult, setImportResult] = useState<ImportReport | null>(null);
+  const retainedImport = useRef<ImportReport | null>(null);
+  function retainImport(result: ImportReport | null) { retainedImport.current = result; setImportResult(result); }
+  const [openResults, setOpenResults] = useState<'import' | 'removal' | 'recovery' | null>(null);
   const importResultsTrigger = useRef<HTMLButtonElement>(null);
   const removalResultsTrigger = useRef<HTMLButtonElement>(null);
   const resultsPanel = useRef<HTMLElement>(null);
@@ -78,10 +82,11 @@ export default function App() {
     const target = destination === 'panel' ? resultsPanel.current
       : destination === 'import' ? importResultsTrigger.current : removalResultsTrigger.current;
     target?.focus({ preventScroll: true });
-  }, [openResults]);
+  }, [openResults, importResult]);
   const [folderView, setFolderView] = useState(readFolderView);
+  const [removedView, setRemovedView] = useState(false);
   const folders = folderView.mode === 'folders';
-  const setFolders = (folders: boolean) => { ++navigationEpoch.current; closeComparison(false); cancelFolderOpen(); setFolderView(current => ({ ...current, mode: folders ? 'folders' : 'catalog' })); };
+  const setFolders = (folders: boolean) => { setRemovedView(false); ++navigationEpoch.current; closeComparison(false); cancelFolderOpen(); setFolderView(current => ({ ...current, mode: folders ? 'folders' : 'catalog' })); };
   useEffect(() => { saveFolderView(folderView); }, [folderView]);
   const [view, setView] = useState(readLibraryView);
   const [editor] = useState(() => new Editor(view.developId));
@@ -222,7 +227,7 @@ export default function App() {
       if (mounted.current) setRemovalError(error instanceof Error ? error.message : 'Removal could not be confirmed. Check Catalog before trying again.');
     } finally { removalPending.current = false; }
   }
-  const reuseIds = workspace === 'develop' ? state.selectedId ? [state.selectedId] : [] : folders ? [] : resultIds.filter(id => safeSelection.ids.includes(id));
+  const reuseIds = workspace === 'develop' ? state.selectedId ? [state.selectedId] : [] : folders || removedView ? [] : resultIds.filter(id => safeSelection.ids.includes(id));
   const reuseScope = useRef({ workspace, ids: reuseIds });
   reuseScope.current = { workspace, ids: reuseIds };
   function closeExport() { exportOpen.current = false; editor.closeExportCapture(); setModal(null); }
@@ -402,6 +407,7 @@ export default function App() {
     const nextView: LibraryView = { ...currentView.current, workspace: 'library', query: '', kinds: [], editedOnly: false,
       flag: 'all', rating: 'all', sort: 'import', direction: 'desc', page: 0, scroll: 0, browseId: surviving[0] };
     closeComparison(false); cancelFolderOpen(); ++navigationEpoch.current;
+    setRemovedView(false);
     setFolderView(current => ({ ...current, mode: 'catalog' }));
     // Reconcile and locate the primary in the destination's unchanged query order.
     const destination = queryCatalog(live.images, nextView);
@@ -426,10 +432,10 @@ export default function App() {
       const live = editor.getSnapshot();
       // Replace only this import's legacy error banner, never a save/service error.
       if (outcome.failed.length && live.error === outcome.failed.map(error => `${error.filename}: ${error.message}`).join(' · ')) editor.dismissError();
-      setImportResult({ ...outcome, added: outcome.addedIds.map(id => ({ id, filename: live.images.find(image => image.id === id)?.filename ?? id })) });
+      retainImport({ ...outcome, added: outcome.addedIds.map(id => ({ id, filename: live.images.find(image => image.id === id)?.filename ?? id, token: live.images.some(image => image.id === id) ? recordToken(live.images.find(image => image.id === id)!) : null })) });
       // Develop already activates the addition; keep its photograph and filmstrip reachable.
       // Failures still open immediately with file-specific recovery.
-      setOpenResults(catalogImport || outcome.failed.length ? 'import' : null);
+      setOpenResults(catalogImport || outcome.failed.length || outcome.duplicates?.length || outcome.checkIncomplete?.length ? 'import' : null);
       if (firstCatalogImport && origin === navigationEpoch.current) {
         showImported(outcome.addedIds, false);
         setOpenResults('import');
@@ -438,6 +444,41 @@ export default function App() {
       if (token === importEpoch.current) importPending.current = false;
     }
   };
+  const copyOrigin = navigationEpoch.current;
+  function matchingAddedIds(report: ImportReport, images: readonly ImageRecord[]) {
+    return report.added.filter(item => images.some(image => image.id === item.id && recordToken(image) === item.token)).map(item => item.id);
+  }
+  function matchingDuplicateIds(report: ImportReport, images: readonly ImageRecord[]) {
+    return report.duplicates?.filter(item => images.some(image => image.id === item.image.id
+      && image.source?.generation === item.image.source?.generation && recordToken(image) === recordToken(item.image))).map(item => item.image.id) ?? [];
+  }
+  function showImportResults(ids: readonly string[]) {
+    if (!mounted.current || importDisabled || !importResult || retainedImport.current !== importResult) return;
+    const existing = matchingDuplicateIds(importResult, editor.getSnapshot().images);
+    showImported(ids.filter(id => matchingAddedIds(importResult, editor.getSnapshot().images).includes(id) || existing.includes(id)));
+  }
+  async function importAnotherCopy(duplicate: ImportCopyChoice) {
+    const report = importResult;
+    if (!mounted.current || importDisabled || importPending.current || !report
+      || retainedImport.current !== report || copyOrigin !== navigationEpoch.current || ![...(report.duplicates ?? []), ...(report.checkIncomplete ?? [])].includes(duplicate)) return;
+    importPending.current = true;
+    const token = importEpoch.current;
+    const focusedCopy = resultsPanel.current?.contains(document.activeElement) ? document.activeElement : null;
+    try {
+      const outcome = await editor.importFiles([duplicate.file], { activate: false, duplicatePolicy: 'copy' });
+      if (!mounted.current || token !== importEpoch.current || retainedImport.current !== report || !outcome) return;
+      const live = editor.getSnapshot();
+      const duplicates = (report.duplicates ?? []).filter(item => item !== duplicate).concat(outcome.duplicates ?? []);
+      const checkIncomplete = (report.checkIncomplete ?? []).filter(item => item !== duplicate).concat(outcome.checkIncomplete ?? []);
+      const { duplicates: _previous, checkIncomplete: _checks, ...previous } = report;
+      if (focusedCopy && document.activeElement === focusedCopy && resultsPanel.current && copyOrigin === navigationEpoch.current) resultsFocus.current = 'panel';
+      retainImport({ ...previous, copyAttempted: true, addedIds: [...report.addedIds, ...outcome.addedIds],
+        added: [...report.added, ...outcome.addedIds.map(id => ({ id, filename: live.images.find(image => image.id === id)?.filename ?? id, token: live.images.some(image => image.id === id) ? recordToken(live.images.find(image => image.id === id)!) : null }))],
+        failed: [...report.failed, ...outcome.failed], ...(duplicates.length ? { duplicates } : {}), ...(checkIncomplete.length ? { checkIncomplete } : {}) });
+    } finally {
+      if (token === importEpoch.current) importPending.current = false;
+    }
+  }
   async function openInDevelop(id: string) {
     if (busy || state.loading || comparison) return;
     const sequence = queryCatalog(editor.getSnapshot().images, view).map(image => image.id);
@@ -516,9 +557,10 @@ export default function App() {
         <button className="primary" disabled={!!comparison || busy || state.loading || reuseIds.length < 1 || reuseIds.length > 200 || modal !== null} onClick={openExport}>Export</button>
         {(state.exportBusy || state.exportJob || state.exportError) && <button onClick={() => setModal('export-progress')}>Export progress</button>}
       </div>
-    {importResult && openResults === 'import' && <ImportResults sectionRef={resultsPanel} result={importResult} survivingIds={importResult.addedIds.filter(id => state.images.some(image => image.id === id))} disabled={importDisabled} onShow={showImported} onChoose={() => fileInput.current?.click()} onHide={() => hideResults('import')} />}
+    {importResult && openResults === 'import' && <ImportResults key={importEpoch.current} sectionRef={resultsPanel} result={importResult} survivingIds={matchingAddedIds(importResult, state.images)} existingIds={matchingDuplicateIds(importResult, state.images)} disabled={importDisabled} expanded={importResult.copyAttempted} onCopy={importAnotherCopy} onShow={showImportResults} onChoose={() => fileInput.current?.click()} onHide={() => hideResults('import')} />}
     {removalResult && openResults === 'removal' && <section ref={resultsPanel} tabIndex={-1} className="library-operation-results" aria-label="Removal results">
       <div className="library-result-heading"><p role="status">Removal complete · {removalResult.removed.length} removed · {removalResult.failed.length} failed</p><button aria-label="Hide removal results" onClick={() => hideResults('removal')}>×</button></div>
+      {!!removalResult.warnings?.length && <ul>{removalResult.warnings.map(warning => <li key={warning.id}>{warning.filename}: {warning.message}</li>)}</ul>}
       {!!removalResult.failed.length && <><p>Failed photographs remain selected. Check these errors before trying again.</p><ul>{removalResult.failed.map(error => <li key={error.id}>{error.filename}: {error.message}</li>)}</ul></>}
     </section>}
     </header>
@@ -536,8 +578,13 @@ export default function App() {
       <button onClick={() => setFolderBatchExpanded(false)}>Hide addition details</button>
       {!!state.folderBatch.errors.length && <details><summary>{state.folderBatch.errors.length} failed photographs</summary><ul>{state.folderBatch.errors.map(error => <li key={error.path}>{error.path}: {error.message}</li>)}</ul></details>}
     </section>}
-    {comparison ? comparisonInvalid ? <section role="status">{comparisonInvalid}</section> : <Comparison items={comparison} onClose={() => closeComparison()} onEdit={editComparison} disabled={comparisonEditing || busy || state.loading} error={comparisonError} /> : workspace === 'library' ? <div className="library-workspace"><nav aria-label="Library source" className="library-source"><button aria-pressed={!folders} onClick={() => setFolders(false)}>Catalog</button><button aria-pressed={folders} onClick={() => setFolders(true)}>Browse folders</button></nav>
-    {folders ? <FolderBrowser sourceRevisions={state.folderRevisions} onAdd={(folderId, paths) => { setFolderBatchExpanded(true); void editor.addFolderPhotos(folderId, paths); }} view={folderView} onViewChange={patch => { ++navigationEpoch.current; cancelFolderOpen(); setFolderView(current => ({ ...current, ...patch })); }} busy={busy || state.loading} onOpen={async (folderId, path) => { const epoch = ++folderOpenEpoch.current; const id = await editor.openFolder(folderId, path); if (id && epoch === folderOpenEpoch.current) { setOuting([id]); setWorkspace('develop'); } }} /> : <Library onRemove={openRemoval} removalDisabled={removalDisabled} classificationBusy={!!state.reviewBatch?.running || modal !== null} onClassify={patch => { void classify(patch); }} autoAdvance={autoAdvance} onAutoAdvance={setAutoAdvance} focusId={cullingFocus} onFocusHandled={() => setCullingFocus(null)} actions={<div className="library-comparison-actions">{reuseMenu}<button ref={compareButton} disabled={!!comparisonReason} aria-describedby={comparisonReason ? 'comparison-selection-help' : undefined} title={comparisonReason ?? undefined} onClick={compareSelected}>Compare selected</button>{comparisonReason && <span id="comparison-selection-help" className="visually-hidden">{comparisonReason}</span>}<MergeMenu disabled={busy || state.loading || !!eligibility.reason} reason={busy || state.loading ? 'Wait for the current operation before merging.' : eligibility.reason} available={eligibility} onChoose={launchMerge} /></div>} images={results} totalCount={state.images.length} view={view} onViewChange={updateView} selection={safeSelection} onSelect={selectBrowse} onClear={() => { setSelection(emptySelection); updateView({ browseId: null }); }} onSelectAll={() => { ++navigationEpoch.current; setSelection({ ids: [...resultIds], primaryId: safeSelection.primaryId ?? resultIds[0] ?? null, anchorId: null }); }} onOpen={id => void openInDevelop(id)} busy={busy || state.loading} importDisabled={importDisabled} onImport={() => { if (!importDisabled) fileInput.current?.click(); }} onDropFiles={importFiles} />}</div> : <div className={`workspace ${!selected ? 'empty' : ''}`}>
+    {comparison ? comparisonInvalid ? <section role="status">{comparisonInvalid}</section> : <Comparison items={comparison} onClose={() => closeComparison()} onEdit={editComparison} disabled={comparisonEditing || busy || state.loading} error={comparisonError} /> : workspace === 'library' ? <div className="library-workspace"><nav aria-label="Library source" className="library-source"><button aria-pressed={!folders && !removedView} onClick={() => setFolders(false)}>Catalog</button><button aria-pressed={folders && !removedView} onClick={() => setFolders(true)}>Browse folders</button><button aria-pressed={removedView} onClick={() => { ++navigationEpoch.current; closeComparison(false); cancelFolderOpen(); setRemovedView(true); }}>Recently removed</button></nav>
+    {removedView ? <RecentlyRemoved resultsVisible={openResults === 'recovery'} onResults={() => setOpenResults('recovery')} busy={busy || state.loading || !!state.reviewBatch?.running} refreshCatalog={() => editor.refreshCatalog()} onShow={images => {
+      const live = editor.getSnapshot().images;
+      const ids = images.filter(image => live.some(item => comparisonIdentity(item) === comparisonIdentity(image))).map(image => image.id);
+      if (!ids.length) return;
+      setRemovedView(false); showImported(ids);
+    }} /> : folders ? <FolderBrowser sourceRevisions={state.folderRevisions} onAdd={(folderId, paths) => { setFolderBatchExpanded(true); void editor.addFolderPhotos(folderId, paths); }} view={folderView} onViewChange={patch => { ++navigationEpoch.current; cancelFolderOpen(); setFolderView(current => ({ ...current, ...patch })); }} busy={busy || state.loading} onOpen={async (folderId, path) => { const epoch = ++folderOpenEpoch.current; const id = await editor.openFolder(folderId, path); if (id && epoch === folderOpenEpoch.current) { setOuting([id]); setWorkspace('develop'); } }} /> : <Library onRemove={openRemoval} removalDisabled={removalDisabled} classificationBusy={!!state.reviewBatch?.running || modal !== null} onClassify={patch => { void classify(patch); }} autoAdvance={autoAdvance} onAutoAdvance={setAutoAdvance} focusId={cullingFocus} onFocusHandled={() => setCullingFocus(null)} actions={<div className="library-comparison-actions">{reuseMenu}<button ref={compareButton} disabled={!!comparisonReason} aria-describedby={comparisonReason ? 'comparison-selection-help' : undefined} title={comparisonReason ?? undefined} onClick={compareSelected}>Compare selected</button>{comparisonReason && <span id="comparison-selection-help" className="visually-hidden">{comparisonReason}</span>}<MergeMenu disabled={busy || state.loading || !!eligibility.reason} reason={busy || state.loading ? 'Wait for the current operation before merging.' : eligibility.reason} available={eligibility} onChoose={launchMerge} /></div>} images={results} totalCount={state.images.length} view={view} onViewChange={updateView} selection={safeSelection} onSelect={selectBrowse} onClear={() => { setSelection(emptySelection); updateView({ browseId: null }); }} onSelectAll={() => { ++navigationEpoch.current; setSelection({ ids: [...resultIds], primaryId: safeSelection.primaryId ?? resultIds[0] ?? null, anchorId: null }); }} onOpen={id => void openInDevelop(id)} busy={busy || state.loading} importDisabled={importDisabled} onImport={() => { if (!importDisabled) fileInput.current?.click(); }} onDropFiles={importFiles} />}</div> : <div className={`workspace ${!selected ? 'empty' : ''}`}>
       <main className="main-pane">
         <div className="image-toolbar"><div className="file-heading"><span className="eyebrow">DEVELOP <span aria-hidden="true">/</span></span><strong title={selected?.filename}>{selected?.filename ?? 'Untitled workspace'}</strong></div><div className="save-indicator"><span data-testid="save-status" role="status" aria-live="polite">{state.saveStatus}</span>{state.saveStatus === 'Save failed' && <button disabled={busy} onClick={() => { if (state.selectedId) void editor.recoverWrite(state.selectedId); }}>Retry save</button>}</div>
         <nav className="photograph-navigation" aria-label="Outing navigation">
@@ -557,7 +604,7 @@ export default function App() {
           onDrop={(event) => { event.preventDefault(); setDragging(false); importFiles(event.dataTransfer.files); }}>
           {dragging && <div className="drop-overlay">Drop photographs to import</div>}
           {selected ? <>
-            {state.preview ? <PhotoViewer key={selected.id} preview={state.preview} previewFrame={state.previewFrame} alt={`${state.previewBefore ? 'Before' : 'Edited'} preview of ${selected.filename}`} inspection={{ image: selected, adjustments: state.adjustments ?? defaults(selected.kind), before: state.before, disabled: busy || state.loading || modal !== null, fetchDetail: api.detail }} /> : <p role="status" className="render-placeholder">{state.previewBusy ? 'Rendering preview…' : 'Preview unavailable. Reconnect to try again.'}</p>}
+            {state.preview ? <PhotoViewer key={`${selected.id}:${recordToken(selected)}`} preview={state.preview} previewFrame={state.previewFrame} alt={`${state.previewBefore ? 'Before' : 'Edited'} preview of ${selected.filename}`} inspection={{ image: selected, adjustments: state.adjustments ?? defaults(selected.kind), before: state.before, disabled: busy || state.loading || modal !== null, fetchDetail: api.detail }} /> : <p role="status" className="render-placeholder">{state.previewBusy ? 'Rendering preview…' : 'Preview unavailable. Reconnect to try again.'}</p>}
             {state.previewBusy && <div className="render-status" role="status"><i className="spinner" />{state.before ? 'Rendering before…' : 'Updating preview…'}</div>}
             {state.previewError && <div className="preview-error" role="alert"><strong>{state.preview ? 'Preview out of date' : 'Preview unavailable'}</strong><span>{state.previewError}</span><button disabled={busy} onClick={() => void editor.retryPreview()}>Retry preview</button></div>}
             {state.preview && <div className="view-label">{state.previewBefore ? (selected.kind === 'hdr' ? 'BEFORE · DEFAULT HDR TONE MAP' : selected.kind === 'noise' ? 'BEFORE · NOISE MASTER' : selected.kind === 'focus' ? 'BEFORE · FOCUS MASTER' : 'BEFORE · CAMERA DECODE') : 'EDITED'}</div>}
@@ -631,8 +678,8 @@ export default function App() {
       <p>Save my draft replaces current saved settings with the preserved live draft, not the unconfirmed paste. This checks the current source and saved settings again; it does not erase your undo history.</p>
       <div className="dialog-actions"><button data-initial-focus disabled={busy} onClick={() => setModal(null)}>Cancel</button><button disabled={busy} onClick={async () => { if (await editor.recoverWrite(recoveryId, true)) setModal(null); }}>Save my draft</button></div>
     </Dialog>}
-    {modal === 'white-balance' && selected && state.adjustments && <WhiteBalanceDialog key={selected.id} image={selected} adjustments={state.adjustments} disabled={busy || state.loading || state.before} onChange={patch => editor.change(patch)} onClose={() => setModal(null)} />}
-    {modal === 'frame' && selected && state.adjustments && <FrameDialog key={selected.id} image={selected} adjustments={state.adjustments} disabled={busy || state.loading || state.before} canUndo={state.canUndo} canRedo={state.canRedo} onChange={frame => editor.change({ frame })} onUndo={() => editor.undo()} onRedo={() => editor.redo()} onClose={() => setModal(null)} />}
+    {modal === 'white-balance' && selected && state.adjustments && <WhiteBalanceDialog key={`${selected.id}:${recordToken(selected)}`} image={selected} adjustments={state.adjustments} disabled={busy || state.loading || state.before} onChange={patch => editor.change(patch)} onClose={() => setModal(null)} />}
+    {modal === 'frame' && selected && state.adjustments && <FrameDialog key={`${selected.id}:${recordToken(selected)}`} image={selected} adjustments={state.adjustments} disabled={busy || state.loading || state.before} canUndo={state.canUndo} canRedo={state.canRedo} onChange={frame => editor.change({ frame })} onUndo={() => editor.undo()} onRedo={() => editor.redo()} onClose={() => setModal(null)} />}
     {modal === 'noise' && !unavailableProgress && <NoiseDialog key={progressOnly ? 'progress' : mergeKey} {...(progressOnly ? {} : mergeSeed)} state={state} onStack={request => void editor.startNoise(request)} onCancel={() => void editor.cancelNoise()} onClose={() => setModal(null)} />}
     {modal === 'focus' && !unavailableProgress && <FocusDialog key={progressOnly ? 'progress' : mergeKey} {...(progressOnly ? {} : mergeSeed)} state={state} onStack={request => void editor.startFocus(request)} onCancel={() => void editor.cancelFocus()} onClose={() => setModal(null)} />}
     {modal === 'hdr' && !unavailableProgress && <HDRDialog key={progressOnly ? 'progress' : mergeKey} {...(progressOnly ? {} : mergeSeed)} state={state} onMerge={(request) => void editor.startHDR(request)} onCancel={() => void editor.cancelHDR()} onClose={() => setModal(null)} />}
@@ -645,16 +692,16 @@ export default function App() {
     {modal === 'remove' && removal && <Dialog title="Remove from library?" locked={state.deleting} onClose={closeRemoval}>
       <p className="dialog-description">Remove {removal.targets.length} {removal.targets.length === 1 ? 'photograph' : 'photographs'} from this library?</p>
       <ul className="library-removal-targets">{removal.targets.map(image => <li key={image.id}>{image.filename}</li>)}</ul>
-      <p>Original files stay untouched. App-managed copies, caches and edits will be removed.</p>
-      <p className="panel-note">This cannot be undone. Importing or linking the originals again starts without these edits.</p>
+      <p>Original files stay untouched. App-managed copies, caches and saved edits move to Recently removed.</p>
+      <p className="panel-note">Restore them at any time, or explicitly delete them permanently there. No automatic expiry. Pending edits must be saved before removal.</p>
       {(removalInvalid || removalError) && <p role="alert">{removalInvalid ?? removalError}</p>}
       <div className="dialog-actions"><button data-initial-focus disabled={state.deleting} onClick={closeRemoval}>Cancel</button><button className="danger" disabled={busy || state.loading || !!state.reviewBatch?.running || !!removalInvalid} onClick={() => void confirmRemoval()}>Remove from library</button></div>
     </Dialog>}
-    {modal === 'delete' && selected && <Dialog title={selected.source?.kind === 'linked' ? 'Remove linked photograph?' : 'Delete local copy?'} locked={state.deleting} onClose={() => setModal(null)}>
+    {modal === 'delete' && selected && <Dialog title="Remove from library?" locked={state.deleting} onClose={() => setModal(null)}>
       <p className="dialog-description">Remove <strong>{selected.filename}</strong> and its edits from this library? Your source file will not be touched.</p>
-      {selected.source?.kind === 'linked' ? <><p className="panel-note">Only app-managed caches and edit metadata will be removed. The disk file and its folder will not be touched.</p><p className="panel-note">This cannot be undone. Reopening the file creates an unedited entry.</p></> : <p className="panel-note">This cannot be undone. You can import the source file again.</p>}
+      <p className="panel-note">App-managed photographs and saved edits move to Recently removed. You can restore them there; no automatic expiry. Pending edits must be saved first.</p>
       {state.error && <p className="dialog-error" role="alert">{state.error}</p>}
-      <div className="dialog-actions"><button data-initial-focus disabled={state.deleting} onClick={() => setModal(null)}>Cancel</button><button className="danger" disabled={state.deleting} onClick={async () => { await editor.removeSelected(outingImages.map(image => image.id)); if (!editor.getSnapshot().error) setModal(null); }}>{state.deleting ? 'Deleting…' : selected.source?.kind === 'linked' ? 'Remove cached edits' : 'Delete local copy'}</button></div>
+      <div className="dialog-actions"><button data-initial-focus disabled={state.deleting} onClick={() => setModal(null)}>Cancel</button><button className="danger" disabled={state.deleting} onClick={async () => { await editor.removeSelected(outingImages.map(image => image.id)); if (!editor.getSnapshot().error) setModal(null); }}>{state.deleting ? 'Removing…' : 'Remove from library'}</button></div>
     </Dialog>}
     <footer className="app-footer"><span><i className={`status-dot ${!state.health ? 'offline' : ''}`} />{state.health ? 'Local processing. Original files untouched.' : 'Waiting for local service'}</span><span>{state.health?.raw_supported === false ? 'RAW decoder unavailable · JPEG / PNG supported' : '8-bit sRGB export · No cloud'}</span></footer>
   </div>;

@@ -17,13 +17,13 @@ A lost response can leave an unknown outcome. Check Catalog before repeating tha
 3. Read the names and count. Cancel is initially focused.
 4. Choose **Remove from library** only for those named targets.
 
-Removal deletes app-managed copies, cached derivatives and edit metadata. External source files are not deleted. It cannot be undone; importing/linking again starts without those removed edits. Derived masters that belong to a removed record are app-managed artifacts, not external originals.
+Removal retains app-managed copies, cached derivatives, saved edits and derived masters in **Recently removed**. External source files are not deleted. Choose **Library → Recently removed** to restore retained records or separately confirm permanent deletion. Target drafts must save successfully before removal; a failed save blocks that target. See [recovery behavior and limits](RECENTLY-REMOVED.md).
 
 At most 200 photographs can be removed in one operation. The frozen Catalog selection is independent of the photo open in Develop. Removing B while A is being edited does not switch to B or discard A's draft. If the active photo itself is removed, continuation stays within the existing outing or clears the editor rather than opening an unrelated hidden photo.
 
 Protected photos in running stack/export jobs cannot be removed. Linked-record generations are checked again under the backend mutation lock; a replaced linked record is rejected rather than deleting its replacement.
 
-Partial results name failures and retain successful removals. An uncertain server/network outcome is not automatically retried. Check Catalog before attempting removal again. Import and removal result panels are mutually exclusive and can be reopened without overlaying each other.
+Partial results name failures and retain successful removals. An uncertain server/network outcome is not automatically retried. Use **Recently removed → Check removal status** before further action; this never resends the original mutation. Import, removal and recovery result panels are mutually exclusive.
 
 ## Browse and cull
 
@@ -33,6 +33,6 @@ Narrow-screen result feedback uses document/header flow instead of covering phot
 
 ## Deliberate limits
 
-- This correction does **not** implement duplicate detection or automatic deduplication. Reimporting identical bytes still creates an independent copy. That needs an explicit skip-versus-alternate-copy policy, not silent merging of edited records.
-- There is no delete-from-external-disk action, recycle bin, undo-removal, cloud import, or native Mac rewrite.
+- [Duplicate-aware import](DUPLICATE-IMPORT.md) skips confirmed exact-byte duplicates by default and offers an explicit independent-copy choice. It never merges existing edits or treats visual similarity as a duplicate.
+- Recently removed is app-managed retention, not the OS recycle bin or an off-machine backup. There is no delete-from-external-disk action, cloud import, or native Mac rewrite.
 - Local Linux browser checks and macOS CI establish different things; a passed CI job is not a target-Mac interactive-performance measurement.

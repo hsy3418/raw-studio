@@ -254,7 +254,7 @@ it('picks an explicit Catalog selection with a metadata-only PATCH and durable b
   const requests = fetcher.mock.calls.length;
   fireEvent.click(pick);
   await waitFor(() => expect(within(card('a')).getByText('Picked')).toBeVisible());
-  expect(patches(fetcher)).toEqual([['/api/images/a/review', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: '{"flag":"picked"}' }]]);
+  expect(patches(fetcher)).toEqual([['/api/images/a/review', { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'X-Record-Token': 'a' }, body: '{"flag":"picked"}' }]]);
   expect(fetcher.mock.calls.length).toBe(requests + 1);
   expect(card('a').querySelector('img')!.src).toBe(thumbnail);
   expect(card('a')).toHaveAttribute('aria-pressed', 'true');

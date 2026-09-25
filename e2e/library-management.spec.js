@@ -1,13 +1,16 @@
 import { test, expect } from '@playwright/test';
+import { purgeOwnedRemoved } from './trash-ui.js';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import fs from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 const root = fileURLToPath(new URL('..', import.meta.url));
 test.use({ actionTimeout: 5000 });
-function bytes() { return execFileSync(root + '.venv/bin/python', ['-c', 'from PIL import Image;import sys;Image.new("RGB",(96,64),(70,110,90)).save(sys.stdout.buffer,format="PNG")']); }
+// These cases model distinct sources, not duplicate imports. Encode an explicit
+// fixture identity while preserving the same decoded pixels and geometry.
+function bytes(name) { return execFileSync(root + '.venv/bin/python', ['-c', 'from PIL import Image,PngImagePlugin;import sys;info=PngImagePlugin.PngInfo();info.add_text("test-fixture",sys.argv[1]);Image.new("RGB",(96,64),(70,110,90)).save(sys.stdout.buffer,format="PNG",pnginfo=info)', name]); }
 async function imported(request, name) {
-  const response = await request.post('/api/images', { multipart: { file: { name, mimeType: 'image/png', buffer: bytes() } } });
+  const response = await request.post('/api/images', { multipart: { file: { name, mimeType: 'image/png', buffer: bytes(name) } } });
   expect(response.status()).toBe(201); return response.json();
 }
 const card = (page, name) => page.locator('.library-card').filter({ hasText: name });
@@ -15,7 +18,7 @@ async function picker(page, name, button = 'Add photos') {
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: button, exact: true }).click();
   const response = page.waitForResponse(r => new URL(r.url()).pathname === '/api/images' && r.request().method() === 'POST');
-  await (await chooser).setFiles({ name, mimeType: 'image/png', buffer: bytes() });
+  await (await chooser).setFiles({ name, mimeType: 'image/png', buffer: bytes(name) });
   const uploaded = await response; expect(uploaded.status()).toBe(201); return uploaded.json();
 }
 
@@ -54,7 +57,7 @@ test('Catalog removal confirms the browsed image, never the other active Develop
     await page.getByRole('button', { name: 'Develop', exact: true }).click();
     await expect(page.getByTestId('photo-preview')).toHaveAttribute('alt', `Edited preview of ${keep.filename}`);
     await page.reload(); expect((await request.get(`/api/images/${remove.id}`)).status()).toBe(404);
-  } finally { for (const image of [keep, remove]) await request.delete(`/api/images/${image.id}`); }
+  } finally { for (const image of [keep, remove]) await request.delete(`/api/images/${image.id}`); await purgeOwnedRemoved(request, [keep.id, remove.id]); }
 });
 
 test('Catalog first filename fits narrow viewport before any photo auto-scroll', async ({ page, request }, testInfo) => {
@@ -107,7 +110,7 @@ test('multi-selection removal preserves non-targets and typing Backspace never o
     await dialog.getByRole('button', { name: 'Remove from library', exact: true }).click();
     await expect(card(page, images[1].filename)).toHaveCount(0); await expect(card(page, images[2].filename)).toHaveCount(0);
     expect((await request.get(`/api/images/${images[0].id}`)).status()).toBe(200);
-  } finally { for (const image of images) await request.delete(`/api/images/${image.id}`); }
+  } finally { for (const image of images) await request.delete(`/api/images/${image.id}`); await purgeOwnedRemoved(request, images.map(image => image.id)); }
 });
 
 test('mixed import retains success and offers file-specific recovery without Reconnect', async ({ page, request }) => {
@@ -117,7 +120,7 @@ test('mixed import retains success and offers file-specific recovery without Rec
     const name=`management-valid-${Date.now()}.png`;
     const chooser=page.waitForEvent('filechooser'); await page.getByRole('button', { name: 'Add photos', exact: true }).click();
     const success=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/images'&&r.request().method()==='POST'&&r.status()===201);
-    await (await chooser).setFiles([{name,mimeType:'image/png',buffer:bytes()},{name:'damaged-management.png',mimeType:'image/png',buffer:Buffer.from('deliberately corrupt image')}]);
+    await (await chooser).setFiles([{name,mimeType:'image/png',buffer:bytes(name)},{name:'damaged-management.png',mimeType:'image/png',buffer:Buffer.from('deliberately corrupt image')}]);
     owned.push(await (await success).json());
     await expect(page.getByText(/damaged-management.png.*damaged|damaged-management.png.*unsupported/)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Reconnect', exact: true })).toHaveCount(0);
@@ -161,5 +164,5 @@ test('actual Canon RAW can be imported again through Library and its copy remove
     await page.getByRole('button',{name:'Remove selected',exact:true}).click();
     await page.getByRole('dialog',{name:'Remove from library?',exact:true}).getByRole('button',{name:'Remove from library',exact:true}).click();
     await expect(tile).toHaveCount(0); expect(await hash()).toBe(before);
-  } finally { if(image) await request.delete(`/api/images/${image.id}`); expect(await hash()).toBe(before); }
+  } finally { if(image) { await request.delete(`/api/images/${image.id}`); await purgeOwnedRemoved(request, [image.id]); } expect(await hash()).toBe(before); }
 });

@@ -1,3 +1,4 @@
+import { removalResponse } from './test/trash';
 // Synthetic records and mocked HTTP; production-browser/source-byte checks live in e2e.
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, afterEach, expect, it, vi } from 'vitest';
@@ -17,10 +18,10 @@ function server(initial: ImageRecord[] = [photo('a')]) {
     if (url === '/api/images' && init?.method === 'POST') {
       const file = (init.body as FormData).get('file') as File;
       if (file.name === 'broken.jpg') return new Response(JSON.stringify({ detail: 'Damaged image data' }), { status: 422 });
-      const image = photo(file.name.replace('.jpg', '')); images.push(image); return new Response(JSON.stringify(image));
+      const image = photo(file.name.replace('.jpg', '')); images.push(image); return new Response(JSON.stringify(image), { status: 201 });
     }
     if (url === '/api/images') return new Response(JSON.stringify(images));
-    if (init?.method === 'DELETE') { const index = images.findIndex(image => image.id === url.split('/')[3].split('?')[0]); images.splice(index, 1); return new Response(null, { status: 204 }); }
+    if (url.endsWith('/remove')) { const index = images.findIndex(image => image.id === url.split('/')[3].split('?')[0]); images.splice(index, 1); return removalResponse(url, init); }
     if (url.endsWith('/preview')) return new Response(JSON.stringify(preview));
     if (url.endsWith('/adjustments')) return new Response(JSON.stringify({ ...images.find(image => image.id === url.split('/')[3]), adjustments: JSON.parse(init!.body as string).adjustments }));
     if (/^\/api\/images\/[^/]+$/.test(url)) return new Response(JSON.stringify(images.find(image => image.id === url.split('/')[3])));
@@ -195,12 +196,12 @@ it('confirms only the frozen Catalog selection with safe Cancel and removes it w
   expect(dialog.getByText('b.jpg')).toBeVisible(); expect(dialog.getByText('c.jpg')).toBeVisible();
   expect(dialog.queryByText('a.jpg')).not.toBeInTheDocument();
   expect(dialog.getByText(/Original files.*untouched/)).toBeVisible();
-  expect(dialog.getByText(/cannot be undone/)).toBeVisible();
+  expect(dialog.getByText(/No automatic expiry/)).toBeVisible();
   fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }));
-  expect(fetcher.mock.calls.filter(([, init]) => init?.method === 'DELETE')).toHaveLength(0);
+  expect(fetcher.mock.calls.filter(([url]) => url.endsWith('/remove'))).toHaveLength(0);
   click('Remove selected'); click('Remove from library');
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-  const deleted = fetcher.mock.calls.filter(([, init]) => init?.method === 'DELETE').map(([url]) => url.split('/')[3].split('?')[0]);
+  const deleted = fetcher.mock.calls.filter(([url]) => url.endsWith('/remove')).map(([url]) => url.split('/')[3].split('?')[0]);
   expect(deleted).toEqual(['b', 'c']); expect(card('a.jpg')).toBeVisible();
   expect(screen.getByRole('region', { name: 'Removal results' })).toHaveTextContent('2 removed · 0 failed');
   click('Develop'); await screen.findByTestId('photo-preview');
@@ -217,12 +218,12 @@ it('rejects a changed source generation without substituting current records int
   expect(screen.getByRole('dialog')).toHaveTextContent('The selection or source changed');
   expect(screen.getByRole('button', { name: 'Remove from library' })).toBeDisabled();
   click('Remove from library'); click('Cancel');
-  expect(fetcher.mock.calls.filter(([, init]) => init?.method === 'DELETE')).toHaveLength(0);
+  expect(fetcher.mock.calls.filter(([url]) => url.endsWith('/remove'))).toHaveLength(0);
 });
 
 it('shows only one results panel through import reopen, removal, and reopen without losing errors', async () => {
   const fetcher = server(); const original = fetcher.getMockImplementation()!;
-  fetcher.mockImplementation((url, init) => init?.method === 'DELETE'
+  fetcher.mockImplementation((url, init) => url.endsWith('/remove')
     ? Promise.resolve(new Response(JSON.stringify({ detail: 'Source is busy' }), { status: 409 })) : original(url, init));
   render(<App />); await screen.findByText('a.jpg'); upload('b.jpg', 'broken.jpg');
   await screen.findByRole('region', { name: 'Import results' });
@@ -247,8 +248,8 @@ it('shows only one results panel through import reopen, removal, and reopen with
 it('retains failed removals and serializes repeated confirmation clicks', async () => {
   const fetcher = server([photo('a'), photo('b'), photo('c')]); const original = fetcher.getMockImplementation()!;
   let finish!: () => void;
-  fetcher.mockImplementation((url, init) => init?.method === 'DELETE' && url.includes('/b?') ? new Promise(resolve => { finish = () => { void original(url, init).then(resolve); }; })
-    : init?.method === 'DELETE' && url.includes('/c?') ? Promise.resolve(new Response(JSON.stringify({ detail: 'Source is busy' }), { status: 409 })) : original(url, init));
+  fetcher.mockImplementation((url, init) => url.endsWith('/remove') && url.includes('/b/remove') ? new Promise(resolve => { finish = () => { void original(url, init).then(resolve); }; })
+    : url.endsWith('/remove') && url.includes('/c/remove') ? Promise.resolve(new Response(JSON.stringify({ detail: 'Source is busy' }), { status: 409 })) : original(url, init));
   render(<App />); await screen.findByText('a.jpg'); fireEvent.click(card('b.jpg')); fireEvent.click(card('c.jpg'), { ctrlKey: true });
   click('Remove selected'); click('Remove from library'); click('Remove from library');
   await waitFor(() => expect(finish).toBeDefined());
@@ -257,14 +258,14 @@ it('retains failed removals and serializes repeated confirmation clicks', async 
   const results = await screen.findByRole('region', { name: 'Removal results' });
   expect(results).toHaveTextContent('1 removed · 1 failed'); expect(results).toHaveTextContent('c.jpg: Source is busy');
   expect(card('c.jpg')).toHaveAttribute('aria-pressed', 'true'); expect(card('a.jpg')).toBeVisible();
-  expect(fetcher.mock.calls.filter(([, init]) => init?.method === 'DELETE')).toHaveLength(2);
+  expect(fetcher.mock.calls.filter(([url]) => url.endsWith('/remove'))).toHaveLength(2);
 });
 
 it('disables Catalog removal when more than 200 photographs are selected', async () => {
   const fetcher = server(Array.from({ length: 201 }, (_, i) => photo(`p-${i}`))); render(<App />); await screen.findByText('p-0.jpg');
   click('Select all results'); expect(screen.getByRole('button', { name: 'Remove selected' })).toBeDisabled();
   click('Remove selected'); expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  expect(fetcher.mock.calls.filter(([, init]) => init?.method === 'DELETE')).toHaveLength(0);
+  expect(fetcher.mock.calls.filter(([url]) => url.endsWith('/remove'))).toHaveLength(0);
 });
 
 it('opens the same removal confirmation only for an unmodified nonrepeating Delete on a focused card', async () => {

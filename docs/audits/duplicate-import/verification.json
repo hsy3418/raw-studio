@@ -1,0 +1,34 @@
+{
+  "baseline": "02892f6f933e9d8d399c0b8fcb28d3c9e724df25",
+  "backend": {
+    "tests": "1677",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "256.258"
+  },
+  "frontend": {
+    "files": 76,
+    "tests": 1129,
+    "failures": 0
+  },
+  "browser": {
+    "tests": "138",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "596.1752089999999"
+  },
+  "storage": {
+    "exit_code": 0,
+    "prior_storage_restored_hash_identically": true,
+    "prior_file_count": 129,
+    "retained_new_storage": "/tmp/raw-library-fix-duplicate-full-browser2-storage"
+  },
+  "evidence_hashes": {
+    "/tmp/raw-duplicate-backend-full.xml": "6fe67bd6a32d1c67eefbeb22f0a39598071f1bea310524e8947a85e8e180b307",
+    "/tmp/raw-duplicate-frontend-final.log": "e516e9f574ae8a3304fa0e4ee29ac66abd1c9f99a88410e00e200b674006e104",
+    "/tmp/raw-library-fix-duplicate-full-browser2.xml": "b1f9fa5acea60cab51e567c635ae296cb0fdc6d676881c15c4a58913015ee62b"
+  },
+  "limits": "Local Linux evidence; CI status separately in PR. Recently removed is the next slice, not part of this implementation."
+}

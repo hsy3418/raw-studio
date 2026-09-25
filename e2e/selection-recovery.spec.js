@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { purgeOwnedRemoved } from './trash-ui.js';
 import { randomUUID } from 'node:crypto';
 
 // Synthetic PNGs and an injected HTTP failure, not camera-quality evidence.
@@ -27,9 +28,9 @@ test('failed startup reconnects the outing and deletion never opens a hidden cat
     page.on('request', req => { if (/\/api\/images\/[^/]+\/preview/.test(req.url())) previews.push(new URL(req.url()).pathname); });
     for (const [index, row] of rows.slice(0, 2).entries()) {
       await page.getByRole('button', { name: 'Delete selected', exact: true }).click();
-      const dialog = page.getByRole('dialog', { name: 'Delete local copy?', exact: true });
+      const dialog = page.getByRole('dialog', { name: 'Remove from library?', exact: true });
       await expect(dialog).toContainText(row.filename);
-      await dialog.getByRole('button', { name: 'Delete local copy', exact: true }).click();
+      await dialog.getByRole('button', { name: 'Remove from library', exact: true }).click();
       await expect(dialog).toHaveCount(0); owned.delete(row.id);
       if (index === 0) await expect(preview).toHaveAttribute('alt', `Edited preview of ${rows[1].filename}`);
     }
@@ -49,5 +50,6 @@ test('failed startup reconnects the outing and deletion never opens a hidden cat
   } finally {
     await page.goto('about:blank');
     for (const id of owned) expect((await request.delete(`/api/images/${id}`, { timeout: 120000 })).status()).toBe(204);
+    await purgeOwnedRemoved(request, rows.map(row => row.id));
   }
 });

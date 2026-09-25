@@ -1,6 +1,9 @@
+import { removalResponse } from './test/trash';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
+import { Profiler } from 'react';
 import App from './App';
+import { FolderBrowser } from './FolderBrowser';
 import { Editor } from './editor';
 import './test/dialog';
 import { defaults, type FolderRoot, type FolderEntry, type ImageRecord } from './types';
@@ -165,6 +168,42 @@ it('keeps unrelated page preview URLs unchanged after additions and offers an ho
   fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
   const refreshed = await screen.findByRole('button', { name: 'last.CR2' });
   expect(refreshed.querySelector('img')).toHaveAttribute('src', oldURL);
+});
+
+it.each(['mount', 'source refresh', 'rescan'])('retains a thumbnail error delivered at %s commit before passive effects, including after an unrelated source revision', async phase => {
+  server([root], [image('failed.CR2'), image('added.CR2')]);
+  let armed = phase === 'mount';
+  let failedURL: string | null = null;
+  const sourceRevisions: Record<string, number> = {};
+  const tree = (sourceRevisions: Readonly<Record<string, number>>) => <Profiler id="folder-preview" onRender={() => {
+    const thumbnail = document.querySelector<HTMLImageElement>('.folder-browser [aria-label="failed.CR2"] img');
+    if (armed && thumbnail && failedURL === null) {
+      failedURL = thumbnail.getAttribute('src');
+      // Native commit callback: dispatch before React flushes passive effects.
+      // Unlike fireEvent after findByRole, this does not depend on scheduler timing.
+      thumbnail.dispatchEvent(new Event('error'));
+    }
+  }}><FolderBrowser view={{ mode: 'folders', rootId: root.id, directory: '', offset: 0 }} onViewChange={() => {}} busy={false} onOpen={() => {}} onAdd={() => {}} sourceRevisions={sourceRevisions} /></Profiler>;
+  const mounted = render(tree(sourceRevisions));
+  await screen.findByRole('button', { name: 'failed.CR2' });
+  await act(async () => {});
+  if (phase !== 'mount') {
+    armed = true;
+    if (phase === 'source refresh') {
+      sourceRevisions[JSON.stringify([root.id, 'failed.CR2'])] = 1;
+      mounted.rerender(tree(sourceRevisions));
+    } else fireEvent.click(screen.getByRole('button', { name: 'Rescan folder' }));
+    await act(async () => {});
+  }
+  expect(failedURL).toBe('/api/folders/disk/thumbnail?path=failed.CR2' + (phase === 'source refresh' ? '&added=1' : phase === 'rescan' ? '&rescan=1' : ''));
+  const failedCard = screen.getByRole('button', { name: 'failed.CR2' });
+  expect(failedCard.querySelector('img')).toBeNull();
+  expect(failedCard).toHaveTextContent('Preview unavailable · add photo to generate one');
+  mounted.rerender(tree({ ...sourceRevisions, [JSON.stringify([root.id, 'added.CR2'])]: 1 }));
+  expect(screen.getByRole('button', { name: 'added.CR2' }).querySelector('img')).toHaveAttribute('src', expect.stringContaining('&added=1'));
+  expect(failedCard.querySelector('img')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Retry thumbnail for failed.CR2' }));
+  expect(failedCard.querySelector('img')).toHaveAttribute('src', `${failedURL}&retry=1`);
 });
 
 it.each(['root', 'directory'])('refreshes only each successful source during multi-add, never retrying unrelated failed previews, and retains revisions across %s navigation', async destination => {
@@ -505,25 +544,25 @@ it('warns that linked deletion removes only app caches and edits, never the disk
   const fetchMock = server(); const original = fetchMock.getMockImplementation()!;
   fetchMock.mockImplementation(async (url, init) => {
     if (url === '/api/images') return new Response(JSON.stringify([linked]));
-    if (init?.method === 'DELETE') return new Response(null, { status: 204 });
+    if (url.endsWith('/remove')) return removalResponse(url, init);
     return original(url, init);
   });
   render(<App />); await screen.findByTestId('photo-preview');
   expect(screen.queryByText('LOCAL COPIES')).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Delete selected' })).toHaveAttribute('title', 'Remove app caches and edits');
   fireEvent.click(screen.getByRole('button', { name: 'Delete selected' }));
-  const dialog = screen.getByRole('dialog', { name: 'Remove linked photograph?' });
+  const dialog = screen.getByRole('dialog', { name: 'Remove from library?' });
   expect(dialog).toHaveTextContent('b.CR2');
-  expect(dialog).toHaveTextContent('Only app-managed caches and edit metadata will be removed. The disk file and its folder will not be touched.');
-  expect(dialog).toHaveTextContent('Reopening the file creates an unedited entry.');
-  expect(within(dialog).queryByRole('button', { name: 'Delete local copy' })).not.toBeInTheDocument();
+  expect(dialog).toHaveTextContent('Your source file will not be touched.');
+  expect(dialog).toHaveTextContent('Recently removed');
+  expect(within(dialog).getByRole('button', { name: 'Remove from library' })).toBeInTheDocument();
   expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus();
   fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
-  expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(false);
+  expect(fetchMock.mock.calls.some(([url]) => url.endsWith('/remove'))).toBe(false);
   fireEvent.click(screen.getByRole('button', { name: 'Delete selected' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Remove cached edits' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Remove from library' }));
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-  expect(fetchMock.mock.calls).toContainEqual(['/api/images/b', { method: 'DELETE' }]);
+  expect(fetchMock.mock.calls).toContainEqual(['/api/images/b/remove', expect.objectContaining({ method: 'POST' })]);
 });
 
 it('restores bounded source navigation across remounts and reads roots from the service', async () => {

@@ -1,3 +1,4 @@
+import { removalResponse } from './test/trash';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -12,7 +13,7 @@ function mockServer(images: ImageRecord[] = []) {
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     let value: unknown;
     if (url === '/api/health') value = { status: 'ok', raw_supported: true, version: '0.1.0' };
-    else if (url === '/api/images' && init?.method === 'POST') value = photo();
+    else if (url === '/api/images' && init?.method === 'POST') return new Response(JSON.stringify(photo()), { status: 201 });
     else if (url === '/api/images') value = images;
     else if (url.endsWith('/preview')) value = rendered;
     else if (url.endsWith('/detail')) {
@@ -23,7 +24,7 @@ function mockServer(images: ImageRecord[] = []) {
     else if (url.endsWith('/adjustments')) value = { ...photo(url.split('/')[3]), adjustments: JSON.parse(init!.body as string).adjustments };
     else if (url === '/api/export/jobs') value = completedExport(JSON.parse(init!.body as string), images);
     else if (url.startsWith('/api/images/') && !url.slice('/api/images/'.length).includes('/')) value = images.find(image => image.id === url.split('/')[3]);
-    else if (init?.method === 'DELETE') return new Response(null, { status: 204 });
+    else if (url.endsWith('/remove')) return removalResponse(url, init);
     else throw Error(`Unexpected fetch: ${url}`);
     return new Response(JSON.stringify(value));
   });
@@ -122,7 +123,7 @@ it('disables detail during import and hydrates imported legacy detail without a 
   }
   expect(screen.getByRole('button', { name: 'Reset detail' })).toBeDisabled();
   const legacy = photo('b'); delete legacy.adjustments.detail;
-  await act(async () => finish(new Response(JSON.stringify(legacy))));
+  await act(async () => finish(new Response(JSON.stringify(legacy), { status: 201 })));
   await waitFor(() => expect(screen.getByTestId('photo-preview')).toHaveAttribute('alt', 'Edited preview of b.CR2'));
   expect(screen.getByRole('slider', { name: 'Sharpening' })).toBeEnabled();
   expect(screen.getByRole('slider', { name: 'Sharpening' })).toHaveValue('0');
@@ -440,13 +441,13 @@ it('requires confirmation to delete a local image and preserves it when canceled
   const fetchMock = mockServer([photo(), photo('b')]); const user = userEvent.setup();
   render(<App />); await screen.findByTestId('photo-preview');
   await user.click(screen.getByRole('button', { name: 'Delete selected' }));
-  let dialog = screen.getByRole('dialog', { name: 'Delete local copy?' });
+  let dialog = screen.getByRole('dialog', { name: 'Remove from library?' });
   expect(within(dialog).getByText(/source file will not be touched/)).toBeVisible();
   await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
-  expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(false);
+  expect(fetchMock.mock.calls.some(([url]) => url.endsWith('/remove'))).toBe(false);
   await user.click(screen.getByRole('button', { name: 'Delete selected' }));
-  dialog = screen.getByRole('dialog', { name: 'Delete local copy?' });
-  await user.click(within(dialog).getByRole('button', { name: 'Delete local copy' }));
+  dialog = screen.getByRole('dialog', { name: 'Remove from library?' });
+  await user.click(within(dialog).getByRole('button', { name: 'Remove from library' }));
   await waitFor(() => expect(within(screen.getByTestId('image-list')).queryByText('a.CR2')).not.toBeInTheDocument());
   expect(within(screen.getByTestId('image-list')).getByText('b.CR2')).toBeVisible();
 });

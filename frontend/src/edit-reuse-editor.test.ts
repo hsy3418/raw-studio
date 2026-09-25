@@ -1,3 +1,4 @@
+import { trashApi } from './trash-api';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { Editor } from './editor';
 import { api } from './api';
@@ -145,7 +146,7 @@ it.each(['succeeded', 'cancelled', 'unchanged'] as const)('does not retry an act
   expect(editor.getSnapshot().writeIssues).toEqual([]);
   // A definite rejection keeps the draft/history and still permits an explicit save.
   expect(await editor.flush()).toBe(true);
-  expect(api.save).toHaveBeenLastCalledWith('a', expect.objectContaining({ exposure: 2 }), { expected_generation: null, expected_adjustments: defaults() });
+  expect(api.save).toHaveBeenLastCalledWith('a', expect.objectContaining({ exposure: 2 }), { expected_record_token: 'a', expected_generation: null, expected_adjustments: defaults() });
   editor.undo(); expect(editor.getSnapshot().adjustments?.exposure).toBe(0);
   expect(editor.getSnapshot().canUndo).toBe(false);
 });
@@ -186,7 +187,7 @@ it('reserves before awaiting writers, blocks competing mutations, freezes input 
   const transfer = { format: 'raw-studio-edit-transfer' as const, version: 1 as const, categories: { exposure: { exposure: 3 } } };
   let finishApply!: (result: { image: ImageRecord; changed: boolean }) => void;
   const apply = vi.spyOn(api, 'applyEdits').mockImplementationOnce(() => new Promise(resolve => { finishApply = resolve; }));
-  const remove = vi.spyOn(api, 'remove'); const importing = vi.spyOn(api, 'import'); const stack = vi.spyOn(api, 'startHDR');
+  const remove = vi.spyOn(trashApi, 'remove'); const importing = vi.spyOn(api, 'import'); const stack = vi.spyOn(api, 'startHDR');
   const pending = editor.applyEdits(['a', 'b'], transfer);
   transfer.categories.exposure.exposure = 9;
   editor.change({ exposure: 4 }); editor.undo(); editor.redo();
@@ -222,7 +223,7 @@ it('retains dirty bases on partial failure and reconciles unknown writes without
   expect(apply).toHaveBeenCalledTimes(3);
   expect(api.save).not.toHaveBeenCalled();
   expect(await editor.recoverWrite('a')).toBe(true);
-  expect(api.save).toHaveBeenCalledWith('a', expect.objectContaining({ exposure: 2, contrast: 0 }), { expected_generation: null, expected_adjustments: expect.objectContaining({ exposure: 2, contrast: 20 }) });
+  expect(api.save).toHaveBeenCalledWith('a', expect.objectContaining({ exposure: 2, contrast: 0 }), { expected_record_token: 'a', expected_generation: null, expected_adjustments: expect.objectContaining({ exposure: 2, contrast: 20 }) });
   expect(editor.getSnapshot().editBatch?.results[0]).toMatchObject({ status: 'uncertain', message: expect.stringContaining('preserved draft was saved') });
   expect(editor.getSnapshot().saveStatus).toBe('Saved locally');
   editor.undo(); expect(editor.getSnapshot().adjustments?.exposure).toBe(0);
@@ -265,7 +266,7 @@ it.each(['select', 'folder batch', 'startup', 'browsing'] as const)('keeps a cle
   expect.soft(editor.getSnapshot().saveStatus).toBe('Save failed');
   expect(editor.getSnapshot().writeIssues).toHaveLength(1);
   finish({ ...photo('b'), adjustments: draft! }); expect(await recovering).toBe(true);
-  expect(api.save).toHaveBeenCalledWith('b', draft, { expected_generation: null, expected_adjustments: expect.objectContaining({ exposure: 3 }) });
+  expect(api.save).toHaveBeenCalledWith('b', draft, { expected_record_token: 'b', expected_generation: null, expected_adjustments: expect.objectContaining({ exposure: 3 }) });
   expect(editor.getSnapshot().saveStatus).toBe('Saved locally');
   expect(editor.copyCandidate(['b'])?.sourceLabel).toBe('b.CR2 · Saved edits');
   expect(editor.comparisonSnapshot(['a', 'b'])?.[1].editState).toBe('saved');
@@ -284,7 +285,7 @@ it('keeps ordinary 503 saves failed and blocks automatic retries until explicit 
   expect(api.save).toHaveBeenCalledTimes(1);
   expect(await editor.recoverWrite('a')).toBe(true);
   expect(editor.getSnapshot().writeIssues).toEqual([]);
-  expect(api.save).toHaveBeenLastCalledWith('a', expect.objectContaining({ exposure: 2 }), { expected_generation: null, expected_adjustments: expect.objectContaining({ exposure: 2 }) });
+  expect(api.save).toHaveBeenLastCalledWith('a', expect.objectContaining({ exposure: 2 }), { expected_record_token: 'a', expected_generation: null, expected_adjustments: expect.objectContaining({ exposure: 2 }) });
 });
 it('does not add a history step for a live no-op even when publishing the dirty base changes persisted metadata', async () => {
   editor.change({ exposure: 2 }); editor.change({ contrast: 3 }); editor.undo();
@@ -321,7 +322,7 @@ it('settles an unrelated active writer before applying Library targets and resum
   expect(apply).toHaveBeenCalledTimes(1);
   await vi.advanceTimersByTimeAsync(700);
   expect(api.save).toHaveBeenCalledTimes(2);
-  expect(api.save).toHaveBeenLastCalledWith('a', expect.objectContaining({ exposure: 2 }), { expected_generation: null, expected_adjustments: expect.objectContaining({ exposure: 1 }) });
+  expect(api.save).toHaveBeenLastCalledWith('a', expect.objectContaining({ exposure: 2 }), { expected_record_token: 'a', expected_generation: null, expected_adjustments: expect.objectContaining({ exposure: 1 }) });
   expect(editor.getSnapshot().saveStatus).toBe('Saved locally');
 });
 it('keeps a failed recovery unresolved and reads back that new uncertain attempt, including generation replacement', async () => {
@@ -388,7 +389,7 @@ it('preserves review fields across apply and retains conflict drafts through ref
   expect(await editor.recoverWrite('a')).toBe(false);
   expect(api.save).not.toHaveBeenCalled();
   expect(await editor.recoverWrite('a', true)).toBe(true);
-  expect(api.save).toHaveBeenLastCalledWith('a', expect.objectContaining({ exposure: 0, contrast: 12 }), { expected_generation: null, expected_adjustments: expect.objectContaining({ exposure: 3 }) });
+  expect(api.save).toHaveBeenLastCalledWith('a', expect.objectContaining({ exposure: 0, contrast: 12 }), { expected_record_token: 'a', expected_generation: null, expected_adjustments: expect.objectContaining({ exposure: 3 }) });
 });
 it('captures deep-cloned live edits without saving and requires one explicit current source', () => {
   editor.change({ exposure: 2, curve: [{ x: 0, y: .1 }, { x: 1, y: 1 }] });

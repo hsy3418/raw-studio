@@ -206,7 +206,7 @@ it.each([['hdr', 'HDR merge', 'Merge HDR'], ['focus', 'Focus stack', 'Stack focu
 it('keeps a new import reachable after a filtered outing and never persists the full sequence', async () => {
   const fetcher = server([photo('trip-a'), photo('trip-b')]); const original = fetcher.getMockImplementation()!;
   fetcher.mockImplementation(async (url, init) => {
-    if (url === '/api/images' && init?.method === 'POST') return new Response(JSON.stringify(photo('new')));
+    if (url === '/api/images' && init?.method === 'POST') return new Response(JSON.stringify(photo('new')), { status: 201 });
     return original(url, init);
   });
   const user = userEvent.setup(); render(<App />); await screen.findByTestId('photo-preview');

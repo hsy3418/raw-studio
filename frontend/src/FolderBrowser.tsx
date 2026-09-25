@@ -9,7 +9,12 @@ const message = (error: unknown) => error instanceof Error ? error.message : 'Fo
 function FolderCard({ rootId, entry, revision, cacheRevision, selected, busy, onSelect, onOpen, onNavigate }: { cacheRevision: number; rootId: string; entry: FolderEntry; revision: number; selected: boolean; busy: boolean; onSelect: (gesture: { toggle?: boolean; range?: boolean }) => void; onOpen: () => void; onNavigate: (path: string) => void }) {
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  useEffect(() => { setFailed(false); setAttempt(0); }, [revision, cacheRevision]);
+  const [previewRevision, setPreviewRevision] = useState({ revision, cacheRevision });
+  // Reset before committing a new URL, never in a passive effect that can erase
+  // an error already delivered for that URL (including on the initial mount).
+  if (previewRevision.revision !== revision || previewRevision.cacheRevision !== cacheRevision) {
+    setPreviewRevision({ revision, cacheRevision }); setFailed(false); setAttempt(0);
+  }
   const directory = entry.kind === 'directory';
   const cacheLabel = useId();
   return <div className="library-card-wrap"><button className="library-card" aria-describedby={directory ? undefined : cacheLabel} aria-label={directory ? `Open folder ${entry.name}` : entry.name} aria-pressed={directory ? undefined : selected} onClick={event => directory ? onNavigate(entry.relative_path) : onSelect({ toggle: event.ctrlKey || event.metaKey, range: event.shiftKey })} onDoubleClick={() => { if (!directory && !busy) onOpen(); }} onKeyDown={event => { if (!directory && event.key === ' ') { event.preventDefault(); onSelect({ toggle: !event.shiftKey || event.ctrlKey || event.metaKey, range: event.shiftKey }); } if (!directory && !busy && event.key === 'Enter') { event.preventDefault(); onOpen(); } }}>
