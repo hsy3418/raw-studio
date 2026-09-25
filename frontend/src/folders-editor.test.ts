@@ -1,3 +1,4 @@
+import { trashApi } from './trash-api';
 import { afterEach, expect, it, vi } from 'vitest';
 import { Editor } from './editor';
 import { api } from './api';
@@ -76,7 +77,7 @@ it('guards conflicting mutations during a batch and rejects over-limit batches w
   expect(editor.getSnapshot().error).toMatch(/200/);
   let finish!: (record: ImageRecord) => void;
   open.mockReturnValue(new Promise(resolve => { finish = resolve; }));
-  const importing = vi.spyOn(api, 'import'); const removing = vi.spyOn(api, 'remove');
+  const importing = vi.spyOn(api, 'import'); const removing = vi.spyOn(trashApi, 'remove');
   const hdr = vi.spyOn(api, 'startHDR'); const focus = vi.spyOn(api, 'startFocus'); const noise = vi.spyOn(api, 'startNoise');
   const adding = editor.addFolderPhotos('disk', ['b.CR2']);
   await editor.addFolderPhotos('disk', ['other.CR2']);

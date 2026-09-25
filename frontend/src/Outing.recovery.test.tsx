@@ -1,3 +1,5 @@
+import { trashApi } from './trash-api';
+import { removalReceipt } from './test/trash';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -14,6 +16,7 @@ beforeEach(() => {
   vi.stubGlobal('localStorage', { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => data.set(key, value) });
   vi.spyOn(api, 'health').mockResolvedValue({ status: 'ok', raw_supported: true, version: 'test' });
   vi.spyOn(api, 'preview').mockResolvedValue(preview);
+  vi.spyOn(api, 'save').mockImplementation(async (id, adjustments) => ({ ...photo(id), adjustments }));
 });
 afterEach(() => { sessionStorage.clear(); vi.restoreAllMocks(); });
 const filmstripIds = () => within(screen.getByTestId('image-list')).queryAllByRole('button').map(button => button.getAttribute('aria-label'));
@@ -30,16 +33,16 @@ async function openTrip(id: string) {
 }
 async function deleteActive(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('button', { name: 'Delete selected' }));
-  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete local copy' }));
+  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove from library' }));
 }
 
 it('deletes the first filtered outing photo into its surviving neighbor without ever rendering the hidden catalog fallback', async () => {
   vi.spyOn(api, 'list').mockResolvedValue(['outside', 'trip-a', 'trip-b'].map(photo));
-  vi.spyOn(api, 'remove').mockResolvedValue(undefined);
+  vi.spyOn(trashApi, 'remove').mockImplementation(removalReceipt);
   const user = await openTrip('trip-a');
   await deleteActive(user);
   await waitFor(() => expect(screen.getByTestId('photo-preview')).toHaveAttribute('alt', 'Edited preview of trip-b.CR2'));
-  expect(api.remove).toHaveBeenCalledExactlyOnceWith('trip-a');
+  expect(trashApi.remove).toHaveBeenCalledExactlyOnceWith('trip-a', expect.objectContaining({ expected_record_token: 'trip-a' }));
   expect(filmstripIds()).toEqual(['trip-b.CR2']);
   expect(vi.mocked(api.preview).mock.calls.map(([id]) => id)).toEqual(['trip-b']);
 });
@@ -47,7 +50,7 @@ it('deletes the first filtered outing photo into its surviving neighbor without 
 it.each([['middle', 'trip-b', 'trip-c'], ['last', 'trip-c', 'trip-b']])('deletes the %s sorted outing photo into the nearest surviving neighbor', async (_position, active, replacement) => {
   localStorage.setItem('raw-studio.library-view', JSON.stringify({ sort: 'filename', direction: 'asc' }));
   vi.spyOn(api, 'list').mockResolvedValue(['outside', 'trip-c', 'trip-a', 'trip-b'].map(photo));
-  vi.spyOn(api, 'remove').mockResolvedValue(undefined);
+  vi.spyOn(trashApi, 'remove').mockImplementation(removalReceipt);
   const user = await openTrip(active);
   expect(filmstripIds()).toEqual(['trip-a.CR2', 'trip-b.CR2', 'trip-c.CR2']);
   await deleteActive(user);
@@ -58,7 +61,7 @@ it.each([['middle', 'trip-b', 'trip-c'], ['last', 'trip-c', 'trip-b']])('deletes
 
 it('exhausts an outing into an empty Develop state while retaining the hidden catalog', async () => {
   vi.spyOn(api, 'list').mockResolvedValue(['outside', 'trip-a', 'trip-b'].map(photo));
-  vi.spyOn(api, 'remove').mockResolvedValue(undefined);
+  vi.spyOn(trashApi, 'remove').mockImplementation(removalReceipt);
   const user = await openTrip('trip-a');
   await deleteActive(user);
   await waitFor(() => expect(screen.getByTestId('photo-preview')).toHaveAttribute('alt', 'Edited preview of trip-b.CR2'));
@@ -81,7 +84,7 @@ it('exhausts an outing into an empty Develop state while retaining the hidden ca
 
 it('refreshes an exhausted filtered outing without selecting or previewing the hidden catalog', async () => {
   vi.spyOn(api, 'list').mockResolvedValueOnce(['outside', 'trip-a'].map(photo)).mockResolvedValue([photo('outside')]);
-  vi.spyOn(api, 'remove').mockResolvedValue(undefined);
+  vi.spyOn(trashApi, 'remove').mockImplementation(removalReceipt);
   const user = await openTrip('trip-a');
   await deleteActive(user);
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -100,7 +103,7 @@ it('refreshes an exhausted filtered outing without selecting or previewing the h
 
 it('retains the active edit and outing after deletion failure, then retries within that outing', async () => {
   vi.spyOn(api, 'list').mockResolvedValue(['outside', 'trip-a', 'trip-b'].map(photo));
-  vi.spyOn(api, 'remove').mockRejectedValueOnce(Error('Delete denied')).mockResolvedValue(undefined);
+  vi.spyOn(trashApi, 'remove').mockRejectedValueOnce(Object.assign(Error('Delete denied'), { status: 403 })).mockImplementation(removalReceipt);
   const user = await openTrip('trip-a');
   fireEvent.change(screen.getByRole('slider', { name: 'Exposure' }), { target: { value: '2' } });
   await deleteActive(user);
@@ -108,10 +111,10 @@ it('retains the active edit and outing after deletion failure, then retries with
   expect(screen.getByTestId('photo-preview')).toHaveAttribute('alt', 'Edited preview of trip-a.CR2');
   expect(screen.getByRole('slider', { name: 'Exposure' })).toHaveValue('2');
   expect(filmstripIds()).toEqual(['trip-a.CR2', 'trip-b.CR2']);
-  expect(api.preview).not.toHaveBeenCalled();
-  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete local copy' }));
+  expect(api.preview).toHaveBeenCalledExactlyOnceWith('trip-a', expect.objectContaining({ exposure: 2 }), expect.any(AbortSignal));
+  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove from library' }));
   await waitFor(() => expect(screen.getByTestId('photo-preview')).toHaveAttribute('alt', 'Edited preview of trip-b.CR2'));
-  expect(vi.mocked(api.remove).mock.calls).toEqual([['trip-a'], ['trip-a']]);
+  expect(vi.mocked(trashApi.remove).mock.calls.map(([id]) => id)).toEqual(['trip-a', 'trip-a']);
 });
 
 it('removes a folder-opened single photo without inheriting the previous Catalog outing', async () => {
@@ -121,7 +124,7 @@ it('removes a folder-opened single photo without inheriting the previous Catalog
   vi.spyOn(api, 'folders').mockResolvedValue([folder]);
   vi.spyOn(api, 'folderEntries').mockResolvedValue({ folder, directory: '', total: 2, truncated: false, entries: ['linked', 'other'].map(id => ({ name: `${id}.CR2`, relative_path: `${id}.CR2`, kind: 'image' as const, image_id: null })) });
   vi.spyOn(api, 'folderOpen').mockResolvedValue(linked);
-  vi.spyOn(api, 'remove').mockResolvedValue(undefined);
+  vi.spyOn(trashApi, 'remove').mockImplementation(removalReceipt);
   const user = await openTrip('trip-a');
   await user.click(screen.getByRole('button', { name: 'Library' }));
   await user.click(screen.getByRole('button', { name: 'Browse folders' }));
@@ -130,18 +133,18 @@ it('removes a folder-opened single photo without inheriting the previous Catalog
   expect(filmstripIds()).toEqual(['linked.CR2']);
   vi.mocked(api.preview).mockClear();
   await user.click(screen.getByRole('button', { name: 'Delete selected' }));
-  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove cached edits' }));
+  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove from library' }));
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   expect(screen.queryByTestId('photo-preview')).not.toBeInTheDocument();
   expect(filmstripIds()).toEqual([]);
   expect(api.preview).not.toHaveBeenCalled();
-  expect(api.remove).toHaveBeenCalledExactlyOnceWith('linked');
+  expect(trashApi.remove).toHaveBeenCalledExactlyOnceWith('linked', expect.any(Object));
   expect(api.folderOpen).toHaveBeenCalledExactlyOnceWith('disk', 'linked.CR2');
 });
 
 it.each(['trip-a', 'trip-b', 'trip-c'])('keeps standalone no-argument deletion of %s selecting the first surviving catalog record', async active => {
   vi.spyOn(api, 'list').mockResolvedValue(['outside', 'trip-a', 'trip-b', 'trip-c'].map(photo));
-  vi.spyOn(api, 'remove').mockResolvedValue(undefined);
+  vi.spyOn(trashApi, 'remove').mockImplementation(removalReceipt);
   const editor = new Editor(active);
   try {
     await editor.load();
@@ -156,7 +159,7 @@ it.each(['trip-a', 'trip-b', 'trip-c'])('keeps standalone no-argument deletion o
 
 it.each([{ scope: [] }, { scope: ['trip-a'] }, { scope: ['missing', 'trip-a'] }])('keeps an explicit exhausted replacement scope $scope empty in every emitted editor snapshot', async ({ scope }) => {
   vi.spyOn(api, 'list').mockResolvedValue(['outside', 'trip-a'].map(photo));
-  vi.spyOn(api, 'remove').mockResolvedValue(undefined);
+  vi.spyOn(trashApi, 'remove').mockImplementation(removalReceipt);
   const editor = new Editor('trip-a');
   try {
     await editor.load();
@@ -173,7 +176,7 @@ it.each([{ scope: [] }, { scope: ['trip-a'] }, { scope: ['missing', 'trip-a'] }]
 it('retries initial Editor restoration but keeps an intentional scoped clear empty across successful and failed refreshes', async () => {
   vi.spyOn(api, 'list').mockRejectedValueOnce(Error('Startup unavailable'))
     .mockResolvedValueOnce(['outside', 'trip-a'].map(photo)).mockResolvedValue([photo('outside')]);
-  vi.spyOn(api, 'remove').mockResolvedValue(undefined);
+  vi.spyOn(trashApi, 'remove').mockImplementation(removalReceipt);
   vi.spyOn(api, 'export').mockResolvedValue(new Blob());
   const editor = new Editor('trip-a');
   try {
@@ -240,7 +243,7 @@ it.each([
   { active: 'trip-c', replacement: 'trip-b' },
 ])('emits only outing selections when deleting $active with stale scoped IDs', async ({ active, replacement }) => {
   vi.spyOn(api, 'list').mockResolvedValue(['outside', 'trip-c', 'trip-a', 'trip-b'].map(photo));
-  vi.spyOn(api, 'remove').mockResolvedValue(undefined);
+  vi.spyOn(trashApi, 'remove').mockImplementation(removalReceipt);
   const editor = new Editor(active);
   try {
     await editor.load();

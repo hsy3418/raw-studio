@@ -6,12 +6,12 @@ export interface ExportSettings {
   profile: 'srgb'; metadata: 'strip'; naming: 'source-edited';
 }
 export interface ExportTarget {
-  image_id: string; expected_generation: string | null; filename: string; width: number; height: number;
+  image_id: string; expected_record_token?: string; expected_generation: string | null; filename: string; width: number; height: number;
   current_adjustments: Adjustments; saved_adjustments: Adjustments; current_unsaved: boolean;
 }
 export interface ExportRequest {
   client_request_id: string;
-  items: { image_id: string; expected_generation: string | null; adjustments: Adjustments; edit_source: 'current' | 'saved' }[];
+  items: { image_id: string; expected_record_token?: string; expected_generation: string | null; adjustments: Adjustments; edit_source: 'current' | 'saved' }[];
   settings: ExportSettings;
 }
 export interface ExportItem {

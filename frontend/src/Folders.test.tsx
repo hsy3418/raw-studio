@@ -1,3 +1,4 @@
+import { removalResponse } from './test/trash';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { Profiler } from 'react';
@@ -543,25 +544,25 @@ it('warns that linked deletion removes only app caches and edits, never the disk
   const fetchMock = server(); const original = fetchMock.getMockImplementation()!;
   fetchMock.mockImplementation(async (url, init) => {
     if (url === '/api/images') return new Response(JSON.stringify([linked]));
-    if (init?.method === 'DELETE') return new Response(null, { status: 204 });
+    if (url.endsWith('/remove')) return removalResponse(url, init);
     return original(url, init);
   });
   render(<App />); await screen.findByTestId('photo-preview');
   expect(screen.queryByText('LOCAL COPIES')).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Delete selected' })).toHaveAttribute('title', 'Remove app caches and edits');
   fireEvent.click(screen.getByRole('button', { name: 'Delete selected' }));
-  const dialog = screen.getByRole('dialog', { name: 'Remove linked photograph?' });
+  const dialog = screen.getByRole('dialog', { name: 'Remove from library?' });
   expect(dialog).toHaveTextContent('b.CR2');
-  expect(dialog).toHaveTextContent('Only app-managed caches and edit metadata will be removed. The disk file and its folder will not be touched.');
-  expect(dialog).toHaveTextContent('Reopening the file creates an unedited entry.');
-  expect(within(dialog).queryByRole('button', { name: 'Delete local copy' })).not.toBeInTheDocument();
+  expect(dialog).toHaveTextContent('Your source file will not be touched.');
+  expect(dialog).toHaveTextContent('Recently removed');
+  expect(within(dialog).getByRole('button', { name: 'Remove from library' })).toBeInTheDocument();
   expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus();
   fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
-  expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(false);
+  expect(fetchMock.mock.calls.some(([url]) => url.endsWith('/remove'))).toBe(false);
   fireEvent.click(screen.getByRole('button', { name: 'Delete selected' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Remove cached edits' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Remove from library' }));
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-  expect(fetchMock.mock.calls).toContainEqual(['/api/images/b', { method: 'DELETE' }]);
+  expect(fetchMock.mock.calls).toContainEqual(['/api/images/b/remove', expect.objectContaining({ method: 'POST' })]);
 });
 
 it('restores bounded source navigation across remounts and reads roots from the service', async () => {
