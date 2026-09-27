@@ -17,6 +17,7 @@ export function hasSavedEdits(image: ImageRecord): boolean {
   return (Object.keys(base) as (keyof Adjustments)[]).some(key => {
     if (key === 'curve') return saved.curve.length !== base.curve.length
       || saved.curve.some((point, index) => point.x !== base.curve[index].x || point.y !== base.curve[index].y);
+    if (key === 'local_masks') return (saved.local_masks?.items.length ?? 0) > 0;
     if (key === 'detail') {
       const a = saved.detail ?? base.detail!; const b = base.detail!;
       return a.luminance !== b.luminance || a.color !== b.color || a.sharpening !== b.sharpening;

@@ -90,6 +90,10 @@ Use **Pick white balance** in Develop to choose a known neutral patch, or enter 
 
 Open **Noise & sharpening** in Develop for independent luminance noise reduction, color noise reduction and sharpening. Use **100%** to judge the result: Fit/thumbnail filtering uses a reduced source and cannot establish full-resolution texture quality. **Reset detail** leaves Frame, lens and color edits intact. This works on one exposure; it is not temporal stacking or AI denoise. See [algorithm, resource bounds and limitations](docs/SINGLE-FRAME-DETAIL.md).
 
+## Local exposure gradients
+
+Use **Local adjustments** in Develop to place up to eight named linear exposure gradients, with an overlay, invert/enable controls, pointer or keyboard placement and precise numeric endpoints. Masks remain source-anchored when framing changes, persist with edits, and are included in inspection and export. **Reset masks** leaves global edits intact. This first [manual-mask slice](docs/LOCAL-MASKS.md) does not yet include radial, brush/eraser or AI masks.
+
 ## Tone-curve editing
 
 Click inside the graph to add a point, then drag a handle to move it. The graph follows the gesture; the photograph updates and the edit saves when you release the pointer. Each drag is one undo step. Numeric inputs remain available for precise or keyboard editing. Endpoints stay anchored at input 0 and 1; interior points cannot cross their neighbors.

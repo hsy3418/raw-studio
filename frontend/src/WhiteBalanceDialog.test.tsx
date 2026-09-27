@@ -38,6 +38,17 @@ it.each(['original', 'hdr', 'focus', 'noise'] as const)('excludes detail filters
   await waitFor(() => expect(sample).toHaveBeenCalledExactlyOnceWith('a', { lens: p.adjustments.lens, frame: p.adjustments.frame, x: .5, y: .5 }, expect.any(AbortSignal)));
 });
 
+it.each(['original', 'hdr', 'focus', 'noise'] as const)('excludes %s local masks from neutral locating and sampling', async kind => {
+  const preview = vi.spyOn(api, 'preview').mockResolvedValue(rendered());
+  const sample = vi.spyOn(api, 'whiteBalance').mockResolvedValue(result);
+  const p = props(); p.image.kind = kind;
+  p.adjustments = { ...defaults(kind), local_masks: { version: 1, items: [{ id: '11111111-1111-4111-8111-111111111111', name: 'Sky', kind: 'linear', enabled: true, inverted: false, start: { x: .5, y: .65 }, end: { x: .5, y: .35 }, exposure: -1 }] }, frame: { ...defaults().frame!, rotation: 90 } };
+  render(<WhiteBalanceDialog {...p} />); await loaded();
+  expect(preview).toHaveBeenCalledExactlyOnceWith('a', { ...defaults(kind), frame: p.adjustments.frame, lens: p.adjustments.lens }, expect.any(AbortSignal));
+  fireEvent.click(screen.getByRole('button', { name: 'Sample neutral patch' }));
+  await waitFor(() => expect(sample).toHaveBeenCalledExactlyOnceWith('a', { lens: p.adjustments.lens, frame: p.adjustments.frame, x: .5, y: .5 }, expect.any(AbortSignal)));
+});
+
 it('aborts a pending base preview immediately on Cancel even before parent unmount', async () => {
   const preview = vi.spyOn(api, 'preview').mockImplementation(() => new Promise(() => {}));
   const p = props(); render(<WhiteBalanceDialog {...p} />);

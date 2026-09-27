@@ -34,6 +34,7 @@ import { PhotoViewer } from './PhotoViewer';
 import { recordToken, defaults, type ImageRecord, type ReviewPatch } from './types';
 import { api } from './api';
 import { FrameDialog } from './FrameDialog';
+import { LinearGradientDialog } from './LinearGradientDialog';
 import { WhiteBalanceDialog } from './WhiteBalanceDialog';
 import { frameDimensions } from './frame';
 
@@ -106,7 +107,7 @@ export default function App() {
     updateView({ browseId: id });
   }
   const state = useSyncExternalStore(editor.subscribe, editor.getSnapshot);
-  const [modal, setModal] = useState<'copy' | 'paste' | 'presets' | 'recover' | 'white-balance' | 'frame' | 'export' | 'export-progress' | 'delete' | 'remove' | 'hdr' | 'focus' | 'noise' | null>(null);
+  const [modal, setModal] = useState<'copy' | 'paste' | 'presets' | 'recover' | 'white-balance' | 'frame' | 'local-masks' | 'export' | 'export-progress' | 'delete' | 'remove' | 'hdr' | 'focus' | 'noise' | null>(null);
   const [removal, setRemoval] = useState<{ targets: ImageRecord[]; selectionIds: string[]; epoch: number; replacement: string[] } | null>(null);
   const removalPending = useRef(false);
   const [removalError, setRemovalError] = useState<string | null>(null);
@@ -626,6 +627,10 @@ export default function App() {
       {selected && <aside className="develop-panel" aria-label="Develop adjustments"><div className="panel-heading"><h2>Develop</h2><span>NON-DESTRUCTIVE</span></div>
         <Histogram preview={state.preview} before={state.previewBefore} busy={state.previewBusy} />
         <Controls kind={selected?.kind} adjustments={state.adjustments} disabled={!selected || busy || state.loading || state.before || modal !== null} onChange={(patch) => editor.change(patch)} onPickWhiteBalance={() => setModal('white-balance')} />
+        <section className="control-section" aria-label="Local exposure adjustments">
+          <button disabled={busy || state.loading || state.before || modal !== null} onClick={() => setModal('local-masks')}>Local adjustments</button>
+          <p className="panel-note">Linear exposure gradients for selected parts of the photograph.</p>
+        </section>
         <DetailControls detail={state.adjustments?.detail} disabled={busy || state.loading || state.before || modal !== null} onChange={detail => editor.change({ detail })} />
         <LensControls imageId={selected.id} lens={state.adjustments?.lens} disabled={busy || state.loading || state.before || modal !== null} onChange={lens => editor.change({ lens })} />
         {selected?.kind === 'hdr' && <section className="control-section hdr-master">
@@ -678,6 +683,7 @@ export default function App() {
       <p>Save my draft replaces current saved settings with the preserved live draft, not the unconfirmed paste. This checks the current source and saved settings again; it does not erase your undo history.</p>
       <div className="dialog-actions"><button data-initial-focus disabled={busy} onClick={() => setModal(null)}>Cancel</button><button disabled={busy} onClick={async () => { if (await editor.recoverWrite(recoveryId, true)) setModal(null); }}>Save my draft</button></div>
     </Dialog>}
+    {modal === 'local-masks' && selected && state.adjustments && <LinearGradientDialog key={`${selected.id}:${recordToken(selected)}`} image={selected} adjustments={state.adjustments} disabled={busy || state.loading || state.before} canUndo={state.canUndo} canRedo={state.canRedo} onChange={local_masks => editor.change({ local_masks })} onUndo={() => editor.undo()} onRedo={() => editor.redo()} onClose={() => setModal(null)} />}
     {modal === 'white-balance' && selected && state.adjustments && <WhiteBalanceDialog key={`${selected.id}:${recordToken(selected)}`} image={selected} adjustments={state.adjustments} disabled={busy || state.loading || state.before} onChange={patch => editor.change(patch)} onClose={() => setModal(null)} />}
     {modal === 'frame' && selected && state.adjustments && <FrameDialog key={`${selected.id}:${recordToken(selected)}`} image={selected} adjustments={state.adjustments} disabled={busy || state.loading || state.before} canUndo={state.canUndo} canRedo={state.canRedo} onChange={frame => editor.change({ frame })} onUndo={() => editor.undo()} onRedo={() => editor.redo()} onClose={() => setModal(null)} />}
     {modal === 'noise' && !unavailableProgress && <NoiseDialog key={progressOnly ? 'progress' : mergeKey} {...(progressOnly ? {} : mergeSeed)} state={state} onStack={request => void editor.startNoise(request)} onCancel={() => void editor.cancelNoise()} onClose={() => setModal(null)} />}

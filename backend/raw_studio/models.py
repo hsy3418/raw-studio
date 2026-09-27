@@ -1,4 +1,5 @@
 import itertools
+import unicodedata
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -72,7 +73,67 @@ class Detail(StrictModel):
     sharpening: float = Field(default=0, ge=0, le=100, strict=True)
 
 
+class LocalMaskPoint(StrictModel):
+    x: float = Field(ge=0, le=1, strict=True)
+    y: float = Field(ge=0, le=1, strict=True)
+
+
+class LocalMask(StrictModel):
+    id: str = Field(strict=True)
+    name: str = Field(strict=True)
+    kind: Literal["linear"]
+    enabled: StrictBool
+    inverted: StrictBool
+    start: LocalMaskPoint
+    end: LocalMaskPoint
+    exposure: float = Field(ge=-4, le=4, strict=True)
+
+    @field_validator("id")
+    @classmethod
+    def uuid_id(cls, value):
+        # Preserve the wire identifier; IDs are metadata, never paths.
+        if str(UUID(value)) != value.lower():
+            raise ValueError("Mask ID must be a hyphenated UUID string")
+        return value
+
+    @field_validator("name")
+    @classmethod
+    def valid_name(cls, value):
+        if any(unicodedata.category(char) in {"Cc", "Cs"} for char in value):
+            raise ValueError("Mask name must not contain controls or invalid Unicode")
+        value = value.strip()
+        if not 1 <= len(value) <= 80:
+            raise ValueError("Mask name must contain 1–80 Unicode code points")
+        return value
+
+    @model_validator(mode="after")
+    def separated(self):
+        if (self.end.x - self.start.x)**2 + (self.end.y - self.start.y)**2 < 1e-6:
+            raise ValueError("Gradient endpoints must be at least 0.001 apart")
+        return self
+
+
+class LocalMasks(StrictModel):
+    version: Literal[1]
+    items: list[LocalMask] = Field(max_length=8)
+
+    @field_validator("version", mode="before")
+    @classmethod
+    def strict_version(cls, value):
+        if type(value) is not int:
+            raise ValueError("Mask version must be integer 1")
+        return value
+
+    @field_validator("items")
+    @classmethod
+    def unique_ids(cls, items):
+        if len({UUID(item.id) for item in items}) != len(items):
+            raise ValueError("Mask IDs must be unique")
+        return items
+
+
 class Adjustments(StrictModel):
+    local_masks: LocalMasks = Field(default_factory=lambda: LocalMasks(version=1, items=[]))
     detail: Detail = Field(default_factory=Detail)
     lens: Lens = Field(default_factory=Lens)
     frame: Frame = Field(default_factory=Frame)
