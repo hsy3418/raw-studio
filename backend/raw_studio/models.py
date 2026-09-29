@@ -78,10 +78,9 @@ class LocalMaskPoint(StrictModel):
     y: float = Field(ge=0, le=1, strict=True)
 
 
-class LocalMask(StrictModel):
+class LocalMaskBase(StrictModel):
     id: str = Field(strict=True)
     name: str = Field(strict=True)
-    kind: Literal["linear"]
     enabled: StrictBool
     inverted: StrictBool
     start: LocalMaskPoint
@@ -106,6 +105,10 @@ class LocalMask(StrictModel):
             raise ValueError("Mask name must contain 1–80 Unicode code points")
         return value
 
+
+class LocalMask(LocalMaskBase):
+    kind: Literal["linear"]
+
     @model_validator(mode="after")
     def separated(self):
         if (self.end.x - self.start.x)**2 + (self.end.y - self.start.y)**2 < 1e-6:
@@ -113,9 +116,20 @@ class LocalMask(StrictModel):
         return self
 
 
+class RadialMask(LocalMaskBase):
+    kind: Literal["radial"]
+    feather: float = Field(ge=0, le=1, strict=True)
+
+    @model_validator(mode="after")
+    def ellipse_bounds(self):
+        if self.end.x - self.start.x < .001 or self.end.y - self.start.y < .001:
+            raise ValueError("Ellipse width and height must each be at least 0.001")
+        return self
+
+
 class LocalMasks(StrictModel):
     version: Literal[1]
-    items: list[LocalMask] = Field(max_length=8)
+    items: list[Annotated[LocalMask | RadialMask, Field(discriminator="kind")]] = Field(max_length=8)
 
     @field_validator("version", mode="before")
     @classmethod

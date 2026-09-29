@@ -18,6 +18,10 @@ it('keeps mobile controls in normal flow below the photo, with bounded source-as
   expect(css).toMatch(/\.linear-gradient-tool\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/s);
   expect(css).not.toMatch(/position:\s*(absolute|fixed|sticky)/);
   vi.spyOn(api, 'preview').mockResolvedValue(rendered('a')); render(<LinearGradientDialog {...props()} />);
+  const help = screen.getByText('Mask placement help').closest('details')!;
+  expect(help).not.toHaveAttribute('open');
+  expect(screen.getByText(/Shift for finer steps/i)).not.toBeVisible();
+  fireEvent.click(screen.getByText('Mask placement help'));
   expect(screen.getByText(/Shift for finer steps/i)).toBeVisible();
   expect(screen.getByText(/overlay shows the selected mask/i)).toBeVisible();
   await screen.findByTestId('linear-gradient-preview');
@@ -49,27 +53,27 @@ it('selects, stages names/exposure, toggles flags, deletes and resets only the m
   fireEvent.click(screen.getByRole('button', { name: 'Delete mask' })); expect(p.onChange).toHaveBeenLastCalledWith({ version: 1, items: [a] }); apply();
   expect(select).toHaveValue(a.id);
   fireEvent.click(screen.getByRole('button', { name: 'Reset masks' })); expect(p.onChange).toHaveBeenLastCalledWith({ version: 1, items: [] });
-  expect(a.name).toBe('Gradient 1'); expect(b.name).toBe('Gradient 2'); expect(b.exposure).toBe(-1);
+  expect(a.name).toBe('Linear mask 1'); expect(b.name).toBe('Linear mask 2'); expect(b.exposure).toBe(-1);
 });
 
 it('adds and selects up to eight independent masks and allows add again after delete', async () => {
   vi.spyOn(api, 'preview').mockResolvedValue(rendered('a')); const p = props();
   const mounted = render(<LinearGradientDialog {...p} />);
   for (let i = 0; i < 8; i++) {
-    fireEvent.click(screen.getByRole('button', { name: 'Add linear gradient' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add linear mask' }));
     p.adjustments = { ...p.adjustments, local_masks: vi.mocked(p.onChange).mock.lastCall![0] }; mounted.rerender(<LinearGradientDialog {...p} />);
     expect(screen.getByRole('combobox', { name: 'Local adjustment' })).toHaveValue(p.adjustments.local_masks!.items[i].id);
   }
-  expect(screen.getByRole('button', { name: 'Add linear gradient' })).toBeDisabled(); expect(p.adjustments.local_masks!.items).toHaveLength(8);
+  expect(screen.getByRole('button', { name: 'Add linear mask' })).toBeDisabled(); expect(p.adjustments.local_masks!.items).toHaveLength(8);
   fireEvent.click(screen.getByRole('button', { name: 'Delete mask' }));
   p.adjustments = { ...p.adjustments, local_masks: vi.mocked(p.onChange).mock.lastCall![0] }; mounted.rerender(<LinearGradientDialog {...p} />);
-  expect(screen.getByRole('button', { name: 'Add linear gradient' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Add linear mask' })).toBeEnabled();
   await screen.findByTestId('linear-gradient-preview');
 });
 
 it.each([
-  ['Gradient start X (%)', '20', 'start', 'x', .2], ['Gradient start Y (%)', '80', 'start', 'y', .8],
-  ['Gradient end X (%)', '75', 'end', 'x', .75], ['Gradient end Y (%)', '25', 'end', 'y', .25],
+  ['Linear mask start X (%)', '20', 'start', 'x', .2], ['Linear mask start Y (%)', '80', 'start', 'y', .8],
+  ['Linear mask end X (%)', '75', 'end', 'x', .75], ['Linear mask end Y (%)', '25', 'end', 'y', .25],
 ] as const)('stages and commits %s through the shared validator', async (label, value, endpoint, axis, expected) => {
   vi.spyOn(api, 'preview').mockResolvedValue(rendered('a')); const p = props(); const mask = createLinearMask([]); p.adjustments.local_masks = { version: 1, items: [mask] };
   render(<LinearGradientDialog {...p} />); const field = screen.getByRole('spinbutton', { name: label });
@@ -78,7 +82,7 @@ it.each([
   await screen.findByTestId('linear-gradient-preview');
 });
 
-it.each([['Mask name', ''], ['Mask name', 'x'.repeat(81)], ['Mask exposure (EV)', '4.1'], ['Mask exposure (EV)', ''], ['Gradient start X (%)', '-1'], ['Gradient start Y (%)', '35']])('rejects invalid %s=%s and restores its canonical value', async (label, value) => {
+it.each([['Mask name', ''], ['Mask name', 'x'.repeat(81)], ['Mask exposure (EV)', '4.1'], ['Mask exposure (EV)', ''], ['Linear mask start X (%)', '-1'], ['Linear mask start Y (%)', '35']])('rejects invalid %s=%s and restores its canonical value', async (label, value) => {
   vi.spyOn(api, 'preview').mockResolvedValue(rendered('a')); const p = props(); p.adjustments.local_masks = { version: 1, items: [createLinearMask([])] };
   render(<LinearGradientDialog {...p} />); const field = screen.getByRole(label === 'Mask name' ? 'textbox' : 'spinbutton', { name: label });
   const original = (field as HTMLInputElement).value;
@@ -89,10 +93,10 @@ it.each([['Mask name', ''], ['Mask name', 'x'.repeat(81)], ['Mask exposure (EV)'
 
 it('provides numeric whole-gradient translation without changing its separation', async () => {
   vi.spyOn(api, 'preview').mockResolvedValue(rendered('a')); const p = props(); p.adjustments.local_masks = { version: 1, items: [createLinearMask([])] };
-  render(<LinearGradientDialog {...p} />); const x = screen.getByRole('spinbutton', { name: 'Gradient center X (%)' });
+  render(<LinearGradientDialog {...p} />); const x = screen.getByRole('spinbutton', { name: 'Linear mask center X (%)' });
   fireEvent.change(x, { target: { value: '75' } }); fireEvent.blur(x);
   expect(p.onChange).toHaveBeenLastCalledWith({ version: 1, items: [expect.objectContaining({ start: { x: .75, y: .65 }, end: { x: .75, y: .35 } })] });
-  const y = screen.getByRole('spinbutton', { name: 'Gradient center Y (%)' });
+  const y = screen.getByRole('spinbutton', { name: 'Linear mask center Y (%)' });
   fireEvent.change(y, { target: { value: '60' } }); fireEvent.blur(y);
   const moved = vi.mocked(p.onChange).mock.lastCall![0].items[0]; expect(moved.start.y).toBeCloseTo(.75); expect(moved.end.y).toBeCloseTo(.45);
   await screen.findByTestId('linear-gradient-preview');
@@ -109,7 +113,7 @@ it.each(['disabled', 'history', 'photo', 'Escape'] as const)('discards staged fi
   fireEvent.blur(field); expect(p.onChange).not.toHaveBeenCalled();
   if (transition === 'disabled') {
     for (const control of [...screen.getAllByRole('spinbutton'), ...screen.getAllByRole('checkbox'), ...screen.getAllByRole('combobox')]) expect(control).toBeDisabled();
-    for (const name of ['Undo', 'Redo', 'Add linear gradient', 'Delete mask', 'Reset masks']) expect(screen.getByRole('button', { name })).toBeDisabled();
+    for (const name of ['Undo', 'Redo', 'Add linear mask', 'Delete mask', 'Reset masks']) expect(screen.getByRole('button', { name })).toBeDisabled();
   } else {
     fireEvent.click(screen.getByRole('button', { name: 'Undo' })); expect(p.onUndo).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole('button', { name: 'Redo' })); expect(p.onRedo).toHaveBeenCalledOnce();
@@ -124,7 +128,7 @@ it('debounces ten rapid keyboard commits into one latest locating request while 
   const mounted = render(<LinearGradientDialog {...p} />);
   await act(async () => {}); fireEvent.load(screen.getByTestId('linear-gradient-preview'));
   preview.mockClear();
-  const handle = screen.getByRole('button', { name: 'Move gradient start' });
+  const handle = screen.getByRole('button', { name: 'Move linear mask start' });
   for (let i = 0; i < 10; i++) {
     fireEvent.keyDown(handle, { key: 'ArrowRight' });
     p.adjustments = { ...p.adjustments, local_masks: vi.mocked(p.onChange).mock.lastCall![0] };
@@ -145,9 +149,9 @@ it('preserves the same-photo canvas and coalesces the latest edit behind physica
   vi.spyOn(api, 'preview').mockImplementation((_id, _adjustments, signal) => new Promise(resolve => requests.push({ resolve, signal })));
   const p = props(); p.adjustments.local_masks = { version: 1, items: [createLinearMask([])] }; const mounted = render(<LinearGradientDialog {...p} />);
   await act(async () => requests[0].resolve(rendered('a')));
-  const canvas = screen.getByRole('region', { name: 'Linear gradient canvas' }); const handle = screen.getByRole('button', { name: 'Move gradient end' }); handle.focus();
+  const canvas = screen.getByRole('region', { name: 'Linear mask canvas' }); const handle = screen.getByRole('button', { name: 'Move linear mask end' }); handle.focus();
   mounted.rerender(<LinearGradientDialog {...p} adjustments={{ ...p.adjustments, exposure: 1 }} />);
-  expect(screen.getByRole('region', { name: 'Linear gradient canvas' })).toBe(canvas); expect(handle).toHaveFocus();
+  expect(screen.getByRole('region', { name: 'Linear mask canvas' })).toBe(canvas); expect(handle).toHaveFocus();
   expect(screen.getByRole('status')).toHaveTextContent(/updating/i);
   await act(async () => vi.advanceTimersByTime(250)); expect(requests).toHaveLength(2);
   for (let exposure = 2; exposure <= 10; exposure++) {
@@ -161,7 +165,7 @@ it('preserves the same-photo canvas and coalesces the latest edit behind physica
   expect(api.preview).toHaveBeenLastCalledWith('a', { ...p.adjustments, exposure: 10, frame: identityFrame() }, expect.any(AbortSignal));
   await act(async () => requests[2].resolve(rendered('latest')));
   expect(screen.getByTestId('linear-gradient-preview')).toHaveAttribute('src', rendered('latest').image);
-  expect(screen.getByRole('region', { name: 'Linear gradient canvas' })).toBe(canvas);
+  expect(screen.getByRole('region', { name: 'Linear mask canvas' })).toBe(canvas);
 });
 
 it.each(['id', 'record_token', 'disabled'] as const)('aborts and rejects preview responses after a %s transition, including abort-ignoring mocks', async transition => {
@@ -228,7 +232,7 @@ it.each(['Done', 'Close dialog', 'cancel'] as const)('explicit %s aborts active 
   if (close === 'cancel') fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true })); else fireEvent.click(screen.getByRole('button', { name: close }));
   expect(p.onClose).toHaveBeenCalledOnce(); expect(signal?.aborted).toBe(true);
   await act(async () => resolve(rendered('late'))); expect(screen.queryByTestId('linear-gradient-preview')).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'Add linear gradient' })); expect(p.onChange).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Add linear mask' })); expect(p.onChange).not.toHaveBeenCalled();
 });
 
 it('shows preview errors with explicit retry and never substitutes a previous photo', async () => {
@@ -245,12 +249,12 @@ it('shows preview errors with explicit retry and never substitutes a previous ph
 it('recovers an image decode failure explicitly without remounting the same-photo canvas', async () => {
   const preview = vi.spyOn(api, 'preview').mockResolvedValueOnce(rendered('broken')).mockResolvedValueOnce(rendered('decoded'));
   render(<LinearGradientDialog {...props()} />); const picture = await screen.findByTestId('linear-gradient-preview');
-  const canvas = screen.getByRole('region', { name: 'Linear gradient canvas' }); fireEvent.error(picture);
+  const canvas = screen.getByRole('region', { name: 'Linear mask canvas' }); fireEvent.error(picture);
   expect(screen.getByRole('alert')).toHaveTextContent(/could not display/i); expect(canvas).toHaveAttribute('aria-disabled', 'true');
   fireEvent.click(screen.getByRole('button', { name: 'Retry mask preview' }));
   await act(async () => {});
   expect(screen.getByTestId('linear-gradient-preview')).toHaveAttribute('src', rendered('decoded').image);
-  expect(screen.getByRole('region', { name: 'Linear gradient canvas' })).toBe(canvas); expect(preview).toHaveBeenCalledTimes(2);
+  expect(screen.getByRole('region', { name: 'Linear mask canvas' })).toBe(canvas); expect(preview).toHaveBeenCalledTimes(2);
 });
 
 it('retries identical image URLs with a fresh decode attempt while retaining the SVG and gating placement', async () => {
@@ -258,7 +262,7 @@ it('retries identical image URLs with a fresh decode attempt while retaining the
   const p = props(); p.adjustments.local_masks = { version: 1, items: [createLinearMask([])] };
   render(<LinearGradientDialog {...p} />);
   const picture = await screen.findByTestId('linear-gradient-preview');
-  const canvas = screen.getByRole('region', { name: 'Linear gradient canvas' });
+  const canvas = screen.getByRole('region', { name: 'Linear mask canvas' });
   expect(canvas).toHaveAttribute('aria-disabled', 'true');
   fireEvent.load(picture); expect(canvas).toHaveAttribute('aria-disabled', 'false');
   fireEvent.error(picture); expect(screen.getByRole('alert')).toHaveTextContent(/could not display/i);
@@ -270,7 +274,7 @@ it('retries identical image URLs with a fresh decode attempt while retaining the
   const retried = screen.getByTestId('linear-gradient-preview');
   expect(preview).toHaveBeenCalledTimes(2); expect(retried).not.toBe(picture);
   expect(retried).toHaveAttribute('src', picture.getAttribute('src'));
-  expect(screen.getByRole('region', { name: 'Linear gradient canvas' })).toBe(canvas);
+  expect(screen.getByRole('region', { name: 'Linear mask canvas' })).toBe(canvas);
   expect(canvas).toHaveAttribute('aria-disabled', 'true');
   fireEvent.load(picture); expect(canvas).toHaveAttribute('aria-disabled', 'true');
   fireEvent.error(retried); expect(screen.getByRole('alert')).toHaveTextContent(/could not display/i);
@@ -293,7 +297,7 @@ it.each(['id', 'record_token', 'disabled', 'close'] as const)('fences stale imag
   fireEvent.load(oldPicture);
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   await act(async () => {});
-  const canvas = screen.getByRole('region', { name: 'Linear gradient canvas' });
+  const canvas = screen.getByRole('region', { name: 'Linear mask canvas' });
   expect(canvas).toHaveAttribute('aria-disabled', 'true');
   if (transition === 'id' || transition === 'record_token') {
     expect(preview).toHaveBeenCalledTimes(2);
@@ -308,7 +312,7 @@ function pointerSurface() {
   fireEvent.load(screen.getByTestId('linear-gradient-preview'));
   class TestPointer extends MouseEvent { readonly pointerId = 1; readonly isPrimary = true; }
   vi.stubGlobal('PointerEvent', TestPointer);
-  const svg = screen.getByRole('region', { name: 'Linear gradient canvas' }) as unknown as SVGSVGElement;
+  const svg = screen.getByRole('region', { name: 'Linear mask canvas' }) as unknown as SVGSVGElement;
   svg.setPointerCapture = vi.fn(); svg.releasePointerCapture = vi.fn(); svg.hasPointerCapture = () => true;
   svg.getScreenCTM = () => ({ inverse: () => ({}) }) as DOMMatrix;
   svg.createSVGPoint = () => ({ x: 0, y: 0, matrixTransform(this: { x: number; y: number }) { return this; } }) as unknown as DOMPoint;
@@ -348,7 +352,7 @@ it.each(['before', 'after'] as const)('retains an active same-photo drag through
   await act(async () => requests[1].resolve(rendered('replacement')));
   const replacement = screen.getByTestId('linear-gradient-preview');
   expect(replacement).not.toBe(picture);
-  expect(screen.getByRole('region', { name: 'Linear gradient canvas' })).toBe(svg);
+  expect(screen.getByRole('region', { name: 'Linear mask canvas' })).toBe(svg);
   expect(screen.getByTestId('linear-gradient-start')).toBe(handle);
   expect(handle).toHaveFocus();
   // A normal replacement decode must not release capture or erase the local draft.
@@ -406,7 +410,7 @@ it.each(['API', 'decode'] as const)('cancels the active drag on replacement %s f
   await act(async () => requests[2].resolve(rendered('same')));
   const retried = screen.getByTestId('linear-gradient-preview');
   expect(retried).not.toBe(failed); expect(retried).toHaveAttribute('src', failed.getAttribute('src'));
-  expect(screen.getByRole('region', { name: 'Linear gradient canvas' })).toBe(svg);
+  expect(screen.getByRole('region', { name: 'Linear mask canvas' })).toBe(svg);
   fireEvent.load(failed); fireEvent.error(failed);
   expect(svg).toHaveAttribute('aria-disabled', 'true');
   fireEvent.pointerDown(screen.getByTestId('linear-gradient-start'), { clientX: 100, clientY: 65, button: 0 });
@@ -438,7 +442,7 @@ it.each(['id', 'record_token', 'dimensions', 'disabled', 'close', 'unmount'] as 
   if (transition === 'close' || transition === 'unmount') return;
   if (transition === 'disabled') { p.disabled = false; mounted.rerender(<LinearGradientDialog {...p} />); }
   await act(async () => requests[2].resolve(rendered('next')));
-  const nextSvg = screen.getByRole('region', { name: 'Linear gradient canvas' });
+  const nextSvg = screen.getByRole('region', { name: 'Linear mask canvas' });
   expect(nextSvg).toHaveAttribute('aria-disabled', 'true');
   fireEvent.load(stale); fireEvent.error(stale);
   expect(nextSvg).toHaveAttribute('aria-disabled', 'true');
@@ -523,7 +527,7 @@ it('locates the whole upright corrected photograph with current edits and adds o
   await screen.findByTestId('linear-gradient-preview');
   expect(preview).toHaveBeenCalledExactlyOnceWith('a', { ...p.adjustments, frame: identityFrame() }, expect.any(AbortSignal));
   expect(screen.getByText(/crop and rotation remain applied in Develop and export/i)).toBeVisible();
-  fireEvent.click(screen.getByRole('button', { name: 'Add linear gradient' }));
-  expect(p.onChange).toHaveBeenCalledExactlyOnceWith({ version: 1, items: [expect.objectContaining({ name: 'Gradient 1', exposure: -1, start: { x: .5, y: .65 }, end: { x: .5, y: .35 }, enabled: true, inverted: false })] });
+  fireEvent.click(screen.getByRole('button', { name: 'Add linear mask' }));
+  expect(p.onChange).toHaveBeenCalledExactlyOnceWith({ version: 1, items: [expect.objectContaining({ name: 'Linear mask 1', exposure: -1, start: { x: .5, y: .65 }, end: { x: .5, y: .35 }, enabled: true, inverted: false })] });
   expect(p.adjustments.local_masks?.items).toEqual([]);
 });

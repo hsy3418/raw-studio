@@ -36,9 +36,10 @@ it('opens Local adjustments on the upright unframed source while retaining all c
   const image = photo(); image.adjustments = { ...defaults(), local_masks: masks(), exposure: 1, frame: { ...identityFrame(), rotation: 90, crop: { x: .2, y: .1, width: .5, height: .6 } } };
   const fetchMock = server([image]); render(<App />); await screen.findByTestId('photo-preview');
   expect(within(screen.getByRole('complementary', { name: 'Develop adjustments' })).getByRole('button', { name: 'Local adjustments' })).toBeEnabled();
+  expect(screen.getByText('Linear and radial exposure masks for selected parts of the photograph.')).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: 'Local adjustments' }));
   const dialog = await screen.findByRole('dialog', { name: 'Local adjustments' });
-  expect(within(dialog).getByRole('button', { name: 'Add linear gradient' })).toBeEnabled();
+  expect(within(dialog).getByRole('button', { name: 'Add linear mask' })).toBeEnabled();
   await screen.findByTestId('linear-gradient-preview');
   const request = fetchMock.mock.calls.filter(([url]) => url.endsWith('/preview')).at(-1)!;
   expect(JSON.parse(request[1]!.body as string)).toEqual({ ...image.adjustments, frame: identityFrame() });
@@ -49,6 +50,23 @@ it('opens Local adjustments on the upright unframed source while retaining all c
 });
 
 
+it.each(['Done', 'Close dialog', 'Escape'])('restores the explicitly captured local-mask opener after %s when disabling it blurs native focus', async closing => {
+  server(); render(<App />); await screen.findByTestId('photo-preview');
+  const opener = screen.getByRole('button', { name: 'Local adjustments' }); opener.focus();
+  const setAttribute = opener.setAttribute.bind(opener);
+  // Chromium 147 blurs a focused button synchronously when React disables it.
+  vi.spyOn(opener, 'setAttribute').mockImplementation((name, value) => {
+    if (name === 'disabled') opener.blur(); setAttribute(name, value);
+  });
+  fireEvent.click(opener);
+  const dialog = await screen.findByRole('dialog', { name: 'Local adjustments' });
+  expect(opener).toBeDisabled();
+  if (closing === 'Escape') fireEvent(dialog, new Event('cancel', { cancelable: true }));
+  else fireEvent.click(within(dialog).getByRole('button', { name: closing }));
+  expect(screen.queryByRole('dialog', { name: 'Local adjustments' })).not.toBeInTheDocument();
+  expect(opener).toBeEnabled(); expect(opener).toHaveFocus();
+});
+
 // jsdom lacks SVG geometry and pointer capture; exercise the actual component/editor path.
 class TestPointerEvent extends MouseEvent {
   readonly pointerId: number; readonly isPrimary: boolean;
@@ -58,7 +76,7 @@ function surface() {
   // jsdom does not decode image data URLs or emit the browser load event.
   fireEvent.load(screen.getByTestId('linear-gradient-preview'));
   vi.stubGlobal('PointerEvent', TestPointerEvent);
-  const svg = screen.getByRole('region', { name: 'Linear gradient canvas' }) as unknown as SVGSVGElement;
+  const svg = screen.getByRole('region', { name: 'Linear mask canvas' }) as unknown as SVGSVGElement;
   svg.setPointerCapture = vi.fn(); svg.releasePointerCapture = vi.fn(); svg.hasPointerCapture = () => true;
   svg.getScreenCTM = () => ({ inverse: () => ({ scale: 2, x: 20, y: 30 }) }) as unknown as DOMMatrix;
   svg.createSVGPoint = () => {
@@ -148,7 +166,7 @@ it.each(['photo', 'record token'] as const)('replaces the modal surface and canc
   });
   await screen.findByTestId('linear-gradient-preview');
   expect(screen.getByRole('dialog', { name: 'Local adjustments' })).not.toBe(oldDialog);
-  expect(screen.getByRole('region', { name: 'Linear gradient canvas' })).not.toBe(canvas);
+  expect(screen.getByRole('region', { name: 'Linear mask canvas' })).not.toBe(canvas);
   fireEvent.pointerUp(canvas, { clientX: 300, clientY: 180 });
   expect(change).not.toHaveBeenCalled();
   expect(editor.getSnapshot().adjustments?.local_masks).toEqual(masks());
@@ -162,8 +180,8 @@ it('routes add, staged metadata and reset through one group patch with modal und
   render(<App />); await screen.findByTestId('photo-preview');
   fireEvent.click(screen.getByRole('button', { name: 'Local adjustments' }));
   const dialog = within(screen.getByRole('dialog', { name: 'Local adjustments' }));
-  fireEvent.click(dialog.getByRole('button', { name: 'Add linear gradient' }));
-  fireEvent.click(dialog.getByRole('button', { name: 'Add linear gradient' }));
+  fireEvent.click(dialog.getByRole('button', { name: 'Add linear mask' }));
+  fireEvent.click(dialog.getByRole('button', { name: 'Add linear mask' }));
   expect(change).toHaveBeenCalledTimes(2);
   expect(dialog.getByRole('combobox', { name: 'Local adjustment' }).querySelectorAll('option')).toHaveLength(2);
   change.mockClear();
@@ -172,7 +190,7 @@ it('routes add, staged metadata and reset through one group patch with modal und
   fireEvent.keyDown(name, { key: 'Enter' }); fireEvent.blur(name);
   expect(change).toHaveBeenCalledTimes(1);
   expect(name).toHaveValue('Foreground');
-  for (const [label, value] of [['Mask exposure (EV)', '-2'], ['Gradient start X (%)', '25']]) {
+  for (const [label, value] of [['Mask exposure (EV)', '-2'], ['Linear mask start X (%)', '25']]) {
     const field = dialog.getByRole('spinbutton', { name: label });
     fireEvent.change(field, { target: { value } }); fireEvent.blur(field);
   }

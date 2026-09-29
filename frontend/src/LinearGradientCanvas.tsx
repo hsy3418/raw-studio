@@ -7,6 +7,21 @@ export interface LinearGradientCanvasProps {
 }
 export function LinearGradientCanvas({ mask, width, height, src, filename, disabled, overlay, onChange, identity, revision, onPreviewError, onPreviewLoad, previewAttempt = 0 }: LinearGradientCanvasProps) {
   const id = useId();
+  const canvas = useRef<SVGSVGElement>(null);
+  const [handleScale, setHandleScale] = useState(width / 640);
+  useLayoutEffect(() => {
+    const svg = canvas.current;
+    if (!svg) return;
+    const resize = () => {
+      const transform = svg.getScreenCTM?.();
+      const scale = transform ? Math.hypot(transform.a, transform.b) : 0;
+      if (Number.isFinite(scale) && scale > 0) setHandleScale(1 / scale);
+    };
+    resize();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(resize); observer.observe(svg);
+    return () => observer.disconnect();
+  }, [width, height]);
   const [draft, setDraft] = useState<LocalMask | null>(null);
   const drag = useRef<{ pointerId: number; original: LocalMask; handle: GradientHandle; origin: Point; inverse: DOMMatrix; svg: SVGSVGElement; identity: string; revision: string } | null>(null);
   function release() {
@@ -73,7 +88,12 @@ export function LinearGradientCanvas({ mask, width, height, src, filename, disab
     const result = moveLinearMask(mask, handle, point);
     if (JSON.stringify(result) !== JSON.stringify(mask)) onChange(result);
   }
-  return <svg className="linear-gradient-canvas" viewBox={`0 0 ${width} ${height}`} role="region" aria-label="Linear gradient canvas" aria-disabled={disabled}
+  const ellipse = visible?.kind === 'radial' && geometry ? {
+    cx: (geometry.start.x + geometry.end.x) / 2, cy: (geometry.start.y + geometry.end.y) / 2,
+    rx: (geometry.end.x - geometry.start.x) / 2, ry: (geometry.end.y - geometry.start.y) / 2,
+    feather: visible.feather,
+  } : null;
+  return <svg ref={canvas} className="linear-gradient-canvas" viewBox={`0 0 ${width} ${height}`} role="region" aria-label={ellipse ? 'Radial mask canvas' : 'Linear mask canvas'} aria-disabled={disabled}
     onPointerDown={start} onPointerMove={event => { const result = next(event); if (result) setDraft(result); }} onPointerUp={finish}
     onPointerCancel={event => { if (drag.current?.pointerId === event.pointerId) cancel(); }} onLostPointerCapture={event => { if (drag.current?.pointerId === event.pointerId) cancel(); }}>
     <foreignObject width={width} height={height} pointerEvents="none">
@@ -82,21 +102,27 @@ export function LinearGradientCanvas({ mask, width, height, src, filename, disab
     {mask && geometry && <>
       <defs>
         <clipPath id={`${id}-clip`}><rect width={width} height={height} /></clipPath>
-        <linearGradient id={`${id}-weight`} gradientUnits="userSpaceOnUse" x1={geometry.start.x} y1={geometry.start.y} x2={geometry.end.x} y2={geometry.end.y}>
+        {ellipse ? <radialGradient id={`${id}-weight`} gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform={`translate(${ellipse.cx} ${ellipse.cy}) scale(${ellipse.rx} ${ellipse.ry})`}>
+          <stop offset={1 - ellipse.feather} stopColor="#ff4578" stopOpacity={mask.inverted ? 0 : .45} />
+          <stop offset="1" stopColor="#ff4578" stopOpacity={mask.inverted ? .45 : 0} />
+        </radialGradient> : <linearGradient id={`${id}-weight`} gradientUnits="userSpaceOnUse" x1={geometry.start.x} y1={geometry.start.y} x2={geometry.end.x} y2={geometry.end.y}>
           <stop offset="0" stopColor="#ff4578" stopOpacity={mask.inverted ? .45 : 0} />
           <stop offset="1" stopColor="#ff4578" stopOpacity={mask.inverted ? 0 : .45} />
-        </linearGradient>
+        </linearGradient>}
       </defs>
       <g clipPath={`url(#${id}-clip)`} pointerEvents="none">
         {overlay && mask.enabled && mask.exposure !== 0 && <rect data-testid="linear-gradient-overlay" width={width} height={height} fill={`url(#${id}-weight)`} />}
-        {geometry.boundaries.map(([a, b], index) => <line key={index} data-boundary={(index === 0) !== mask.inverted ? 'zero' : 'full'} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="gradient-boundary" vectorEffect="non-scaling-stroke" />)}
-        <line data-testid="linear-gradient-axis" x1={geometry.start.x} y1={geometry.start.y} x2={geometry.end.x} y2={geometry.end.y} className="gradient-axis" vectorEffect="non-scaling-stroke" />
+        {!ellipse && geometry.boundaries.map(([a, b], index) => <line key={index} data-boundary={(index === 0) !== mask.inverted ? 'zero' : 'full'} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="gradient-boundary" vectorEffect="non-scaling-stroke" />)}
+        {ellipse ? <>
+          <rect x={geometry.start.x} y={geometry.start.y} width={ellipse.rx * 2} height={ellipse.ry * 2} fill="none" className="gradient-boundary" vectorEffect="non-scaling-stroke" />
+          {[1, 1 - ellipse.feather].map((radius, index) => <ellipse key={index} data-testid={`radial-boundary-${index}`} cx={ellipse.cx} cy={ellipse.cy} rx={ellipse.rx * radius} ry={ellipse.ry * radius} fill="none" className="gradient-axis" vectorEffect="non-scaling-stroke" />)}
+        </> : <line data-testid="linear-gradient-axis" x1={geometry.start.x} y1={geometry.start.y} x2={geometry.end.x} y2={geometry.end.y} className="gradient-axis" vectorEffect="non-scaling-stroke" />}
       </g>
       {(['start', 'end', 'translate'] as const).map(handle => {
         const point = handle === 'translate' ? { x: (geometry.start.x + geometry.end.x) / 2, y: (geometry.start.y + geometry.end.y) / 2 } : geometry[handle];
-        return <g key={handle} onKeyDown={event => keyboard(event, handle)} role="button" tabIndex={disabled ? -1 : 0} aria-disabled={disabled} aria-label={handle === 'translate' ? 'Move gradient' : `Move gradient ${handle}`} data-handle={handle} data-testid={`linear-gradient-${handle}`} className="gradient-handle">
-          <circle cx={point.x} cy={point.y} r={Math.max(width, height) * .012} fill="transparent" stroke="transparent" strokeWidth="28" vectorEffect="non-scaling-stroke" />
-          <circle cx={point.x} cy={point.y} r={Math.max(width, height) * .008} className="gradient-handle-dot" vectorEffect="non-scaling-stroke" pointerEvents="none" />
+        return <g key={handle} onKeyDown={event => keyboard(event, handle)} role="button" tabIndex={disabled ? -1 : 0} aria-disabled={disabled} aria-label={ellipse ? handle === 'translate' ? 'Move radial mask' : handle === 'start' ? 'Resize radial mask top-left' : 'Resize radial mask bottom-right' : handle === 'translate' ? 'Move linear mask' : `Move linear mask ${handle}`} data-handle={handle} data-testid={`linear-gradient-${handle}`} className="gradient-handle">
+          <circle cx={point.x} cy={point.y} r={Math.max(Math.max(width, height) * .012, 22 * handleScale)} fill="transparent" stroke="transparent" strokeWidth="0" vectorEffect="non-scaling-stroke" />
+          <circle cx={point.x} cy={point.y} r={Math.max(Math.max(width, height) * .008, 8 * handleScale)} className="gradient-handle-dot" vectorEffect="non-scaling-stroke" pointerEvents="none" />
         </g>;
       })}
     </>}

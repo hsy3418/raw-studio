@@ -1,5 +1,7 @@
 # Local masks v1 — linear exposure slice of #13
 
+This records the original linear slice. The subsequent additive radial kind, ellipse/feather contract and its separate local verification are in [RADIAL-MASKS.md](RADIAL-MASKS.md). Shared rendering, lifecycle, persistence and export contracts below remain in force.
+
 Status: implemented contract for the linear-gradient slice; final evidence is recorded in [verification](LOCAL-MASKS-VERIFICATION.md). Baseline `ff74d63f50984b34db9c91382d1070ef32ba00bc` has the same tracked tree as verified recovery commit `1dfb67d` (1,809 backend / 1,196 frontend / 146 browser / 28 worker tests; Linux/macOS CI). Browser RED: visible Import → actual file chooser → Develop → missing Local adjustments button, `/tmp/raw-gradient-baseline-red.log`. Six real import/layout baseline observations are saved separately. No writers ran before these checks.
 
 ## Finite scope
@@ -39,10 +41,12 @@ App button **Local adjustments** opens dialog **Local adjustments**. Use dedicat
 Props for `LinearGradientDialog`:
 `{image:ImageRecord,adjustments:Adjustments,disabled:boolean,canUndo:boolean,canRedo:boolean,onChange:(masks:LocalMasks)=>void,onUndo:()=>void,onRedo:()=>void,onClose:()=>void}`.
 
-- combobox Local adjustment; button Add linear gradient.
+- combobox Local adjustment; button Add linear mask; button Add radial mask.
 - textbox Mask name; checkboxes Mask enabled, Invert mask, Show mask overlay.
-- spinbutton Mask exposure (EV); spinbuttons Gradient start X (%), Gradient start Y (%), Gradient end X (%), Gradient end Y (%).
-- region Linear gradient canvas; handles/buttons Move gradient start, Move gradient end, Move gradient.
+- spinbutton Mask exposure (EV); spinbuttons Linear mask start X (%), Linear mask start Y (%), Linear mask end X (%), Linear mask end Y (%).
+- region Linear mask canvas; handles/buttons Move linear mask start, Move linear mask end, Move linear mask.
+- Radial equivalents: region Radial mask canvas; spinbuttons Radial mask start/end/center X/Y (%) and Radial mask feather (%); handles Resize radial mask top-left, Resize radial mask bottom-right, Move radial mask.
+- Short inline Feather and kind-specific Invert explanations use aria-describedby. Long placement help is collapsed; header and completion actions stay outside the scrolling body.
 - buttons Delete mask, Reset masks, Undo, Redo, Done, Retry mask preview.
 - testids linear-gradient-preview, linear-gradient-start, linear-gradient-end, linear-gradient-axis.
 

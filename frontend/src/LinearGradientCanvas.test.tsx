@@ -12,7 +12,7 @@ class TestPointerEvent extends MouseEvent {
 }
 function surface() {
   vi.stubGlobal('PointerEvent', TestPointerEvent);
-  const svg = screen.getByRole('region', { name: 'Linear gradient canvas' }) as unknown as SVGSVGElement;
+  const svg = screen.getByRole('region', { name: 'Linear mask canvas' }) as unknown as SVGSVGElement;
   svg.setPointerCapture = vi.fn(); svg.releasePointerCapture = vi.fn(); svg.hasPointerCapture = () => true;
   // Real screen->source conversion: 2x scaling plus (20,30) letterboxing.
   svg.getScreenCTM = () => ({ inverse: () => ({ scale: 2, x: 20, y: 30 }) }) as unknown as DOMMatrix;
@@ -127,21 +127,21 @@ it('keeps the manipulation surface and focus through a same-photo preview update
   const handle = screen.getByTestId('linear-gradient-start'); handle.focus();
   fireEvent.pointerDown(handle, { clientX: 220, clientY: 160, button: 0 });
   mounted.rerender(<LinearGradientCanvas {...p} src="data:image/jpeg;base64,b" />);
-  expect(screen.getByRole('region', { name: 'Linear gradient canvas' })).toBe(svg); expect(handle).toHaveFocus();
+  expect(screen.getByRole('region', { name: 'Linear mask canvas' })).toBe(svg); expect(handle).toHaveFocus();
   fireEvent.pointerUp(svg, { clientX: 260, clientY: 180 }); expect(p.onChange).toHaveBeenCalledOnce();
 });
 
 it('reverses overlay weights and zero/full boundaries on invert and hides neutral overlays', () => {
   const p = props(); const mounted = render(<LinearGradientCanvas {...p} />);
   mounted.rerender(<LinearGradientCanvas {...p} mask={{ ...p.mask!, inverted: true }} />);
-  const svg = screen.getByRole('region', { name: 'Linear gradient canvas' });
+  const svg = screen.getByRole('region', { name: 'Linear mask canvas' });
   const stops = svg.querySelectorAll('linearGradient stop'); expect(stops[0]).toHaveAttribute('stop-opacity', '0.45'); expect(stops[1]).toHaveAttribute('stop-opacity', '0');
   expect(svg.querySelectorAll('[data-boundary]')[0]).toHaveAttribute('data-boundary', 'full');
   expect(svg.querySelectorAll('[data-boundary]')[1]).toHaveAttribute('data-boundary', 'zero');
   for (const patch of [{ enabled: false }, { exposure: 0 }]) {
     mounted.rerender(<LinearGradientCanvas {...p} mask={{ ...p.mask!, ...patch }} />);
     expect(screen.queryByTestId('linear-gradient-overlay')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Move gradient start' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Move linear mask start' })).toBeInTheDocument();
   }
   mounted.rerender(<LinearGradientCanvas {...p} overlay={false} />);
   expect(screen.queryByTestId('linear-gradient-overlay')).not.toBeInTheDocument();
@@ -171,7 +171,7 @@ it('exposes a decoded HTML image for preview pixel inspection inside the canonic
 it('draws a source-metric weighted overlay, axis and perpendicular zero/full boundaries', () => {
   const p = props(); p.mask = { ...p.mask!, start: { x: .2, y: .2 }, end: { x: .8, y: .8 } };
   render(<LinearGradientCanvas {...p} />);
-  const svg = screen.getByRole('region', { name: 'Linear gradient canvas' });
+  const svg = screen.getByRole('region', { name: 'Linear mask canvas' });
   expect(svg).toHaveAttribute('viewBox', '0 0 200 100');
   const gradient = svg.querySelector('linearGradient')!;
   expect(gradient).toHaveAttribute('gradientUnits', 'userSpaceOnUse');
@@ -181,5 +181,5 @@ it('draws a source-metric weighted overlay, axis and perpendicular zero/full bou
   expect(gradient.querySelectorAll('stop')[1]).toHaveAttribute('stop-opacity', '0.45');
   expect(screen.getByTestId('linear-gradient-axis')).toHaveAttribute('x1', '40');
   expect(svg.querySelectorAll('[data-boundary]')).toHaveLength(2);
-  for (const name of ['Move gradient start', 'Move gradient end', 'Move gradient']) expect(screen.getByRole('button', { name })).toHaveAttribute('tabindex', '0');
+  for (const name of ['Move linear mask start', 'Move linear mask end', 'Move linear mask']) expect(screen.getByRole('button', { name })).toHaveAttribute('tabindex', '0');
 });

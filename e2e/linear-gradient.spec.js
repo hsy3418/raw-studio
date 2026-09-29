@@ -26,7 +26,7 @@ async function importPhoto(page, owned, file) {
 }
 async function openMasks(page) {
   await page.getByRole('button', { name: 'Local adjustments', exact: true }).click();
-  await expect(dialog(page).getByRole('button', { name: 'Add linear gradient', exact: true })).toBeEnabled();
+  await expect(dialog(page).getByRole('button', { name: 'Add linear mask', exact: true })).toBeEnabled();
   return dialog(page);
 }
 async function number(d, name, value) {
@@ -64,7 +64,7 @@ test('linear mask changes decoded preview and PNG pixels while global exposure a
   const owned = [];
   try {
     const image = await importPhoto(page, owned); const d = await openMasks(page);
-    await d.getByRole('button', { name: 'Add linear gradient', exact: true }).click();
+    await d.getByRole('button', { name: 'Add linear mask', exact: true }).click();
     await expect.poll(async () => (await masks(request, image.id)).length).toBe(1);
     const preview = page.getByTestId('linear-gradient-preview');
     await expect.poll(async () => { const v = await photoBands(preview); return v.bottom - v.top; }).toBeGreaterThan(20);
@@ -91,7 +91,7 @@ for (const width of [1366,390]) test(`real gradient drag commits once, cancels s
   const owned=[]; await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
   try {
     const image = await importPhoto(page,owned); const d = await openMasks(page);
-    await d.getByRole('button', { name:'Add linear gradient',exact:true }).click();
+    await d.getByRole('button', { name:'Add linear mask',exact:true }).click();
     await expect.poll(async()=> (await masks(request,image.id)).length).toBe(1);
     const original=(await masks(request,image.id))[0];
     const handle=page.getByTestId('linear-gradient-start'); await handle.scrollIntoViewIfNeeded();
@@ -115,7 +115,7 @@ for (const width of [1366,390]) test(`real gradient drag commits once, cancels s
     expect((await masks(request,image.id))[0].start).toEqual(dragged.start);
     if(!await d.isVisible()) await openMasks(page);
     const name=d.getByRole('textbox',{name:'Mask name',exact:true});await name.fill('Sky');await name.press('Enter');
-    await d.getByRole('button',{name:'Add linear gradient',exact:true}).click();
+    await d.getByRole('button',{name:'Add linear mask',exact:true}).click();
     await expect.poll(async()=> (await masks(request,image.id)).length).toBe(2);
     await number(d,'Mask exposure (EV)',.5);await closeMasks(page);
     await expect.poll(async()=> (await masks(request,image.id))[1].exposure).toBe(.5);
@@ -136,7 +136,7 @@ test('failed mask save exports the current draft without falsely claiming it is 
   const owned=[];
   try{
     const image=await importPhoto(page,owned);await page.route(`**/api/images/${image.id}/adjustments`,route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({detail:'Injected mask save failure'})}));
-    const d=await openMasks(page);await d.getByRole('button',{name:'Add linear gradient',exact:true}).click();await closeMasks(page);
+    const d=await openMasks(page);await d.getByRole('button',{name:'Add linear mask',exact:true}).click();await closeMasks(page);
     await expect(page.getByTestId('save-status')).toHaveText('Save failed');
     const sent=page.waitForRequest(r=>new URL(r.url()).pathname==='/api/export/jobs'&&r.method()==='POST');
     const result=await singleExport(page,{format:'png'});const payload=(await sent).postDataJSON();
@@ -152,7 +152,7 @@ test('local preview failure is explicit and retry recovers without losing masks'
     const image=await importPhoto(page,owned);await page.route(`**/api/images/${image.id}/preview`,route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({detail:'Injected mask preview failure'})}));
     const d=await openMasks(page);await expect(d.getByRole('button',{name:'Retry mask preview',exact:true})).toBeVisible();
     await page.unroute(`**/api/images/${image.id}/preview`);await d.getByRole('button',{name:'Retry mask preview',exact:true}).click();
-    await expect(page.getByTestId('linear-gradient-preview')).toBeVisible();await d.getByRole('button',{name:'Add linear gradient',exact:true}).click();
+    await expect(page.getByTestId('linear-gradient-preview')).toBeVisible();await d.getByRole('button',{name:'Add linear mask',exact:true}).click();
     await expect.poll(async()=> (await masks(request,image.id)).length).toBe(1);
   }finally{await cleanup(page,request,owned);}
 });
@@ -160,7 +160,7 @@ test('local preview failure is explicit and retry recovers without losing masks'
 test('actual Canon CR2 retains masks and source bytes with cropped detail/export equality',async({page,request})=>{
   test.setTimeout(180000);const owned=[];const source=root+'test-data/cr2/single/1P5A4470.CR2';const original=await fs.readFile(source);const hash=createHash('sha256').update(original).digest('hex');
   try{
-    const image=await importPhoto(page,owned,source);expect(image.is_raw).toBe(true);const d=await openMasks(page);await d.getByRole('button',{name:'Add linear gradient',exact:true}).click();
+    const image=await importPhoto(page,owned,source);expect(image.is_raw).toBe(true);const d=await openMasks(page);await d.getByRole('button',{name:'Add linear mask',exact:true}).click();
     await expect.poll(async()=> (await masks(request,image.id)).length).toBe(1);await closeMasks(page);
     await page.getByRole('button',{name:'Frame',exact:true}).click();const frame=page.getByRole('dialog',{name:'Frame photograph',exact:true});await number(frame,'Crop width (%)',30);await number(frame,'Crop height (%)',30);await frame.getByRole('button',{name:'Done',exact:true}).click();
     await expect.poll(async()=> (await saved(request,image.id)).frame.crop.width).toBe(.3);await page.reload();
