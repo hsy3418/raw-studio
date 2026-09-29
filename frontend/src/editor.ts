@@ -700,7 +700,7 @@ export class Editor {
       const previous = this.sessions.get(image.id);
       if (previous && previous.generation === image.source?.generation && previous.token === recordToken(image)) continue;
       // IDs survive linked-source replacement; edit history and writers must not.
-      this.sessions.set(image.id, { token: recordToken(image), generation: image.source?.generation, persisted: structuredClone({ ...defaults(image.kind), ...image.adjustments }), present: { ...defaults(image.kind), ...image.adjustments }, past: [], future: [], version: 0, savedVersion: 0 });
+      this.sessions.set(image.id, { token: recordToken(image), generation: image.source?.generation, persisted: structuredClone({ ...defaults(image.kind), ...image.adjustments }), present: structuredClone({ ...defaults(image.kind), ...image.adjustments }), past: [], future: [], version: 0, savedVersion: 0 });
       if (!previous) continue;
       const selected = this.state.selectedId === image.id;
       const error = `${image.filename} was replaced. Its previous edit session and any unsaved edits were cleared to avoid applying them to a different original. Select the photograph again to edit the replacement.`;
@@ -720,20 +720,20 @@ export class Editor {
   change(patch: Partial<Adjustments>) {
     const session = this.sessions.get(this.state.selectedId ?? '');
     if (!session || this.stackBusy || this.state.switching || this.state.before) return;
-    const next = { ...session.present, ...patch };
+    const next = { ...session.present, ...structuredClone(patch) };
     if (JSON.stringify(next) === JSON.stringify(session.present)) return;
     session.past = [...session.past.slice(-99), session.present]; session.future = []; session.present = next;
     this.edited(session);
   }
   undo() {
-    if (this.stackBusy) return;
+    if (this.stackBusy || this.state.before) return;
     const session = this.sessions.get(this.state.selectedId ?? '');
     if (!session?.past.length) return;
     session.future.unshift(session.present); session.present = session.past.pop()!;
     this.edited(session);
   }
   redo() {
-    if (this.stackBusy) return;
+    if (this.stackBusy || this.state.before) return;
     const session = this.sessions.get(this.state.selectedId ?? '');
     if (!session?.future.length) return;
     session.past.push(session.present); session.present = session.future.shift()!;

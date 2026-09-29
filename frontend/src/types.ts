@@ -25,7 +25,14 @@ export interface Lens { profile: string | null; distortion: boolean; vignetting:
 export const identityLens = (): Lens => ({ profile: null, distortion: false, vignetting: false, tca: false });
 export interface Detail { luminance: number; color: number; sharpening: number }
 export const identityDetail = (): Detail => ({ luminance: 0, color: 0, sharpening: 0 });
+export interface LocalMask {
+  id: string; name: string; kind: 'linear'; enabled: boolean; inverted: boolean;
+  start: Point; end: Point; exposure: number;
+}
+export interface LocalMasks { version: 1; items: LocalMask[] }
+export const identityLocalMasks = (): LocalMasks => ({ version: 1, items: [] });
 export interface Adjustments {
+  local_masks?: LocalMasks;
   detail?: Detail;
   lens?: Lens;
   frame?: Frame;
@@ -35,7 +42,7 @@ export interface Adjustments {
   saturation: number; black_point: number; white_point: number; gamma: number;
   curve: Point[]; tone_mapping: 'none' | 'reinhard'; hdr_white_point: number;
 }
-export type Scalar = Exclude<keyof Adjustments, 'curve' | 'tone_mapping' | 'frame' | 'lens' | 'detail'>;
+export type Scalar = Exclude<keyof Adjustments, 'curve' | 'tone_mapping' | 'frame' | 'lens' | 'detail' | 'local_masks'>;
 export interface FolderPlace { id: string; name: string; path: string }
 export interface FolderBrowserListing {
   place: FolderPlace; directory: string; entries: { name: string; directory: string }[];
@@ -80,7 +87,7 @@ export interface DetailRegion {
   representation: 'edited' | 'before';
 }
 export const defaults = (kind?: ImageRecord['kind']): Adjustments => ({
-  frame: identityFrame(), lens: identityLens(), detail: identityDetail(),
+  frame: identityFrame(), lens: identityLens(), detail: identityDetail(), local_masks: identityLocalMasks(),
   white_balance_red: 1, white_balance_blue: 1, highlights: 0, shadows: 0,
   tone_mapping: kind === 'hdr' ? 'reinhard' : 'none', hdr_white_point: 4,
   exposure: 0, contrast: 0, temperature: 0, tint: 0, saturation: 0,

@@ -1,0 +1,37 @@
+@layer components {
+  .dialog:has(.linear-gradient-tool) { width: min(1180px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; padding: 22px; }
+  .linear-gradient-tool { display: grid; grid-template-columns: minmax(0, 1fr) 300px; align-items: start; gap: 18px 22px; }
+  .linear-gradient-preview-panel { display: flex; flex-direction: column; justify-content: center; align-items: center; min-width: 0; min-height: 240px; padding: 24px; background: #101512; border-radius: 6px; align-self: stretch; }
+  .linear-gradient-canvas { display: block; width: 100%; height: auto; max-height: 58dvh; overflow: visible; touch-action: none; user-select: none; }
+  .gradient-axis { stroke: white; stroke-width: 2; }
+  .gradient-boundary { stroke: white; stroke-width: 1; stroke-dasharray: 6 5; }
+  .gradient-handle { cursor: move; outline: none; touch-action: none; }
+  .gradient-handle-dot { fill: #fff; stroke: #18221c; stroke-width: 2; }
+  .gradient-handle[data-handle="start"] .gradient-handle-dot { fill: #18221c; stroke: #fff; }
+  .gradient-handle:focus-visible .gradient-handle-dot { stroke: #f7c756; stroke-width: 4; }
+  .gradient-handle[aria-disabled="true"] { cursor: default; opacity: .55; }
+  .linear-gradient-controls { display: grid; gap: 12px; min-width: 0; border: 0; padding: 0; margin: 0; }
+  .linear-gradient-controls legend { font-size: 12px; color: var(--secondary); margin-bottom: 10px; }
+  .linear-gradient-fields { display: grid; gap: 12px; }
+  .linear-gradient-tool label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--secondary); min-width: 0; }
+  .linear-gradient-tool select, .linear-gradient-tool input:not([type="checkbox"]) { width: 100%; min-width: 0; min-height: 36px; }
+  .linear-gradient-tool .gradient-checkbox { flex-direction: row; align-items: center; gap: 9px; min-height: 32px; }
+  .gradient-coordinate-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .gradient-coordinate-fields label { text-transform: capitalize; }
+  .linear-gradient-tool .panel-note { grid-column: 1 / -1; font-size: 12px; line-height: 1.5; color: var(--secondary); margin: 0; }
+  .linear-gradient-preview-panel > p { padding-top: 14px; font-size: 12px; color: var(--secondary); }
+  .linear-gradient-tool [role="alert"] { overflow-wrap: anywhere; }
+  .linear-gradient-tool .dialog-actions { grid-column: 1 / -1; margin: 0; padding-top: 14px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+}
+@layer responsive {
+  @media (max-width: 760px) {
+    .dialog:has(.linear-gradient-tool) { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); padding: 16px; }
+    .linear-gradient-tool { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .linear-gradient-preview-panel { min-height: 140px; padding: 22px; }
+    .linear-gradient-canvas { max-height: 42dvh; }
+    .linear-gradient-tool input:not([type="checkbox"]), .linear-gradient-tool select, .linear-gradient-tool button { min-height: 44px; font-size: 16px; }
+    .linear-gradient-tool .gradient-checkbox { min-height: 44px; }
+    .linear-gradient-tool .dialog-actions { gap: 8px; }
+    .linear-gradient-tool .dialog-actions button { flex: 1; }
+  }
+}

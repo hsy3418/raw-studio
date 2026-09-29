@@ -1,0 +1,149 @@
+{
+  "method": "actual file chooser; synthetic PNG, initial and exact-byte renamed duplicate; one observation per scenario/viewport/stage; Linux Chromium, not a RAW/Mac benchmark",
+  "samples": [
+    {
+      "stage": "before",
+      "viewport": {
+        "width": 1366,
+        "height": 900
+      },
+      "status": 201,
+      "milliseconds": 99.6,
+      "scrollY": 0,
+      "filenameBottom": 585.734375,
+      "filenameHit": true
+    },
+    {
+      "stage": "before",
+      "viewport": {
+        "width": 1366,
+        "height": 900
+      },
+      "status": 200,
+      "milliseconds": 46.9,
+      "scrollY": 0,
+      "filenameBottom": 585.734375,
+      "filenameHit": true
+    },
+    {
+      "stage": "before",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "status": 201,
+      "milliseconds": 67.8,
+      "scrollY": 0,
+      "filenameBottom": 575,
+      "filenameHit": true
+    },
+    {
+      "stage": "before",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "status": 200,
+      "milliseconds": 47.6,
+      "scrollY": 0,
+      "filenameBottom": 575,
+      "filenameHit": true
+    },
+    {
+      "stage": "before",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "status": 201,
+      "milliseconds": 77.0,
+      "scrollY": 0,
+      "filenameBottom": 826.5,
+      "filenameHit": true
+    },
+    {
+      "stage": "before",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "status": 200,
+      "milliseconds": 56.1,
+      "scrollY": 0,
+      "filenameBottom": 826.5,
+      "filenameHit": true
+    },
+    {
+      "stage": "after",
+      "viewport": {
+        "width": 1366,
+        "height": 900
+      },
+      "status": 201,
+      "milliseconds": 95.2,
+      "scrollY": 0,
+      "filenameBottom": 585.734375,
+      "filenameHit": true
+    },
+    {
+      "stage": "after",
+      "viewport": {
+        "width": 1366,
+        "height": 900
+      },
+      "status": 200,
+      "milliseconds": 46.0,
+      "scrollY": 0,
+      "filenameBottom": 585.734375,
+      "filenameHit": true
+    },
+    {
+      "stage": "after",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "status": 201,
+      "milliseconds": 65.1,
+      "scrollY": 0,
+      "filenameBottom": 575,
+      "filenameHit": true
+    },
+    {
+      "stage": "after",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "status": 200,
+      "milliseconds": 47.1,
+      "scrollY": 0,
+      "filenameBottom": 575,
+      "filenameHit": true
+    },
+    {
+      "stage": "after",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "status": 201,
+      "milliseconds": 65.2,
+      "scrollY": 0,
+      "filenameBottom": 826.5,
+      "filenameHit": true
+    },
+    {
+      "stage": "after",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "status": 200,
+      "milliseconds": 57.8,
+      "scrollY": 0,
+      "filenameBottom": 826.5,
+      "filenameHit": true
+    }
+  ]
+}

@@ -30,8 +30,11 @@ def complete_shape(value, template):
     elif isinstance(template, list):
         if not isinstance(value, list):
             raise ValueError("Expected a complete point list")  # noqa: TRY004 -- Pydantic validation
-        for item in value:
-            complete_shape(item, template[0])
+        # An empty default list has no exemplar; its typed model validates
+        # item fields/ranges below instead of inferring shape from element zero.
+        if template:
+            for item in value:
+                complete_shape(item, template[0])
 
 
 class EditTransfer(StrictModel):

@@ -57,6 +57,7 @@ class FrameRenderer:
         self.source = source
         height, width = source.shape[:2]
         canonical = full_size if full_size is not None else (linear.shape[1], linear.shape[0])
+        self.canonical_width, self.canonical_height = canonical
         self.full_width, self.full_height = canonical[::-1] if frame.rotation % 180 else canonical
         self.safe_width, self.safe_height = safe_size(
             self.full_width, self.full_height, frame.straighten
@@ -81,6 +82,33 @@ class FrameRenderer:
             # Identity and exact turns/flips retain every reduced source pixel.
             self.width, self.height = width, height
             self.direct = True
+
+    def _output_to_canvas(self, x, y):
+        """Canonical output edges to the rotated/flipped source canvas edges."""
+        c, s = math.cos(math.radians(self.angle)), math.sin(math.radians(self.angle))
+        dx, dy = x + self.left - self.safe_width / 2, y + self.top - self.safe_height / 2
+        return c * dx + s * dy + self.full_width / 2, -s * dx + c * dy + self.full_height / 2
+
+    def output_to_source(self, x, y):
+        """Canonical output edges → upright corrected pre-Frame source edges.
+
+        This deliberately does not invert lens correction: masks are anchored to
+        positions on its source-sized corrected canvas, not tracked scene points.
+        Scalars and bounded broadcast coordinate arrays use the same transform.
+        """
+        x, y = self._output_to_canvas(x, y)
+        if self.frame.flip_horizontal:
+            x = self.full_width - x
+        if self.frame.flip_vertical:
+            y = self.full_height - y
+        rotation = self.frame.rotation
+        if rotation == 90:
+            return y, self.canonical_height - x
+        if rotation == 180:
+            return self.canonical_width - x, self.canonical_height - y
+        if rotation == 270:
+            return self.canonical_width - y, x
+        return x, y
 
     def _sample(self, x, y):
         if self.sampler is None:
@@ -122,7 +150,6 @@ class FrameRenderer:
             raise ValueError("Region must be a nonempty rectangle inside the output")
         tile_size = min(tile_size, 256)
         height, width = self.source.shape[:2]
-        c, s = math.cos(math.radians(self.angle)), math.sin(math.radians(self.angle))
         for top in range(region_y, region_y + region_height, tile_size):
             for left in range(region_x, region_x + region_width, tile_size):
                 rows = slice(top, min(region_y + region_height, top + tile_size))
@@ -137,19 +164,15 @@ class FrameRenderer:
                         self.left + columns.start : self.left + columns.stop,
                     ]
                 else:
-                    dx = (
+                    ox = (
                         (np.arange(columns.start, columns.stop) + 0.5)
-                        * self.output_width
-                        / self.width
-                        + self.left
-                        - self.safe_width / 2
+                        * self.output_width / self.width
                     )[None, :]
-                    dy = (
+                    oy = (
                         (np.arange(rows.start, rows.stop) + 0.5) * self.output_height / self.height
-                        + self.top
-                        - self.safe_height / 2
                     )[:, None]
-                    x = (c * dx + s * dy + self.full_width / 2) * width / self.full_width - 0.5
-                    y = (-s * dx + c * dy + self.full_height / 2) * height / self.full_height - 0.5
+                    x, y = self._output_to_canvas(ox, oy)
+                    x = x * width / self.full_width - 0.5
+                    y = y * height / self.full_height - 0.5
                     tile = self._sample(x, y)
                 yield rows, columns, tile

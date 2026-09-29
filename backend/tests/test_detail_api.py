@@ -807,9 +807,9 @@ def test_detail_renders_only_the_region_in_bounded_tiles(tmp_path):
     shapes = []
     real_tile = imaging._render_tile
 
-    def observe(linear, adjustments):
+    def observe(linear, adjustments, **kwargs):
         shapes.append(tuple(linear.shape[:2]))
-        return real_tile(linear, adjustments)
+        return real_tile(linear, adjustments, **kwargs)
 
     imaging._render_tile = observe
     try:

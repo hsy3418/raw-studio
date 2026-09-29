@@ -31,6 +31,18 @@ it('retains current lens corrections in the uncropped locating preview and reset
   expect(p.adjustments.lens).toEqual({ profile: 'p', distortion: true, vignetting: true, tca: true });
 });
 
+it('retains local masks and source endpoints through the Frame locating preview and reset', async () => {
+  const preview = vi.spyOn(api, 'preview').mockResolvedValue(rendered('a'));
+  const p = props(); p.adjustments.local_masks = { version: 1, items: [{ id: '11111111-1111-4111-8111-111111111111', name: 'Sky', kind: 'linear', enabled: true, inverted: false, start: { x: .5, y: .65 }, end: { x: .5, y: .35 }, exposure: -1 }] };
+  p.adjustments.frame = { ...identityFrame(), rotation: 90, crop: { x: .2, y: .1, width: .5, height: .7 } };
+  const original = structuredClone(p.adjustments.local_masks);
+  render(<FrameDialog {...p} />); await screen.findByRole('img', { name: 'Uncropped frame preview of a.jpg' });
+  expect(preview).toHaveBeenCalledExactlyOnceWith('a', { ...p.adjustments, frame: { ...p.adjustments.frame, crop: identityFrame().crop, aspect: 'free' } }, expect.any(AbortSignal));
+  fireEvent.click(screen.getByRole('button', { name: 'Reset frame' }));
+  expect(p.onChange).toHaveBeenCalledExactlyOnceWith(identityFrame());
+  expect(p.adjustments.local_masks).toEqual(original);
+});
+
 it('retains current single-frame detail filters in the Frame locating preview', async () => {
   const preview = vi.spyOn(api, 'preview').mockResolvedValue(rendered('a'));
   const p = props(); p.adjustments.detail = { luminance: 40, color: 60, sharpening: 80 };

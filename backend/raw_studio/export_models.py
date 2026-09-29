@@ -73,7 +73,12 @@ class ExportTarget(StrictModel):
     @field_validator("adjustments", mode="before")
     @classmethod
     def strict_snapshot(cls, value):
-        complete_shape(value, Adjustments().model_dump())
+        template = Adjustments().model_dump()
+        # Complete pre-mask snapshots remain valid. Only the entirely absent
+        # new group hydrates; explicit mask groups and every old field stay strict.
+        if isinstance(value, dict) and "local_masks" not in value:
+            value = {**value, "local_masks": template["local_masks"]}
+        complete_shape(value, template)
         return Adjustments.model_validate(value, strict=True)
 
 

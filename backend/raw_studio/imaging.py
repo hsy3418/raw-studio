@@ -7,6 +7,7 @@ from fastapi import HTTPException
 from PIL import Image, ImageCms, ImageOps
 
 from .frame import FrameRenderer
+from .local_masks import exposure_multiplier
 from .single_frame import filtered_tiles
 
 MAX_PIXELS = 50_000_000
@@ -87,29 +88,36 @@ def correction_renderer(linear, adjustments, *, full_size=None, lens_context=Non
 def render(linear, adjustments, *, full_size=None, lens_context=None, check=None):
     framed = correction_renderer(linear, adjustments, full_size=full_size, lens_context=lens_context)
     output = np.empty((framed.height, framed.width, 3), dtype=np.uint8)
-    for rows, columns, tile in filtered_tiles(framed, adjustments.detail):
-        if check is not None:
-            check()
-        output[rows, columns] = _render_tile(tile, adjustments)
+    for rows, columns, tile in _rendered_tiles(framed, adjustments, check=check):
+        output[rows, columns] = tile
     return output
 
 
 def render_region(framed, adjustments, x, y, width, height):
     """Render only one output rectangle, tile by tile, never the whole frame."""
     output = np.empty((height, width, 3), dtype=np.uint8)
-    for rows, columns, tile in filtered_tiles(framed, adjustments.detail, x, y, width, height):
-        output[rows.start - y : rows.stop - y, columns.start - x : columns.stop - x] = _render_tile(
-            tile, adjustments
-        )
+    for rows, columns, tile in _rendered_tiles(framed, adjustments, x, y, width, height):
+        output[rows.start - y : rows.stop - y, columns.start - x : columns.stop - x] = tile
     return output
 
 
-def _render_tile(linear, adjustments):
+def _rendered_tiles(framed, adjustments, x=0, y=0, width=None, height=None, *, check=None):
+    """Shared full/region path: spatial detail, then local/global tone rendering."""
+    for rows, columns, tile in filtered_tiles(framed, adjustments.detail, x, y, width, height):
+        if check is not None:
+            check()
+        gain = exposure_multiplier(framed, adjustments.local_masks, rows, columns)
+        yield rows, columns, _render_tile(tile, adjustments, local_gain=gain)
+
+
+def _render_tile(linear, adjustments, *, local_gain=None):
     a = adjustments
     pixels = np.maximum(linear, 0)
     if a.white_balance_red != 1 or a.white_balance_blue != 1:
         pixels *= np.array([a.white_balance_red, 1, a.white_balance_blue], dtype=np.float32)
     pixels *= 2**a.exposure
+    if local_gain is not None:
+        pixels *= local_gain[..., None]
     if a.tone_mapping == "reinhard":
         luminance = pixels @ np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
         pixels *= ((1 + luminance / a.hdr_white_point**2) / (1 + luminance))[..., None]

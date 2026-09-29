@@ -1,0 +1,280 @@
+{
+  "platform": "Linux headless Chromium, synthetic 1200x800 PNG; not Mac/RAW timing",
+  "samples": [
+    {
+      "viewport": {
+        "width": 1366,
+        "height": 900
+      },
+      "openMs": 157.77811299999996,
+      "addPreviewMs": 564.181902,
+      "addSavedMs": 767.3277519999999,
+      "addRequests": [
+        {
+          "method": "POST",
+          "path": "/api/images/{image_id}/preview"
+        },
+        {
+          "method": "POST",
+          "path": "/api/images/{image_id}/preview"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/images/{image_id}/adjustments"
+        }
+      ],
+      "edits": [
+        {
+          "ev": -1.5,
+          "previewMs": 516.3797200000001,
+          "requests": [
+            {
+              "method": "POST",
+              "path": "/api/images/{image_id}/preview"
+            },
+            {
+              "method": "POST",
+              "path": "/api/images/{image_id}/preview"
+            }
+          ]
+        },
+        {
+          "ev": -0.5,
+          "previewMs": 512.6903480000001,
+          "requests": [
+            {
+              "method": "GET",
+              "path": "/api/images/{image_id}/thumbnail"
+            },
+            {
+              "method": "POST",
+              "path": "/api/images/{image_id}/preview"
+            },
+            {
+              "method": "POST",
+              "path": "/api/images/{image_id}/preview"
+            }
+          ]
+        }
+      ],
+      "geometry": {
+        "dialogScroll": 0,
+        "documentScroll": 0,
+        "overflow": false,
+        "preview": {
+          "top": 189.828125,
+          "bottom": 699.15625,
+          "width": 763.9921875,
+          "height": 509.328125,
+          "hit": false
+        },
+        "start": {
+          "top": 511.7235107421875,
+          "bottom": 530.059326171875,
+          "width": 18.33575439453125,
+          "height": 18.3358154296875,
+          "hit": true
+        },
+        "exposure": {
+          "top": 329.5,
+          "bottom": 365.5,
+          "width": 300,
+          "height": 36,
+          "hit": true
+        },
+        "close": {
+          "top": 39,
+          "bottom": 72.5,
+          "width": 30,
+          "height": 33.5,
+          "hit": true
+        }
+      },
+      "jsHeapUsedBytes": 9135888
+    },
+    {
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "openMs": 157.67371699999967,
+      "addPreviewMs": 544.9947359999996,
+      "addSavedMs": 772.7486909999998,
+      "addRequests": [
+        {
+          "method": "POST",
+          "path": "/api/images/{image_id}/preview"
+        },
+        {
+          "method": "POST",
+          "path": "/api/images/{image_id}/preview"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/images/{image_id}/adjustments"
+        },
+        {
+          "method": "GET",
+          "path": "/api/images/{image_id}/thumbnail"
+        }
+      ],
+      "edits": [
+        {
+          "ev": -1.5,
+          "previewMs": 511.65515400000004,
+          "requests": [
+            {
+              "method": "POST",
+              "path": "/api/images/{image_id}/preview"
+            },
+            {
+              "method": "POST",
+              "path": "/api/images/{image_id}/preview"
+            }
+          ]
+        },
+        {
+          "ev": -0.5,
+          "previewMs": 507.40077699999983,
+          "requests": [
+            {
+              "method": "POST",
+              "path": "/api/images/{image_id}/preview"
+            },
+            {
+              "method": "POST",
+              "path": "/api/images/{image_id}/preview"
+            }
+          ]
+        }
+      ],
+      "geometry": {
+        "dialogScroll": 0,
+        "documentScroll": 0,
+        "overflow": false,
+        "preview": {
+          "top": 212.5,
+          "bottom": 676.5,
+          "width": 696,
+          "height": 464,
+          "hit": false
+        },
+        "start": {
+          "top": 505.7480163574219,
+          "bottom": 522.4520263671875,
+          "width": 16.704010009765625,
+          "height": 16.704010009765625,
+          "hit": true
+        },
+        "exposure": {
+          "top": 329.5,
+          "bottom": 365.5,
+          "width": 300,
+          "height": 36,
+          "hit": true
+        },
+        "close": {
+          "top": 39,
+          "bottom": 72.5,
+          "width": 30,
+          "height": 33.5,
+          "hit": true
+        }
+      },
+      "jsHeapUsedBytes": 11227360
+    },
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "openMs": 158.87633000000005,
+      "addPreviewMs": 529.0149899999997,
+      "addSavedMs": 757.284482,
+      "addRequests": [
+        {
+          "method": "POST",
+          "path": "/api/images/{image_id}/preview"
+        },
+        {
+          "method": "POST",
+          "path": "/api/images/{image_id}/preview"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/images/{image_id}/adjustments"
+        },
+        {
+          "method": "GET",
+          "path": "/api/images/{image_id}/thumbnail"
+        }
+      ],
+      "edits": [
+        {
+          "ev": -1.5,
+          "previewMs": 513.3318720000007,
+          "requests": [
+            {
+              "method": "POST",
+              "path": "/api/images/{image_id}/preview"
+            },
+            {
+              "method": "POST",
+              "path": "/api/images/{image_id}/preview"
+            }
+          ]
+        },
+        {
+          "ev": -0.5,
+          "previewMs": 514.7737670000006,
+          "requests": [
+            {
+              "method": "POST",
+              "path": "/api/images/{image_id}/preview"
+            },
+            {
+              "method": "POST",
+              "path": "/api/images/{image_id}/preview"
+            }
+          ]
+        }
+      ],
+      "geometry": {
+        "dialogScroll": 0,
+        "documentScroll": 1065,
+        "overflow": false,
+        "preview": {
+          "top": 98.5,
+          "bottom": 283.828125,
+          "width": 277.9921875,
+          "height": 185.328125,
+          "hit": false
+        },
+        "start": {
+          "top": 215.62738037109375,
+          "bottom": 222.2991943359375,
+          "width": 6.6717987060546875,
+          "height": 6.67181396484375,
+          "hit": true
+        },
+        "exposure": {
+          "top": 586.828125,
+          "bottom": 630.828125,
+          "width": 322,
+          "height": 44,
+          "hit": true
+        },
+        "close": {
+          "top": 25,
+          "bottom": 58.5,
+          "width": 30,
+          "height": 33.5,
+          "hit": true
+        }
+      },
+      "jsHeapUsedBytes": 11217384
+    }
+  ],
+  "errors": [],
+  "polling": "10/20/30 ms bounded polling; each timing includes browser interaction and configured debounce"
+}
