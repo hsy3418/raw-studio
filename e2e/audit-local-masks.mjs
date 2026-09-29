@@ -8,10 +8,11 @@ import { randomUUID } from 'node:crypto';
 const poll = fn => expect.poll(fn, { intervals: [10, 20, 30] });
 const root=fileURLToPath(new URL('..',import.meta.url));
 const out=path.resolve(process.argv[2]); await fs.mkdir(out,{recursive:true});
+const kind = process.argv[3] === 'radial' ? 'radial' : 'linear';
 const baseURL=process.env.RAW_STUDIO_URL||'http://127.0.0.1:8000';
 const api=await request.newContext({baseURL});const baseline=await(await api.get('/api/images')).json();
 const browser=await chromium.launch({headless:true});const owned=[],samples=[],errors=[];
-const persist=()=>fs.writeFile(path.join(out,'measurements.json'),JSON.stringify({platform:'Linux headless Chromium, synthetic 1200x800 PNG; not Mac/RAW timing',baselineIds:baseline.map(x=>x.id),samples,errors},null,2));
+const persist=()=>fs.writeFile(path.join(out,'measurements.json'),JSON.stringify({kind,platform:'Linux headless Chromium, synthetic 1200x800 PNG; not Mac/RAW timing',baselineIds:baseline.map(x=>x.id),samples,errors},null,2));
 try{
  for(const viewport of [{width:1366,height:900},{width:1280,height:800},{width:390,height:844}]){
   const context=await browser.newContext({baseURL,viewport});const page=await context.newPage();page.setDefaultTimeout(10000);
@@ -21,7 +22,7 @@ try{
   await page.getByRole('button',{name:'Develop',exact:true}).click();await expect(page.getByTestId('photo-preview')).toBeVisible();
   const d=page.getByRole('dialog',{name:'Local adjustments',exact:true});const preview=page.getByTestId('linear-gradient-preview');
   const opening=performance.now();await page.getByRole('button',{name:'Local adjustments',exact:true}).click();await expect(preview).toBeVisible();await poll(()=>preview.evaluate(i=>i.complete&&i.naturalWidth>0)).toBe(true);const openMs=performance.now()-opening;
-  const before=await preview.getAttribute('src');events.length=0;const started=performance.now();await d.getByRole('button',{name:'Add linear gradient',exact:true}).click();await poll(()=>preview.getAttribute('src')).not.toBe(before);await poll(()=>preview.evaluate(i=>i.complete&&i.naturalWidth>0)).toBe(true);const addPreviewMs=performance.now()-started;
+  const before=await preview.getAttribute('src');events.length=0;const started=performance.now();await d.getByRole('button',{name:kind === 'radial' ? 'Add radial mask' : 'Add linear mask',exact:true}).click();await poll(()=>preview.getAttribute('src')).not.toBe(before);await poll(()=>preview.evaluate(i=>i.complete&&i.naturalWidth>0)).toBe(true);const addPreviewMs=performance.now()-started;
   await poll(async()=> (await(await api.get(`/api/images/${image.id}`)).json()).adjustments.local_masks.items.length).toBe(1);const addSavedMs=performance.now()-started;
   const addRequests=[...events];
   const geometry=await d.evaluate(dialog=>{const box=e=>{if(!e)return null;const r=e.getBoundingClientRect();return {top:r.top,bottom:r.bottom,width:r.width,height:r.height,hit:e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))};};return{dialogScroll:dialog.scrollTop,documentScroll:scrollY,overflow:document.documentElement.scrollWidth>innerWidth,preview:box(dialog.querySelector('[data-testid="linear-gradient-preview"]')),start:box(dialog.querySelector('[data-testid="linear-gradient-start"]')),exposure:box(dialog.querySelector('[aria-label="Mask exposure (EV)"]')),close:box(dialog.querySelector('[aria-label="Close dialog"]'))};});

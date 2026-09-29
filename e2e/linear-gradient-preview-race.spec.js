@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 const root=fileURLToPath(new URL('..',import.meta.url));
 test.use({actionTimeout:5000});
 
-test('a delayed latest locating preview cannot cancel the next active gradient drag',async({page,request})=>{
+for (const kind of ['linear', 'radial']) test(`a delayed latest locating preview cannot cancel the next active ${kind} drag`,async({page,request})=>{
  let image,release=()=>{};const held=[];
  try{
   await page.goto('/');const buffer=execFileSync(root+'.venv/bin/python',['-c','from PIL import Image,PngImagePlugin;import sys;i=PngImagePlugin.PngInfo();i.add_text("identity",sys.argv[1]);Image.new("RGB",(400,240),(100,100,100)).save(sys.stdout.buffer,format="PNG",pnginfo=i)',randomUUID()],{timeout:10000});
@@ -13,10 +13,10 @@ test('a delayed latest locating preview cannot cancel the next active gradient d
   await page.getByRole('button',{name:'Develop',exact:true}).click();
   // Differentiate locating requests from the normal cropped Develop preview.
   await page.getByRole('button',{name:'Frame',exact:true}).click();const f=page.getByRole('dialog',{name:'Frame photograph',exact:true});const crop=f.getByRole('spinbutton',{name:'Crop width (%)',exact:true});await crop.fill('70');await crop.press('Enter');await f.getByRole('button',{name:'Done',exact:true}).click();
-  await page.getByRole('button',{name:'Local adjustments',exact:true}).click();const d=page.getByRole('dialog',{name:'Local adjustments',exact:true});await d.getByRole('button',{name:'Add linear gradient',exact:true}).click();
+  await page.getByRole('button',{name:'Local adjustments',exact:true}).click();const d=page.getByRole('dialog',{name:'Local adjustments',exact:true});await d.getByRole('button',{name:kind === 'radial' ? 'Add radial mask' : 'Add linear mask',exact:true}).click();
   const settings=async()=> (await(await request.get(`/api/images/${image.id}`)).json()).adjustments;
   await expect.poll(async()=> (await settings()).local_masks.items.length).toBe(1);
-  const surface=page.getByRole('region',{name:'Linear gradient canvas',exact:true});await expect(surface).toHaveAttribute('aria-disabled','false');const preview=page.getByTestId('linear-gradient-preview');await expect.poll(()=>preview.evaluate(i=>i.complete&&i.naturalWidth>0)).toBe(true);
+  const surface=page.getByRole('region',{name:kind === 'radial' ? 'Radial mask canvas' : 'Linear mask canvas',exact:true});await expect(surface).toHaveAttribute('aria-disabled','false');const preview=page.getByTestId('linear-gradient-preview');await expect.poll(()=>preview.evaluate(i=>i.complete&&i.naturalWidth>0)).toBe(true);
   const old=await preview.getAttribute('src');const original=(await settings()).local_masks.items[0];
   const gate=new Promise(resolve=>{release=resolve;});
   await page.route(`**/api/images/${image.id}/preview`,async route=>{

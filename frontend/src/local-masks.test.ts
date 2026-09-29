@@ -67,7 +67,7 @@ it('enforces eight unique IDs, Unicode code-point names and exact minimum separa
 
 it('creates independent named UUID gradients with the contract defaults', () => {
   const a = createLinearMask([]), b = createLinearMask([a]);
-  expect(a).toEqual({ id: expect.stringMatching(/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i), name: 'Gradient 1', kind: 'linear', enabled: true, inverted: false, start: { x: .5, y: .65 }, end: { x: .5, y: .35 }, exposure: -1 });
-  expect(b.name).toBe('Gradient 2'); expect(b.id).not.toBe(a.id);
+  expect(a).toEqual({ id: expect.stringMatching(/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i), name: 'Linear mask 1', kind: 'linear', enabled: true, inverted: false, start: { x: .5, y: .65 }, end: { x: .5, y: .35 }, exposure: -1 });
+  expect(b.name).toBe('Linear mask 2'); expect(b.id).not.toBe(a.id);
   b.start.x = 0; expect(a.start.x).toBe(.5);
 });

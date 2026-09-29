@@ -33,7 +33,12 @@ def exposure_multiplier(framed, masks, rows, columns):
         ax, ay = item.start.x * width / scale, item.start.y * height / scale
         dx = item.end.x * width / scale - ax
         dy = item.end.y * height / scale - ay
-        weight = np.clip(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy), 0, 1)
+        if item.kind == "radial":
+            radius = np.hypot((x - ax - dx / 2) / (dx / 2), (y - ay - dy / 2) / (dy / 2))
+            # Zero feather is a hard edge; its exact boundary has zero weight.
+            weight = (radius < 1).astype(np.float64) if item.feather == 0 else np.clip((1 - radius) / item.feather, 0, 1)
+        else:
+            weight = np.clip(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy), 0, 1)
         if item.inverted:
             weight = 1 - weight
         ev += item.exposure * weight

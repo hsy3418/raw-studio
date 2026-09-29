@@ -1,24 +1,26 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { api } from './api';
 import './LinearGradientDialog.css';
 import { Dialog } from './Dialog';
 import { LinearGradientCanvas } from './LinearGradientCanvas';
-import { createLinearMask, MAX_LOCAL_MASKS, moveLinearMask, validateLocalMasks } from './local-masks';
+import { createLinearMask, createRadialMask, MAX_LOCAL_MASKS, moveLinearMask, validateLocalMasks } from './local-masks';
 import { identityFrame, identityLocalMasks, recordToken, type Adjustments, type ImageRecord, type LocalMask, type LocalMasks } from './types';
 export interface LinearGradientDialogProps {
   image: ImageRecord; adjustments: Adjustments; disabled: boolean; canUndo: boolean; canRedo: boolean;
   onChange: (masks: LocalMasks) => void; onUndo: () => void; onRedo: () => void; onClose: () => void;
 }
 /** Text/numbers are local drafts; Enter and blur form a single commit. */
-function StagedField({ label, value, numeric = false, min, max, resetKey, onCommit }: {
-  label: string; value: string | number; numeric?: boolean; min?: number; max?: number; resetKey: string; onCommit: (value: string) => string;
+function StagedField({ label, value, numeric = false, min, max, resetKey, describedBy, onCommit }: {
+  label: string; value: string | number; numeric?: boolean; min?: number; max?: number; resetKey: string; describedBy?: string; onCommit: (value: string) => string;
 }) {
-  const [draft, setDraft] = useState(String(value));
+  // Display precision is not persistence precision: untouched blur never commits.
+  const display = (value: string | number) => numeric && Number.isFinite(Number(value)) ? String(Number(Number(value).toFixed(3))) : String(value);
+  const [draft, setDraft] = useState(display(value));
   const dirty = useRef(false);
-  function reset() { setDraft(String(value)); dirty.current = false; }
+  function reset() { setDraft(display(value)); dirty.current = false; }
   useEffect(reset, [value, resetKey]);
-  function commit() { if (!dirty.current) return; dirty.current = false; setDraft(onCommit(draft)); }
-  return <input className={numeric ? 'number-input' : undefined} type={numeric ? 'number' : 'text'} aria-label={label} value={draft} min={min} max={max} step={numeric ? 'any' : undefined}
+  function commit() { if (!dirty.current) return; dirty.current = false; setDraft(display(onCommit(draft))); }
+  return <input className={numeric ? 'number-input' : undefined} type={numeric ? 'number' : 'text'} aria-label={label} aria-describedby={describedBy} value={draft} min={min} max={max} step={numeric ? 'any' : undefined}
     onChange={event => { dirty.current = true; setDraft(event.target.value); }} onBlur={event => { if (event.currentTarget.matches(':disabled')) reset(); else commit(); }}
     onKeyDown={event => {
       if (event.key === 'Enter') { event.preventDefault(); if (!event.currentTarget.matches(':disabled')) commit(); }
@@ -27,6 +29,7 @@ function StagedField({ label, value, numeric = false, min, max, resetKey, onComm
 }
 
 export function LinearGradientDialog({ image, adjustments, disabled: editorDisabled, canUndo, canRedo, onChange, onUndo, onRedo, onClose }: LinearGradientDialogProps) {
+  const helpId = useId();
   const [closed, setClosed] = useState(false);
   const closedRef = useRef(false);
   const cancelPreview = useRef(() => {});
@@ -52,9 +55,9 @@ export function LinearGradientDialog({ image, adjustments, disabled: editorDisab
     } catch (error) { setValidationError(error instanceof Error ? error.message : 'Invalid local adjustment.'); return null; }
   }
   function update(next: LocalMask) { return change({ version: 1, items: masks.items.map(item => item.id === next.id ? next : item) }); }
-  function add() {
+  function add(kind: LocalMask['kind']) {
     if (disabled || masks.items.length >= MAX_LOCAL_MASKS) return;
-    const next = createLinearMask(masks.items);
+    const next = kind === 'radial' ? createRadialMask(masks.items) : createLinearMask(masks.items);
     if (change({ version: 1, items: [...masks.items, next] })) setSelected(next.id);
   }
   const identity = JSON.stringify([image.id, recordToken(image), image.width, image.height]);
@@ -142,7 +145,9 @@ export function LinearGradientDialog({ image, adjustments, disabled: editorDisab
   }
   const updating = !disabled && !error && shownPreview?.request !== request;
   return <Dialog title="Local adjustments" locked={false} onClose={close}>
-    <div className="linear-gradient-tool">
+    <div className="local-mask-shell">
+      <div className="local-mask-scroll">
+        <div className="linear-gradient-tool">
       <div className="linear-gradient-preview-panel">
         {shownPreview && <LinearGradientCanvas mask={mask} width={image.width} height={image.height} src={shownPreview.image} filename={image.filename} identity={identity} revision={resetKey} disabled={disabled || !!error || !canPlace} overlay={overlay} onChange={update} previewAttempt={shownPreview.attempt} onPreviewLoad={() => decoded(true)} onPreviewError={() => decoded(false)} />}
         {updating && <p role="status">{shownPreview ? 'Updating mask preview…' : 'Rendering mask preview…'}</p>}
@@ -155,18 +160,24 @@ export function LinearGradientDialog({ image, adjustments, disabled: editorDisab
           {!masks.items.length && <option value="">No local adjustments</option>}
           {masks.items.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
         </select></label>
-        <button disabled={masks.items.length >= MAX_LOCAL_MASKS} onClick={add}>Add linear gradient</button>
+        <button disabled={masks.items.length >= MAX_LOCAL_MASKS} onClick={() => add('linear')}>Add linear mask</button>
+        <button disabled={masks.items.length >= MAX_LOCAL_MASKS} onClick={() => add('radial')}>Add radial mask</button>
         {mask && <div key={mask.id} className="linear-gradient-fields">
           <label>Mask name<StagedField resetKey={resetKey} label="Mask name" value={mask.name} onCommit={name => update({ ...mask, name })?.items.find(item => item.id === mask.id)?.name ?? mask.name} /></label>
           <label>Mask exposure (EV)<StagedField resetKey={resetKey} label="Mask exposure (EV)" value={mask.exposure} numeric min={-4} max={4} onCommit={value => String(update({ ...mask, exposure: value.trim() ? Number(value) : NaN })?.items.find(item => item.id === mask.id)?.exposure ?? mask.exposure)} /></label>
           <label className="gradient-checkbox"><input type="checkbox" aria-label="Mask enabled" checked={mask.enabled} onChange={event => update({ ...mask, enabled: event.target.checked })} />Mask enabled</label>
-          <label className="gradient-checkbox"><input type="checkbox" aria-label="Invert mask" checked={mask.inverted} onChange={event => update({ ...mask, inverted: event.target.checked })} />Invert mask</label>
+          <label className="gradient-checkbox"><input type="checkbox" aria-label="Invert mask" aria-describedby={`${helpId}-invert`} checked={mask.inverted} onChange={event => update({ ...mask, inverted: event.target.checked })} />Invert mask</label>
+          <p className="panel-note" id={`${helpId}-invert`}>{mask.kind === 'radial' ? 'Applies the effect outside the ellipse instead of inside.' : 'Swaps the full-effect and zero-effect ends.'}</p>
+          {mask.kind === 'radial' && <><label>Feather (%)<StagedField describedBy={`${helpId}-feather`} resetKey={resetKey} label="Radial mask feather (%)" value={mask.feather * 100} numeric min={0} max={100} onCommit={value => {
+            const next = update({ ...mask, feather: value.trim() ? Number(value) / 100 : NaN })?.items.find(item => item.id === mask.id);
+            return String((next?.kind === 'radial' ? next.feather : mask.feather) * 100);
+          }} /></label><p className="panel-note" id={`${helpId}-feather`}>Softens the edge inward: 0% is hard; 100% fades from the center.</p></>}
           <div className="gradient-coordinate-fields">
-            {(['start', 'end'] as const).flatMap(endpoint => (['x', 'y'] as const).map(axis => <label key={`${endpoint}-${axis}`}>{endpoint} {axis.toUpperCase()} (%)
-              <StagedField resetKey={resetKey} label={`Gradient ${endpoint} ${axis.toUpperCase()} (%)`} value={mask[endpoint][axis] * 100} numeric min={0} max={100} onCommit={value => numeric(endpoint, axis, value)} />
+            {(['start', 'end'] as const).flatMap(endpoint => (['x', 'y'] as const).map(axis => <label key={`${endpoint}-${axis}`}>{mask.kind === 'radial' ? endpoint === 'start' ? 'top-left' : 'bottom-right' : endpoint} {axis.toUpperCase()} (%)
+              <StagedField resetKey={resetKey} label={`${mask.kind === 'radial' ? 'Radial mask' : 'Linear mask'} ${endpoint} ${axis.toUpperCase()} (%)`} value={mask[endpoint][axis] * 100} numeric min={0} max={100} onCommit={value => numeric(endpoint, axis, value)} />
             </label>))}
             {(['x', 'y'] as const).map(axis => <label key={`center-${axis}`}>center {axis.toUpperCase()} (%)
-              <StagedField resetKey={resetKey} label={`Gradient center ${axis.toUpperCase()} (%)`} value={(mask.start[axis] + mask.end[axis]) / 2 * 100} numeric min={0} max={100} onCommit={value => translate(axis, value)} />
+              <StagedField resetKey={resetKey} label={`${mask.kind === 'radial' ? 'Radial mask' : 'Linear mask'} center ${axis.toUpperCase()} (%)`} value={(mask.start[axis] + mask.end[axis]) / 2 * 100} numeric min={0} max={100} onCommit={value => translate(axis, value)} />
             </label>)}
           </div>
           <button onClick={() => change({ version: 1, items: masks.items.filter(item => item.id !== mask.id) })}>Delete mask</button>
@@ -176,8 +187,12 @@ export function LinearGradientDialog({ image, adjustments, disabled: editorDisab
         {validationError && <p role="alert">{validationError}</p>}
       </fieldset>
       <p className="panel-note">Whole upright, lens-corrected photograph. Crop and rotation remain applied in Develop and export.</p>
-      <p className="panel-note">Drag either endpoint or the middle handle. Focus a handle and use arrow keys (Shift for finer steps), or edit the coordinates; center coordinates move the whole gradient. Escape cancels a draft.</p>
-      <p className="panel-note">The pink overlay shows the selected mask’s linear weight, not the final brightness. Start is zero effect and end is full effect; Invert reverses them. Disabled and zero-EV masks have no overlay. Other masks remain applied in the preview.</p>
+      <details className="local-mask-help"><summary>Mask placement help</summary>
+      <p className="panel-note">{mask?.kind === 'radial' ? 'Drag the top-left or bottom-right corner to resize the ellipse, or its center to move it.' : 'Drag either endpoint or the middle handle.'} Focus a handle and use arrow keys (Shift for finer steps), or edit the coordinates; center coordinates move the whole mask. Escape cancels a draft.</p>
+      <p className="panel-note">The pink overlay shows the selected mask’s weight, not the final brightness. {mask?.kind === 'radial' ? 'The ellipse interior has full effect, fading to zero at its edge. Feather controls the fade width; 0% is a hard edge. Invert affects the outside instead.' : 'Start is zero effect and end is full effect; Invert reverses them.'} Disabled and zero-EV masks have no overlay. Other masks remain applied in the preview.</p>
+      </details>
+        </div>
+      </div>
       <div className="dialog-actions">
         <button disabled={disabled || !canUndo} onClick={() => history(onUndo)}>Undo</button>
         <button disabled={disabled || !canRedo} onClick={() => history(onRedo)}>Redo</button>

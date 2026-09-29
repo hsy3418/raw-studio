@@ -1,0 +1,915 @@
+{
+  "platform": "Linux headless Chromium; synthetic 1200x800 PNG, not Mac/RAW timing",
+  "baselineHead": "49c355a0efe1abd89148166a859fb969b153755e",
+  "final": "uncommitted feat/radial-exposure-mask; includes Local adjustments UX corrections",
+  "pollingMs": [
+    10,
+    20,
+    30
+  ],
+  "previewDebounceMs": 250,
+  "ux": [
+    {
+      "test": "local linear controls retain header/Done, readable coordinates and return focus at 1280px",
+      "status": "passed",
+      "measurements": {
+        "before-scroll.json": {
+          "dialogScroll": 0,
+          "header": {
+            "top": 39,
+            "bottom": 72.5,
+            "width": 1134,
+            "height": 33.5,
+            "hit": true
+          },
+          "done": {
+            "top": 727,
+            "bottom": 761,
+            "width": 58,
+            "height": 34,
+            "hit": true
+          },
+          "body": {
+            "top": 90.5,
+            "bottom": 700,
+            "width": 1134,
+            "height": 609.5,
+            "hit": true
+          },
+          "overflow": false
+        },
+        "coordinate.json": {
+          "text": "51.868",
+          "knob": {
+            "x": 470.0000305175781,
+            "y": 407.1000061035156,
+            "width": 17.99993896484375,
+            "height": 17.999969482421875
+          },
+          "hit": {
+            "x": 457,
+            "y": 394.1000061035156,
+            "width": 44,
+            "height": 44
+          }
+        },
+        "after-scroll.json": {
+          "dialogScroll": 0,
+          "header": {
+            "top": 39,
+            "bottom": 72.5,
+            "width": 1134,
+            "height": 33.5,
+            "hit": true
+          },
+          "done": {
+            "top": 727,
+            "bottom": 761,
+            "width": 58,
+            "height": 34,
+            "hit": true
+          },
+          "body": {
+            "top": 90.5,
+            "bottom": 700,
+            "width": 1134,
+            "height": 609.5,
+            "hit": true
+          },
+          "overflow": false
+        }
+      }
+    },
+    {
+      "test": "local radial controls retain header/Done, readable coordinates and return focus at 1280px",
+      "status": "passed",
+      "measurements": {
+        "before-scroll.json": {
+          "dialogScroll": 0,
+          "header": {
+            "top": 39,
+            "bottom": 72.5,
+            "width": 1134,
+            "height": 33.5,
+            "hit": true
+          },
+          "done": {
+            "top": 727,
+            "bottom": 761,
+            "width": 58,
+            "height": 34,
+            "hit": true
+          },
+          "body": {
+            "top": 90.5,
+            "bottom": 700,
+            "width": 1134,
+            "height": 609.5,
+            "hit": true
+          },
+          "overflow": false
+        },
+        "coordinate.json": {
+          "text": "26.868",
+          "knob": {
+            "x": 296,
+            "y": 221.5,
+            "width": 18,
+            "height": 18
+          },
+          "hit": {
+            "x": 283,
+            "y": 208.5,
+            "width": 44,
+            "height": 44
+          }
+        },
+        "after-scroll.json": {
+          "dialogScroll": 0,
+          "header": {
+            "top": 39,
+            "bottom": 72.5,
+            "width": 1134,
+            "height": 33.5,
+            "hit": true
+          },
+          "done": {
+            "top": 727,
+            "bottom": 761,
+            "width": 58,
+            "height": 34,
+            "hit": true
+          },
+          "body": {
+            "top": 90.5,
+            "bottom": 700,
+            "width": 1134,
+            "height": 609.5,
+            "hit": true
+          },
+          "overflow": false
+        }
+      }
+    },
+    {
+      "test": "local linear controls retain header/Done, readable coordinates and return focus at 1366px",
+      "status": "passed",
+      "measurements": {
+        "before-scroll.json": {
+          "dialogScroll": 0,
+          "header": {
+            "top": 39,
+            "bottom": 72.5,
+            "width": 1134,
+            "height": 33.5,
+            "hit": true
+          },
+          "done": {
+            "top": 695,
+            "bottom": 729,
+            "width": 58,
+            "height": 34,
+            "hit": true
+          },
+          "body": {
+            "top": 90.5,
+            "bottom": 668,
+            "width": 1134,
+            "height": 577.5,
+            "hit": true
+          },
+          "overflow": false
+        },
+        "coordinate.json": {
+          "text": "51.946",
+          "knob": {
+            "x": 513,
+            "y": 395.03436279296875,
+            "width": 18,
+            "height": 18
+          },
+          "hit": {
+            "x": 499.9999694824219,
+            "y": 382.03436279296875,
+            "width": 44.000030517578125,
+            "height": 44
+          }
+        },
+        "after-scroll.json": {
+          "dialogScroll": 0,
+          "header": {
+            "top": 39,
+            "bottom": 72.5,
+            "width": 1134,
+            "height": 33.5,
+            "hit": true
+          },
+          "done": {
+            "top": 695,
+            "bottom": 729,
+            "width": 58,
+            "height": 34,
+            "hit": true
+          },
+          "body": {
+            "top": 90.5,
+            "bottom": 668,
+            "width": 1134,
+            "height": 577.5,
+            "hit": true
+          },
+          "overflow": false
+        }
+      }
+    },
+    {
+      "test": "local radial controls retain header/Done, readable coordinates and return focus at 1366px",
+      "status": "passed",
+      "measurements": {
+        "before-scroll.json": {
+          "dialogScroll": 0,
+          "header": {
+            "top": 39,
+            "bottom": 72.5,
+            "width": 1134,
+            "height": 33.5,
+            "hit": true
+          },
+          "done": {
+            "top": 695,
+            "bottom": 729,
+            "width": 58,
+            "height": 34,
+            "hit": true
+          },
+          "body": {
+            "top": 90.5,
+            "bottom": 668,
+            "width": 1134,
+            "height": 577.5,
+            "hit": true
+          },
+          "overflow": false
+        },
+        "coordinate.json": {
+          "text": "26.946",
+          "knob": {
+            "x": 345.9609375,
+            "y": 216.859375,
+            "width": 18,
+            "height": 18
+          },
+          "hit": {
+            "x": 332.9609375,
+            "y": 203.859375,
+            "width": 44,
+            "height": 44
+          }
+        },
+        "after-scroll.json": {
+          "dialogScroll": 0,
+          "header": {
+            "top": 39,
+            "bottom": 72.5,
+            "width": 1134,
+            "height": 33.5,
+            "hit": true
+          },
+          "done": {
+            "top": 695,
+            "bottom": 729,
+            "width": 58,
+            "height": 34,
+            "hit": true
+          },
+          "body": {
+            "top": 90.5,
+            "bottom": 668,
+            "width": 1134,
+            "height": 577.5,
+            "hit": true
+          },
+          "overflow": false
+        }
+      }
+    },
+    {
+      "test": "local linear controls retain header/Done, readable coordinates and return focus at 390px",
+      "status": "passed",
+      "measurements": {
+        "before-scroll.json": {
+          "dialogScroll": 0,
+          "header": {
+            "top": 25,
+            "bottom": 58.5,
+            "width": 322,
+            "height": 33.5,
+            "hit": true
+          },
+          "done": {
+            "top": 775,
+            "bottom": 819,
+            "width": 102,
+            "height": 44,
+            "hit": true
+          },
+          "body": {
+            "top": 76.5,
+            "bottom": 748,
+            "width": 322,
+            "height": 671.5,
+            "hit": true
+          },
+          "overflow": false
+        },
+        "coordinate.json": {
+          "text": "54.676",
+          "knob": {
+            "x": 186,
+            "y": 209.96328735351562,
+            "width": 18,
+            "height": 17.999984741210938
+          },
+          "hit": {
+            "x": 173,
+            "y": 196.96328735351562,
+            "width": 44,
+            "height": 43.99998474121094
+          }
+        },
+        "after-scroll.json": {
+          "dialogScroll": 0,
+          "header": {
+            "top": 25,
+            "bottom": 58.5,
+            "width": 322,
+            "height": 33.5,
+            "hit": true
+          },
+          "done": {
+            "top": 775,
+            "bottom": 819,
+            "width": 102,
+            "height": 44,
+            "hit": true
+          },
+          "body": {
+            "top": 76.5,
+            "bottom": 748,
+            "width": 322,
+            "height": 671.5,
+            "hit": true
+          },
+          "overflow": false
+        }
+      }
+    },
+    {
+      "test": "local radial controls retain header/Done, readable coordinates and return focus at 390px",
+      "status": "passed",
+      "measurements": {
+        "before-scroll.json": {
+          "dialogScroll": 0,
+          "header": {
+            "top": 25,
+            "bottom": 58.5,
+            "width": 322,
+            "height": 33.5,
+            "hit": true
+          },
+          "done": {
+            "top": 775,
+            "bottom": 819,
+            "width": 102,
+            "height": 44,
+            "hit": true
+          },
+          "body": {
+            "top": 76.5,
+            "bottom": 748,
+            "width": 322,
+            "height": 671.5,
+            "hit": true
+          },
+          "overflow": false
+        },
+        "coordinate.json": {
+          "text": "29.676",
+          "knob": {
+            "x": 116.501953125,
+            "y": 135.83203125,
+            "width": 18,
+            "height": 18
+          },
+          "hit": {
+            "x": 103.501953125,
+            "y": 122.83203125,
+            "width": 44,
+            "height": 44
+          }
+        },
+        "after-scroll.json": {
+          "dialogScroll": 0,
+          "header": {
+            "top": 25,
+            "bottom": 58.5,
+            "width": 322,
+            "height": 33.5,
+            "hit": true
+          },
+          "done": {
+            "top": 775,
+            "bottom": 819,
+            "width": 102,
+            "height": 44,
+            "hit": true
+          },
+          "body": {
+            "top": 76.5,
+            "bottom": 748,
+            "width": 322,
+            "height": 671.5,
+            "hit": true
+          },
+          "overflow": false
+        }
+      }
+    }
+  ],
+  "performance": [
+    {
+      "run": "baseline-linear",
+      "samples": [
+        {
+          "viewport": {
+            "width": 1366,
+            "height": 900
+          },
+          "openMs": 158.490224,
+          "addPreviewMs": 544.897511,
+          "saveMs": 747.664598,
+          "repeatedPreviewMs": [
+            514.043246,
+            510.0705750000002
+          ],
+          "previewRequestCounts": [
+            2,
+            2
+          ],
+          "jsHeapUsedBytes": 8266804,
+          "geometry": {
+            "dialogScroll": 0,
+            "documentScroll": 0,
+            "overflow": false,
+            "preview": {
+              "top": 189.828125,
+              "bottom": 699.15625,
+              "width": 763.9921875,
+              "height": 509.328125,
+              "hit": false
+            },
+            "start": {
+              "top": 511.7235107421875,
+              "bottom": 530.059326171875,
+              "width": 18.33575439453125,
+              "height": 18.3358154296875,
+              "hit": true
+            },
+            "exposure": {
+              "top": 329.5,
+              "bottom": 365.5,
+              "width": 300,
+              "height": 36,
+              "hit": true
+            },
+            "close": {
+              "top": 39,
+              "bottom": 72.5,
+              "width": 30,
+              "height": 33.5,
+              "hit": true
+            }
+          }
+        },
+        {
+          "viewport": {
+            "width": 1280,
+            "height": 800
+          },
+          "openMs": 156.12878499999988,
+          "addPreviewMs": 547.5401400000001,
+          "saveMs": 775.6975970000003,
+          "repeatedPreviewMs": [
+            508.5033220000005,
+            507.62913500000013
+          ],
+          "previewRequestCounts": [
+            2,
+            2
+          ],
+          "jsHeapUsedBytes": 11227004,
+          "geometry": {
+            "dialogScroll": 0,
+            "documentScroll": 0,
+            "overflow": false,
+            "preview": {
+              "top": 212.5,
+              "bottom": 676.5,
+              "width": 696,
+              "height": 464,
+              "hit": false
+            },
+            "start": {
+              "top": 505.7480163574219,
+              "bottom": 522.4520263671875,
+              "width": 16.704010009765625,
+              "height": 16.704010009765625,
+              "hit": true
+            },
+            "exposure": {
+              "top": 329.5,
+              "bottom": 365.5,
+              "width": 300,
+              "height": 36,
+              "hit": true
+            },
+            "close": {
+              "top": 39,
+              "bottom": 72.5,
+              "width": 30,
+              "height": 33.5,
+              "hit": true
+            }
+          }
+        },
+        {
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "openMs": 159.89241700000002,
+          "addPreviewMs": 529.3728270000001,
+          "saveMs": 758.0564480000003,
+          "repeatedPreviewMs": [
+            509.4716580000004,
+            511.4612680000009
+          ],
+          "previewRequestCounts": [
+            2,
+            2
+          ],
+          "jsHeapUsedBytes": 11211776,
+          "geometry": {
+            "dialogScroll": 0,
+            "documentScroll": 1065,
+            "overflow": false,
+            "preview": {
+              "top": 98.5,
+              "bottom": 283.828125,
+              "width": 277.9921875,
+              "height": 185.328125,
+              "hit": false
+            },
+            "start": {
+              "top": 215.62738037109375,
+              "bottom": 222.2991943359375,
+              "width": 6.6717987060546875,
+              "height": 6.67181396484375,
+              "hit": true
+            },
+            "exposure": {
+              "top": 586.828125,
+              "bottom": 630.828125,
+              "width": 322,
+              "height": 44,
+              "hit": true
+            },
+            "close": {
+              "top": 25,
+              "bottom": 58.5,
+              "width": 30,
+              "height": 33.5,
+              "hit": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "run": "final-linear",
+      "samples": [
+        {
+          "viewport": {
+            "width": 1366,
+            "height": 900
+          },
+          "openMs": 160.84989999999993,
+          "addPreviewMs": 563.3543380000001,
+          "saveMs": 766.308959,
+          "repeatedPreviewMs": [
+            513.5448239999998,
+            513.2753479999997
+          ],
+          "previewRequestCounts": [
+            2,
+            2
+          ],
+          "jsHeapUsedBytes": 7516092,
+          "geometry": {
+            "dialogScroll": 0,
+            "documentScroll": 0,
+            "overflow": false,
+            "preview": {
+              "top": 114.5,
+              "bottom": 623.828125,
+              "width": 763.9921875,
+              "height": 509.328125,
+              "hit": false
+            },
+            "start": {
+              "top": 423.56329345703125,
+              "bottom": 467.5632629394531,
+              "width": 43.999969482421875,
+              "height": 43.999969482421875,
+              "hit": true
+            },
+            "exposure": {
+              "top": 375.5,
+              "bottom": 411.5,
+              "width": 300,
+              "height": 36,
+              "hit": true
+            },
+            "close": {
+              "top": 39,
+              "bottom": 72.5,
+              "width": 30,
+              "height": 33.5,
+              "hit": true
+            }
+          }
+        },
+        {
+          "viewport": {
+            "width": 1280,
+            "height": 800
+          },
+          "openMs": 156.7195499999998,
+          "addPreviewMs": 547.649594,
+          "saveMs": 776.6559009999996,
+          "repeatedPreviewMs": [
+            510.4544910000004,
+            507.8781800000006
+          ],
+          "previewRequestCounts": [
+            2,
+            2
+          ],
+          "jsHeapUsedBytes": 11263784,
+          "geometry": {
+            "dialogScroll": 0,
+            "documentScroll": 0,
+            "overflow": false,
+            "preview": {
+              "top": 114.5,
+              "bottom": 578.5,
+              "width": 696,
+              "height": 464,
+              "hit": false
+            },
+            "start": {
+              "top": 394.1000061035156,
+              "bottom": 438.1000061035156,
+              "width": 44,
+              "height": 44,
+              "hit": true
+            },
+            "exposure": {
+              "top": 375.5,
+              "bottom": 411.5,
+              "width": 300,
+              "height": 36,
+              "hit": true
+            },
+            "close": {
+              "top": 39,
+              "bottom": 72.5,
+              "width": 30,
+              "height": 33.5,
+              "hit": true
+            }
+          }
+        },
+        {
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "openMs": 158.7890550000002,
+          "addPreviewMs": 529.495199,
+          "saveMs": 759.4258719999998,
+          "repeatedPreviewMs": [
+            511.86614400000053,
+            514.2361870000004
+          ],
+          "previewRequestCounts": [
+            2,
+            2
+          ],
+          "jsHeapUsedBytes": 11379556,
+          "geometry": {
+            "dialogScroll": 0,
+            "documentScroll": 1065,
+            "overflow": false,
+            "preview": {
+              "top": 98.5,
+              "bottom": 283.828125,
+              "width": 277.9921875,
+              "height": 185.328125,
+              "hit": false
+            },
+            "start": {
+              "top": 196.96328735351562,
+              "bottom": 240.96327209472656,
+              "width": 44,
+              "height": 43.99998474121094,
+              "hit": true
+            },
+            "exposure": {
+              "top": 642.828125,
+              "bottom": 686.828125,
+              "width": 322,
+              "height": 44,
+              "hit": true
+            },
+            "close": {
+              "top": 25,
+              "bottom": 58.5,
+              "width": 30,
+              "height": 33.5,
+              "hit": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "run": "final-radial",
+      "samples": [
+        {
+          "viewport": {
+            "width": 1366,
+            "height": 900
+          },
+          "openMs": 162.87106900000003,
+          "addPreviewMs": 542.2914599999999,
+          "saveMs": 745.4572330000001,
+          "repeatedPreviewMs": [
+            512.4941060000001,
+            505.70047999999997
+          ],
+          "previewRequestCounts": [
+            2,
+            2
+          ],
+          "jsHeapUsedBytes": 7846980,
+          "geometry": {
+            "dialogScroll": 0,
+            "documentScroll": 0,
+            "overflow": false,
+            "preview": {
+              "top": 114.5,
+              "bottom": 623.828125,
+              "width": 763.9921875,
+              "height": 509.328125,
+              "hit": false
+            },
+            "start": {
+              "top": 219.83203125,
+              "bottom": 263.83203125,
+              "width": 44,
+              "height": 44,
+              "hit": true
+            },
+            "exposure": {
+              "top": 375.5,
+              "bottom": 411.5,
+              "width": 300,
+              "height": 36,
+              "hit": true
+            },
+            "close": {
+              "top": 39,
+              "bottom": 72.5,
+              "width": 30,
+              "height": 33.5,
+              "hit": true
+            }
+          }
+        },
+        {
+          "viewport": {
+            "width": 1280,
+            "height": 800
+          },
+          "openMs": 158.4316060000001,
+          "addPreviewMs": 543.5419340000003,
+          "saveMs": 771.2179799999999,
+          "repeatedPreviewMs": [
+            508.76390600000013,
+            504.29411600000003
+          ],
+          "previewRequestCounts": [
+            2,
+            2
+          ],
+          "jsHeapUsedBytes": 10431352,
+          "geometry": {
+            "dialogScroll": 0,
+            "documentScroll": 0,
+            "overflow": false,
+            "preview": {
+              "top": 114.5,
+              "bottom": 578.5,
+              "width": 696,
+              "height": 464,
+              "hit": false
+            },
+            "start": {
+              "top": 208.5,
+              "bottom": 252.5,
+              "width": 44,
+              "height": 44,
+              "hit": true
+            },
+            "exposure": {
+              "top": 375.5,
+              "bottom": 411.5,
+              "width": 300,
+              "height": 36,
+              "hit": true
+            },
+            "close": {
+              "top": 39,
+              "bottom": 72.5,
+              "width": 30,
+              "height": 33.5,
+              "hit": true
+            }
+          }
+        },
+        {
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "openMs": 160.6140860000005,
+          "addPreviewMs": 523.5774080000001,
+          "saveMs": 752.5159009999998,
+          "repeatedPreviewMs": [
+            510.6737629999998,
+            508.10833300000013
+          ],
+          "previewRequestCounts": [
+            2,
+            2
+          ],
+          "jsHeapUsedBytes": 11051652,
+          "geometry": {
+            "dialogScroll": 0,
+            "documentScroll": 1065,
+            "overflow": false,
+            "preview": {
+              "top": 98.5,
+              "bottom": 283.828125,
+              "width": 277.9921875,
+              "height": 185.328125,
+              "hit": false
+            },
+            "start": {
+              "top": 122.83203125,
+              "bottom": 166.83203125,
+              "width": 44,
+              "height": 44,
+              "hit": true
+            },
+            "exposure": {
+              "top": 642.828125,
+              "bottom": 686.828125,
+              "width": 322,
+              "height": 44,
+              "hit": true
+            },
+            "close": {
+              "top": 25,
+              "bottom": 58.5,
+              "width": 30,
+              "height": 33.5,
+              "hit": true
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -25,10 +25,11 @@ export interface Lens { profile: string | null; distortion: boolean; vignetting:
 export const identityLens = (): Lens => ({ profile: null, distortion: false, vignetting: false, tca: false });
 export interface Detail { luminance: number; color: number; sharpening: number }
 export const identityDetail = (): Detail => ({ luminance: 0, color: 0, sharpening: 0 });
-export interface LocalMask {
-  id: string; name: string; kind: 'linear'; enabled: boolean; inverted: boolean;
+interface LocalMaskBase {
+  id: string; name: string; enabled: boolean; inverted: boolean;
   start: Point; end: Point; exposure: number;
 }
+export type LocalMask = LocalMaskBase & ({ kind: 'linear' } | { kind: 'radial'; feather: number });
 export interface LocalMasks { version: 1; items: LocalMask[] }
 export const identityLocalMasks = (): LocalMasks => ({ version: 1, items: [] });
 export interface Adjustments {
