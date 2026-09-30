@@ -1,11 +1,14 @@
 """Preallocation and work bounds for untrusted browsing metadata."""
 
+import json
 import os
 import struct
+import subprocess
 from pathlib import Path
 
 import pytest
 from fastapi import HTTPException
+from raw_studio import browsing_previews
 from raw_studio.browsing_previews import source_orientation
 from raw_studio.sources import MAX_SOURCE_BYTES, DescriptorSource
 
@@ -226,7 +229,22 @@ def test_short_reads_do_not_become_partial_orientation(tmp_path, monkeypatch, re
 
 @pytest.mark.parametrize("change,status", [("grow", 413), ("shrink", 409), ("edit", 409)])
 @pytest.mark.parametrize("supported", [True, False])
-def test_source_rechecked_even_on_metadata_fallback(tmp_path, monkeypatch, change, status, supported):
+def test_source_rechecked_even_on_metadata_fallback(
+    tmp_path, monkeypatch, capsys, change, status, supported,
+):
+    identities = []
+    if change == "edit":
+        original_identity = browsing_previews.stat_identity
+
+        def record_identity(info):
+            identity = original_identity(info)
+            identities.append(identity)
+            return identity
+
+        # Observe the real pre/post fstat results only when the fence compares
+        # them, AFTER the writer closes. Do not delay the initial write/read race.
+        monkeypatch.setattr(browsing_previews, "stat_identity", record_identity)
+
     path = tmp_path / "photo.cr2"
     path.write_bytes(tiff([orientation_entry(6)]) if supported else b"abcdefgh")
     with path.open("rb") as held:
@@ -253,6 +271,36 @@ def test_source_rechecked_even_on_metadata_fallback(tmp_path, monkeypatch, chang
             return stream
 
         monkeypatch.setattr(source, "open", changing_open)
-        with pytest.raises(HTTPException) as failure:
-            source_orientation(source, 8)
-        assert failure.value.status_code == status
+        try:
+            with pytest.raises(HTTPException) as failure:
+                source_orientation(source, 8)
+            assert failure.value.status_code == status
+        finally:
+            if change == "edit":
+                # Temporary CodeBuild evidence, visible on both pass and failure
+                # without changing pytest/CI gates. All I/O is after the fence.
+                filesystem = {"status": "not-linux"}
+                if os.uname().sysname == "Linux":
+                    try:
+                        result = subprocess.run(
+                            ["stat", "-f", "-c", "%T", str(tmp_path)],
+                            capture_output=True, text=True, timeout=5, check=False,
+                        )
+                        filesystem = {
+                            "returncode": result.returncode,
+                            "type": result.stdout.strip()[:128],
+                        }
+                    except (OSError, subprocess.TimeoutExpired) as exc:
+                        filesystem = {"error": type(exc).__name__}
+                with capsys.disabled():
+                    print("ORIENTATION_TIMESTAMP_DIAGNOSTIC " + json.dumps({
+                        "supported": supported,
+                        "kernel_release": os.uname().release,
+                        "tmp_path": str(tmp_path),
+                        "filesystem": filesystem,
+                        "identity_fields": ["dev", "ino", "size", "mtime_ns", "ctime_ns"],
+                        "fence_identities": identities,
+                        "final_bytes_hex": path.read_bytes().hex(),
+                        "read_sizes": source.reads,
+                        "seeks": source.seeks,
+                    }, sort_keys=True), flush=True)
