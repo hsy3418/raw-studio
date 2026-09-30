@@ -1,6 +1,8 @@
 name: Tests
 
 on:
+  # Manual runs are macOS-only; ordinary pushes/PRs keep Linux on CodeBuild.
+  workflow_dispatch:
   push:
     branches: [main]
     paths-ignore: ['docs/**', '**.md']
@@ -9,7 +11,7 @@ on:
     paths-ignore: ['docs/**', '**.md']
 
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}-${{ github.event.action == 'labeled' && 'label' || 'code' }}
+  group: ci-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name == 'workflow_dispatch' && 'manual-macos' || github.event.action == 'labeled' && 'label' || 'code' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
   
 permissions:
@@ -18,7 +20,7 @@ permissions:
 jobs:
   macos-folder-smoke:
     if: >-
-       github.event_name == 'push' ||
+       github.event_name == 'workflow_dispatch' ||
        (github.event.action == 'labeled' && github.event.label.name == 'macos') ||
        (github.event.action != 'labeled' && contains(github.event.pull_request.labels.*.name, 'macos'))
     runs-on: macos-latest
@@ -56,7 +58,7 @@ jobs:
         run: npx playwright test local-mask-focus.spec.js --browser=firefox
         working-directory: e2e
   test:
-    if: github.event.action != 'labeled'
+    if: github.event_name != 'workflow_dispatch' && github.event.action != 'labeled'
     runs-on: 
       - codebuild-raw-ci-${{ github.run_id }}-${{ github.run_attempt }}
         image:ubuntu-7.0
