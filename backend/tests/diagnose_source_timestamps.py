@@ -3,7 +3,9 @@
 The wrapped stat_identity runs only AFTER both real fstat snapshots were taken,
 so collecting them does not insert sleeps/utime between the read and mutation.
 Expected 'DID NOT RAISE' outcomes are reported, not converted to suite passes:
-CI runs the unmodified parametrized pytest immediately after this diagnostic.
+CI runs the ordinary parametrized pytest immediately after this diagnostic.
+The pre-fix run measured natural timestamp collisions; after the fixture's
+explicit mtime correction this reports that corrected fixture's stat changes.
 """
 import json
 import platform
