@@ -61,6 +61,9 @@ jobs:
       - codebuild-raw-ci-${{ github.run_id }}-${{ github.run_attempt }}
         image:ubuntu-7.0
         instance-size:medium
+    env:
+      AGENT_TOOLSDIRECTORY: /opt/hostedtoolcache
+      RUNNER_TOOL_CACHE: /opt/hostedtoolcache
     # Recovery CI took 25m59s; leave headroom for mask/RAW browser coverage.
     timeout-minutes: 40
     steps:
