@@ -126,6 +126,17 @@ npm --prefix frontend run build
 
 For browser integration tests, see [verification](docs/VERIFICATION.md).
 
+### CI and optional macOS checks
+
+Ordinary code pushes to `main` and PR updates run Linux CI on AWS CodeBuild.
+macOS checks stay on GitHub-hosted runners but are **opt-in**, not automatic after merging:
+
+- **Manual Mac check:** after this workflow is on the default branch, open **Actions → Tests → Run workflow**, choose the branch, and run it. Manual runs execute the existing macOS suite only, without repeating Linux. From the CLI: `gh workflow run ci.yml --ref main -R hsy3418/raw-studio`.
+- **PR Mac check:** add the `macos` label. Adding it runs macOS without repeating Linux; subsequent PR code updates run both while the label remains. Remove the label to stop future automatic Mac runs on that PR. This does not cancel a Mac job already running.
+- Before a release, explicitly run the Mac check on the intended release commit/ref and verify it passes. A skipped Mac check is not evidence of Mac compatibility.
+
+Manual Mac runs have a separate concurrency group from automatic Linux runs. macOS jobs still consume GitHub-hosted usage; CodeBuild execution is billed by AWS. No AWS Mac fleet is required.
+
 ## Architecture and inspiration
 
 [API contract](docs/API.md) · [Roadmap](docs/ROADMAP.md) · [Sample upload guide](test-data/cr2/README.md)
