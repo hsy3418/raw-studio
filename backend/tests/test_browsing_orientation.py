@@ -229,6 +229,7 @@ def test_short_reads_do_not_become_partial_orientation(tmp_path, monkeypatch, re
 def test_source_rechecked_even_on_metadata_fallback(tmp_path, monkeypatch, change, status, supported):
     path = tmp_path / "photo.cr2"
     path.write_bytes(tiff([orientation_entry(6)]) if supported else b"abcdefgh")
+    initial_stat = path.stat()
     with path.open("rb") as held:
         source = GuardedSource(held.fileno(), max_read=12)
         original = source.open
@@ -247,6 +248,16 @@ def test_source_rechecked_even_on_metadata_fallback(tmp_path, monkeypatch, chang
                             writer.truncate(0)
                         else:
                             writer.write(b"XX")
+                    if change == "edit":
+                        # CodeBuild's 4.14/overlayfs can leave both timestamps
+                        # unchanged for this immediate same-size write. Make
+                        # the fixture's intended stat change explicit, after
+                        # the buffered writer has closed; do not weaken checks.
+                        os.utime(path, ns=(initial_stat.st_atime_ns,
+                                           initial_stat.st_mtime_ns + 1_000_000_000))
+                        edited_stat = path.stat()
+                        assert edited_stat.st_size == initial_stat.st_size
+                        assert edited_stat.st_mtime_ns > initial_stat.st_mtime_ns
                 return data
 
             stream.read = changing_read

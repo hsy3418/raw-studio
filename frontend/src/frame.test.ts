@@ -132,7 +132,9 @@ it('keeps seeded API hint mismatches and fitted crops within backend bounds acro
       }
     }
   }
-});
+  // This bounded 400-case correctness corpus is not a latency benchmark.
+  // Keep every seeded input/assertion; allow slower CI CPUs to finish the batch.
+}, 15_000);
 
 it('fits pixel aspect presets, rotated original ratio and bounded numeric edits', () => {
   const square = fitAspect({ ...identityFrame(), aspect: '1:1' }, 720, 480);
