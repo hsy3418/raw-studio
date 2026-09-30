@@ -3,13 +3,24 @@ name: Tests
 on:
   push:
     branches: [main]
+    paths-ignore: ['docs/**', '**.md']
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
+    paths-ignore: ['docs/**', '**.md']
 
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}-${{ github.event.action == 'labeled' && 'label' || 'code' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  
 permissions:
   contents: read
 
 jobs:
   macos-folder-smoke:
+    if: >-
+       github.event_name == 'push' ||
+       (github.event.action == 'labeled' && github.event.label.name == 'macos') ||
+       (github.event.action != 'labeled' && contains(github.event.pull_request.labels.*.name, 'macos'))
     runs-on: macos-latest
     timeout-minutes: 15
     steps:
@@ -45,7 +56,11 @@ jobs:
         run: npx playwright test local-mask-focus.spec.js --browser=firefox
         working-directory: e2e
   test:
-    runs-on: ubuntu-latest
+    if: github.event.action != 'labeled'
+    runs-on: 
+      - codebuild-raw-ci-${{ github.run_id }}-${{ github.run_attempt }}
+        image:ubuntu-7.0
+        instance-size:medium
     # Recovery CI took 25m59s; leave headroom for mask/RAW browser coverage.
     timeout-minutes: 40
     steps:
