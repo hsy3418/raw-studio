@@ -86,6 +86,16 @@ export function LinearGradientDialog({ image, adjustments, disabled: editorDisab
   const [placementReady, setPlacementReady] = useState<number | null>(null);
   const [previewError, setPreviewError] = useState<{ identity: string; request: string; message: string } | null>(null);
   const [retry, setRetry] = useState(0);
+  const controlsRef = useRef<HTMLFieldSetElement>(null);
+  function retryPreview() {
+    if (disabled || closedRef.current) return;
+    // Only repair focus that would disappear with the transient error region.
+    const errorRegion = errorMessageRef.current?.closest('.linear-gradient-preview-error');
+    if (errorRegion?.contains(errorRegion.ownerDocument.activeElement)) {
+      controlsRef.current?.querySelector<HTMLElement>('select:not(:disabled), button:not(:disabled)')?.focus();
+    }
+    setRetry(value => value + 1);
+  }
   const latest = useRef({ request, preview });
   latest.current = { request, preview };
   useLayoutEffect(() => {
@@ -144,24 +154,50 @@ export function LinearGradientDialog({ image, adjustments, disabled: editorDisab
     setPlacementReady(ready ? shownPreview.generation : null);
   }
   const updating = !disabled && !error && shownPreview?.request !== request;
+  const errorMessageRef = useRef<HTMLParagraphElement>(null);
+  const [errorOverflows, setErrorOverflows] = useState(false);
+  useLayoutEffect(() => {
+    const message = errorMessageRef.current;
+    if (!error || !message) { setErrorOverflows(false); return; }
+    const measure = () => setErrorOverflows(message.scrollHeight > message.clientHeight);
+    measure();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    observer?.observe(message);
+    window.addEventListener('resize', measure);
+    return () => { observer?.disconnect(); window.removeEventListener('resize', measure); };
+  }, [error, disabled, closed]);
   return <Dialog title="Local adjustments" locked={false} onClose={close}>
     <div className="local-mask-shell">
       <div className="local-mask-scroll">
         <div className="linear-gradient-tool">
       <div className="linear-gradient-preview-panel">
+        <div className="linear-gradient-preview-stage" style={{ aspectRatio: `${image.width} / ${image.height}` }}>
         {shownPreview && <LinearGradientCanvas mask={mask} width={image.width} height={image.height} src={shownPreview.image} filename={image.filename} identity={identity} revision={resetKey} disabled={disabled || !!error || !canPlace} overlay={overlay} onChange={update} previewAttempt={shownPreview.attempt} onPreviewLoad={() => decoded(true)} onPreviewError={() => decoded(false)} />}
-        {updating && <p role="status">{shownPreview ? 'Updating mask preview…' : 'Rendering mask preview…'}</p>}
-        {disabled && !closed && <p role="status">Local editing unavailable while the editor is busy or showing Before.</p>}
-        {error && <p role="alert">{error} <button disabled={disabled} onClick={() => setRetry(value => value + 1)}>Retry mask preview</button></p>}
+        </div>
       </div>
-      <fieldset disabled={disabled} className="linear-gradient-controls">
+      <fieldset ref={controlsRef} disabled={disabled} className="linear-gradient-controls">
         <legend>Local adjustments</legend>
         <label>Local adjustment<select aria-label="Local adjustment" value={mask?.id ?? ''} disabled={!masks.items.length} onChange={event => { setSelected(event.target.value); setValidationError(''); }}>
           {!masks.items.length && <option value="">No local adjustments</option>}
           {masks.items.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
         </select></label>
-        <button disabled={masks.items.length >= MAX_LOCAL_MASKS} onClick={() => add('linear')}>Add linear mask</button>
-        <button disabled={masks.items.length >= MAX_LOCAL_MASKS} onClick={() => add('radial')}>Add radial mask</button>
+        <div className="linear-gradient-add-actions">
+          <button disabled={masks.items.length >= MAX_LOCAL_MASKS} onClick={() => add('linear')}>Add linear mask</button>
+          <button disabled={masks.items.length >= MAX_LOCAL_MASKS} onClick={() => add('radial')}>Add radial mask</button>
+        </div>
+        <div className="linear-gradient-feedback">
+          {updating && <p role="status">{shownPreview ? 'Updating mask preview…' : 'Rendering mask preview…'}</p>}
+          {disabled && !closed && <p role="status">Local editing unavailable while the editor is busy or showing Before.</p>}
+          {error && <div className="linear-gradient-preview-error">
+            <div className="linear-gradient-preview-error-actions">
+              <strong className="linear-gradient-preview-error-label" role="alert">{shownPreview && !decodeFailed && shownPreview.request !== request ? 'Mask preview update failed.' : 'Mask preview unavailable.'}</strong>
+              <button disabled={disabled} onClick={retryPreview}>Retry mask preview</button>
+            </div>
+            {/* Reserve the cue's line so measuring overflow cannot change the message height. */}
+            <p className="linear-gradient-preview-error-hint" id={`${helpId}-error-scroll`} style={{ visibility: errorOverflows ? 'visible' : 'hidden' }}>Scroll for details</p>
+            <p ref={errorMessageRef} className="linear-gradient-preview-error-message" tabIndex={0} aria-describedby={errorOverflows ? `${helpId}-error-scroll` : undefined}>{error}</p>
+          </div>}
+        </div>
         {mask && <div key={mask.id} className="linear-gradient-fields">
           <label>Mask name<StagedField resetKey={resetKey} label="Mask name" value={mask.name} onCommit={name => update({ ...mask, name })?.items.find(item => item.id === mask.id)?.name ?? mask.name} /></label>
           <label>Mask exposure (EV)<StagedField resetKey={resetKey} label="Mask exposure (EV)" value={mask.exposure} numeric min={-4} max={4} onCommit={value => String(update({ ...mask, exposure: value.trim() ? Number(value) : NaN })?.items.find(item => item.id === mask.id)?.exposure ?? mask.exposure)} /></label>

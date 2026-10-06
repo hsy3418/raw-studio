@@ -32,6 +32,335 @@ function props(): LinearGradientDialogProps {
   return { image: { id: 'a', record_token: 'token-a', filename: 'a.jpg', width: 200, height: 100, is_raw: false, created_at: '', adjustments: defaults() }, adjustments: defaults(), disabled: false, canUndo: false, canRedo: false, onChange: vi.fn(), onUndo: vi.fn(), onRedo: vi.fn(), onClose: vi.fn() };
 }
 
+it('keeps grouped Add before the reserved feedback slot through rendering, idle, updating and busy states', async () => {
+  vi.useFakeTimers();
+  const requests: { resolve: (value: Preview) => void }[] = [];
+  vi.spyOn(api, 'preview').mockImplementation(() => new Promise(resolve => requests.push({ resolve })));
+  const p = props();
+  const mounted = render(<LinearGradientDialog {...p} />);
+  const panel = mounted.container.querySelector('.linear-gradient-preview-panel')!;
+  const feedback = mounted.container.querySelector('.linear-gradient-feedback');
+  const controls = screen.getByRole('group', { name: 'Local adjustments' });
+  const addRow = mounted.container.querySelector('.linear-gradient-add-actions');
+  const linear = screen.getByRole('button', { name: 'Add linear mask' });
+  const radial = screen.getByRole('button', { name: 'Add radial mask' });
+  expect(addRow).not.toBeNull();
+  expect(panel.nextElementSibling).toBe(controls);
+  expect(controls.tagName).toBe('FIELDSET');
+  expect(controls.querySelector('legend')).toHaveTextContent('Local adjustments');
+  expect(addRow?.parentElement).toBe(controls);
+  expect(addRow?.previousElementSibling).toContainElement(screen.getByRole('combobox', { name: 'Local adjustment' }));
+  expect(addRow?.children).toHaveLength(2);
+  expect(linear.parentElement).toBe(addRow);
+  expect(radial.parentElement).toBe(addRow);
+  expect(addRow?.nextElementSibling).toBe(feedback);
+  expect(feedback?.parentElement).toBe(controls);
+  expect(feedback).toContainElement(screen.getByRole('status'));
+  expect(panel).not.toContainElement(screen.getByRole('status'));
+  expect(screen.getByRole('status')).toHaveTextContent('Rendering mask preview…');
+  // The side column stays 300px on desktop; no width or cap is taken from the source stage.
+  expect(css).toMatch(/\.linear-gradient-tool\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) 300px/s);
+  expect(css).toMatch(/\.linear-gradient-add-actions\s*\{[^}]*display:\s*grid[^}]*grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)[^}]*gap:\s*12px/s);
+  expect(css).toMatch(/\.linear-gradient-feedback\s*\{[^}]*height:\s*132px/s);
+  expect(css).toMatch(/\.linear-gradient-feedback\s*\{[^}]*contain:\s*size/s);
+  expect(css).not.toMatch(/\.linear-gradient-preview-stage\s*>\s*(?:p|\[role="status"\])/);
+  await act(async () => requests[0].resolve(rendered('initial')));
+  fireEvent.load(screen.getByTestId('linear-gradient-preview'));
+  expect(mounted.container.querySelector('.linear-gradient-feedback')).toBe(feedback);
+  expect(feedback).toBeEmptyDOMElement();
+  mounted.rerender(<LinearGradientDialog {...p} adjustments={{ ...p.adjustments, exposure: 1 }} />);
+  expect(feedback).toContainElement(screen.getByRole('status'));
+  expect(screen.getByRole('status')).toHaveTextContent('Updating mask preview…');
+  mounted.rerender(<LinearGradientDialog {...p} disabled />);
+  expect(mounted.container.querySelector('.linear-gradient-feedback')).toBe(feedback);
+  expect(feedback).toContainElement(screen.getByRole('status'));
+  expect(screen.getByRole('status')).toHaveTextContent('Local editing unavailable while the editor is busy or showing Before.');
+  expect(panel).not.toContainElement(screen.getByRole('status'));
+  expect(controls).toBeDisabled();
+});
+
+it.each(['linear', 'radial'] as const)('reserves the source-aspect stage through initial failure/Retry without committing %s on press', async kind => {
+  const requests: { resolve: (value: Preview) => void; reject: (error: Error) => void }[] = [];
+  vi.spyOn(api, 'preview').mockImplementation(() => new Promise((resolve, reject) => requests.push({ resolve, reject })));
+  const p = props(); p.image = { ...p.image, width: 1200, height: 800 };
+  const mounted = render(<LinearGradientDialog {...p} />);
+  const stage = mounted.container.querySelector('.linear-gradient-preview-stage');
+  expect(stage).not.toBeNull();
+  expect(stage).toHaveStyle({ aspectRatio: '1200 / 800' });
+  expect(css).toMatch(/\.linear-gradient-preview-stage\s*\{[^}]*max-height:\s*58dvh/s);
+  expect(css).toMatch(/\.linear-gradient-preview-stage\s*\{[^}]*grid-template:\s*minmax\(0, 1fr\)\s*\/\s*minmax\(0, 1fr\)/s);
+  expect(css).toMatch(/\.linear-gradient-preview-stage\s*>\s*\*\s*\{[^}]*grid-area:\s*1\s*\/\s*1/s);
+  expect(stage?.parentElement).not.toContainElement(screen.getByRole('status'));
+  const button = screen.getByRole('button', { name: `Add ${kind} mask` });
+  expect(button).toBeEnabled();
+  await act(async () => requests[0].reject(new Error('Temporary failure')));
+  expect(mounted.container.querySelector('.linear-gradient-feedback')).toContainElement(screen.getByRole('alert'));
+  expect(stage?.parentElement).not.toContainElement(screen.getByRole('alert'));
+  expect(stage).not.toContainElement(screen.getByRole('alert'));
+  fireEvent.click(screen.getByRole('button', { name: 'Retry mask preview' }));
+  expect(mounted.container.querySelector('.linear-gradient-preview-stage')).toBe(stage);
+  fireEvent.mouseDown(button); expect(p.onChange).not.toHaveBeenCalled();
+  await act(async () => requests[1].resolve(rendered('real-sized-differently')));
+  expect(stage).toContainElement(screen.getByTestId('linear-gradient-preview'));
+  expect(stage).toHaveStyle({ aspectRatio: '1200 / 800' });
+  fireEvent.load(screen.getByTestId('linear-gradient-preview'));
+  expect(screen.getByRole('button', { name: `Add ${kind} mask` })).toBe(button);
+  fireEvent.mouseUp(button); expect(p.onChange).not.toHaveBeenCalled();
+  fireEvent.click(button);
+  expect(p.onChange).toHaveBeenCalledExactlyOnceWith({ version: 1, items: [expect.objectContaining({ kind })] });
+});
+
+it.each(['empty', 'selected', 'maximum'] as const)('moves explicit Retry focus to a persistent control before the error unmounts (%s masks)', async selection => {
+  const requests: { resolve: (value: Preview) => void; reject: (error: Error) => void }[] = [];
+  vi.spyOn(api, 'preview').mockImplementation(() => new Promise((resolve, reject) => requests.push({ resolve, reject })));
+  const p = props();
+  if (selection !== 'empty') {
+    const items = [createLinearMask([])];
+    if (selection === 'maximum') while (items.length < 8) items.push(createLinearMask(items));
+    p.adjustments.local_masks = { version: 1, items };
+  }
+  render(<LinearGradientDialog {...p} />);
+  if (selection === 'maximum') {
+    expect(screen.getByRole('button', { name: 'Add linear mask' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Add radial mask' })).toBeDisabled();
+  }
+  const target = selection !== 'empty'
+    ? screen.getByRole('combobox', { name: 'Local adjustment' })
+    : screen.getByRole('button', { name: 'Add linear mask' });
+  const done = screen.getByRole('button', { name: 'Done' });
+  done.focus();
+  await act(async () => requests[0].reject(new Error('Temporary failure')));
+  expect(done).toHaveFocus(); // Async failure must not move focus.
+  const retry = screen.getByRole('button', { name: 'Retry mask preview' });
+  retry.focus();
+  const focusedBeforeUnmount = vi.fn(() => expect(retry).toBeInTheDocument());
+  target.addEventListener('focus', focusedBeforeUnmount, { once: true });
+  fireEvent.click(retry);
+  expect(target).toHaveFocus();
+  expect(focusedBeforeUnmount).toHaveBeenCalledOnce();
+  expect(retry).not.toBeInTheDocument();
+  expect(requests).toHaveLength(2);
+  await act(async () => requests[1].resolve(rendered('recovered')));
+  expect(target).toHaveFocus();
+  fireEvent.load(screen.getByTestId('linear-gradient-preview'));
+  expect(target).toHaveFocus();
+  expect(p.onChange).not.toHaveBeenCalled();
+});
+
+it.each(['Done', 'Add radial mask'])('preserves focus outside the disappearing error region on %s during Retry', async name => {
+  const requests: { resolve: (value: Preview) => void; reject: (error: Error) => void }[] = [];
+  vi.spyOn(api, 'preview').mockImplementation(() => new Promise((resolve, reject) => requests.push({ resolve, reject })));
+  const p = props();
+  render(<LinearGradientDialog {...p} />);
+  await act(async () => requests[0].reject(new Error('Temporary failure')));
+  const outside = screen.getByRole('button', { name });
+  outside.focus();
+  // A click need not focus its target on every browser/platform.
+  fireEvent.click(screen.getByRole('button', { name: 'Retry mask preview' }));
+  expect(outside).toHaveFocus();
+  expect(requests).toHaveLength(2);
+  await act(async () => requests[1].resolve(rendered('recovered')));
+  fireEvent.load(screen.getByTestId('linear-gradient-preview'));
+  expect(outside).toHaveFocus();
+  expect(p.onChange).not.toHaveBeenCalled();
+});
+
+it.each(['disabled', 'closed'] as const)('does not focus or restart from Retry when %s', async transition => {
+  const requests: { reject: (error: Error) => void }[] = [];
+  vi.spyOn(api, 'preview').mockImplementation(() => new Promise((_resolve, reject) => requests.push({ reject })));
+  const p = props();
+  const mounted = render(<LinearGradientDialog {...p} />);
+  await act(async () => requests[0].reject(new Error('Temporary failure')));
+  const retry = screen.getByRole('button', { name: 'Retry mask preview' });
+  const done = screen.getByRole('button', { name: 'Done' });
+  done.focus();
+  if (transition === 'disabled') mounted.rerender(<LinearGradientDialog {...p} disabled />);
+  else fireEvent.click(done);
+  expect(retry).toBeDisabled();
+  fireEvent.click(retry);
+  expect(done).toHaveFocus();
+  expect(requests).toHaveLength(1);
+  expect(p.onChange).not.toHaveBeenCalled();
+});
+
+it.each(['API', 'long API', 'decode'] as const)('keeps a short alert before Retry, the overflow-only cue and full scrolling text after %s failure', async failure => {
+  // jsdom has no layout: only these message measurements are simulated.
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(48);
+  vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(failure === 'long API' ? 300 : 48);
+  const requests: { resolve: (value: Preview) => void; reject: (error: Error) => void }[] = [];
+  vi.spyOn(api, 'preview').mockImplementation(() => new Promise((resolve, reject) => requests.push({ resolve, reject })));
+  const p = props(); p.image = { ...p.image, width: 1200, height: 100 };
+  const mounted = render(<LinearGradientDialog {...p} />);
+  const stage = mounted.container.querySelector('.linear-gradient-preview-stage')!;
+  const panel = stage.parentElement!;
+  if (failure === 'decode') {
+    await act(async () => requests[0].resolve(rendered('broken')));
+    fireEvent.error(screen.getByTestId('linear-gradient-preview'));
+  } else {
+    await act(async () => requests[0].reject(new Error(failure === 'long API' ? 'Unavailable'.repeat(1000) : 'Temporary failure')));
+  }
+  const alert = screen.getByRole('alert');
+  const retry = screen.getByRole('button', { name: 'Retry mask preview' });
+  const error = mounted.container.querySelector('.linear-gradient-preview-error')!;
+  expect(error.parentElement).toBe(mounted.container.querySelector('.linear-gradient-feedback'));
+  expect(screen.getAllByRole('alert')).toEqual([alert]);
+  expect(alert.textContent).toBe('Mask preview unavailable.');
+  expect(error).not.toHaveAttribute('role');
+  expect(panel).not.toContainElement(alert);
+  expect(stage).not.toContainElement(retry);
+  const message = error.querySelector<HTMLElement>('.linear-gradient-preview-error-message')!;
+  expect(alert).not.toContainElement(message);
+  expect(alert).not.toContainElement(retry);
+  expect(message.textContent).toBe(failure === 'decode' ? 'Could not display the mask preview.' : failure === 'long API' ? 'Unavailable'.repeat(1000) : 'Temporary failure');
+  message.focus();
+  expect(message).toHaveFocus();
+  expect(message).not.toContainElement(retry);
+  const actions = error.querySelector('.linear-gradient-preview-error-actions');
+  expect(actions).not.toBeNull();
+  expect(error.firstElementChild).toBe(actions);
+  expect(actions?.firstElementChild).toBe(alert);
+  expect(alert.nextElementSibling).toBe(retry);
+  const hint = screen.getByText('Scroll for details', { exact: true });
+  expect(actions?.nextElementSibling).toBe(hint);
+  expect(hint.nextElementSibling).toBe(message);
+  expect(alert).not.toContainElement(hint);
+  expect(message).not.toContainElement(hint);
+  expect(message).toHaveAttribute('tabindex', '0');
+  if (failure === 'long API') {
+    expect(hint).toBeVisible();
+    expect(message).toHaveAttribute('aria-describedby', hint.id);
+  } else {
+    expect(hint).not.toBeVisible();
+    expect(hint).toHaveStyle({ visibility: 'hidden' });
+    expect(message).not.toHaveAttribute('aria-describedby');
+  }
+  expect(alert).toHaveClass('linear-gradient-preview-error-label');
+  expect(alert).not.toHaveTextContent(/previous preview|last preview/i);
+  expect(css).toMatch(/\.linear-gradient-preview-error-label\s*\{[^}]*flex:\s*1[^}]*min-width:\s*0/s);
+  // jsdom cannot measure clipping: protect the layout contract, with native hit-testing in e2e.
+  expect(css).toMatch(/\.linear-gradient-feedback\s*\{[^}]*height:\s*132px/s);
+  expect(css).toMatch(/\.linear-gradient-feedback\s*\{[^}]*contain:\s*size/s);
+  expect(css).toMatch(/\.linear-gradient-preview-error\s*\{[^}]*flex:\s*1/s);
+  expect(css).toMatch(/\.linear-gradient-preview-error\s*\{[^}]*min-height:\s*0/s);
+  expect(css).toMatch(/\.linear-gradient-preview-error-message\s*\{[^}]*min-height:\s*0[^}]*overflow:\s*auto/s);
+  expect(css).toMatch(/\.linear-gradient-preview-error-actions\s*\{[^}]*display:\s*flex[^}]*flex-shrink:\s*0/s);
+  expect(css).toMatch(/\.linear-gradient-preview-error-actions\s*>\s*button\s*\{[^}]*flex-shrink:\s*0/s);
+  expect(css).toMatch(/\.linear-gradient-preview-error-hint\s*\{[^}]*flex-shrink:\s*0[^}]*min-width:\s*0/s);
+  expect(retry).toBeEnabled();
+  fireEvent.click(retry);
+  expect(requests).toHaveLength(2);
+  expect(mounted.container.querySelector('.linear-gradient-preview-stage')).toBe(stage);
+  await act(async () => requests[1].resolve(rendered('recovered')));
+  fireEvent.load(screen.getByTestId('linear-gradient-preview'));
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  expect(stage).toHaveStyle({ aspectRatio: '1200 / 100' });
+  expect(stage).toContainElement(screen.getByTestId('linear-gradient-preview'));
+  expect(screen.getByRole('region', { name: 'Linear mask canvas' })).toHaveAttribute('aria-disabled', 'false');
+  expect(p.onChange).not.toHaveBeenCalled();
+});
+
+it.each([true, false])('remeasures the scroll cue on resize and changed error text, with cleanup (ResizeObserver: %s)', async hasObserver => {
+  let height = 48;
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function (this: HTMLElement) {
+    return this.classList.contains('linear-gradient-preview-error-message') ? height : 0;
+  });
+  vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(function (this: HTMLElement) {
+    return this.classList.contains('linear-gradient-preview-error-message') ? Math.max(height, (this.textContent?.length ?? 0) > 100 ? 300 : 32) : 0;
+  });
+  const observers: { notify: () => void; observe: ReturnType<typeof vi.fn>; disconnect: ReturnType<typeof vi.fn> }[] = [];
+  vi.stubGlobal('ResizeObserver', hasObserver ? class {
+    observe = vi.fn(); disconnect = vi.fn();
+    constructor(notify: () => void) { observers.push({ notify, observe: this.observe, disconnect: this.disconnect }); }
+  } : undefined);
+  const removeListener = vi.spyOn(window, 'removeEventListener');
+  const requests: { resolve: (value: Preview) => void; reject: (error: Error) => void }[] = [];
+  vi.spyOn(api, 'preview').mockImplementation(() => new Promise((resolve, reject) => requests.push({ resolve, reject })));
+  const p = props();
+  const mounted = render(<LinearGradientDialog {...p} />);
+  await act(async () => requests[0].resolve(rendered('broken')));
+  fireEvent.error(screen.getByTestId('linear-gradient-preview'));
+  const message = screen.getByText('Could not display the mask preview.', { exact: true });
+  const hint = screen.getByText('Scroll for details', { exact: true });
+  const messageObserver = observers.find(observer => observer.observe.mock.calls.some(([target]) => target === message));
+  if (hasObserver) expect(messageObserver).toBeDefined();
+  expect(hint).toHaveStyle({ visibility: 'hidden' });
+  expect(message).not.toHaveAttribute('aria-describedby');
+  function resize() {
+    act(() => { if (hasObserver) messageObserver!.notify(); else window.dispatchEvent(new Event('resize')); });
+  }
+  height = 16; resize();
+  expect(hint).toBeVisible();
+  expect(message).toHaveAttribute('aria-describedby', hint.id);
+  height = 48; resize();
+  expect(hint).not.toBeVisible();
+  expect(message).not.toHaveAttribute('aria-describedby');
+  // A decode failure stays mounted during Retry; its text can become an API error.
+  fireEvent.click(screen.getByRole('button', { name: 'Retry mask preview' }));
+  const fullError = 'Detailed transport failure. '.repeat(20);
+  await act(async () => requests[1].reject(new Error(fullError)));
+  expect(screen.getByText(fullError.trim(), { exact: true })).toBe(message);
+  expect(message.textContent).toBe(fullError);
+  expect(hint).toBeVisible();
+  expect(message).toHaveAttribute('aria-describedby', hint.id);
+  if (hasObserver) expect(messageObserver!.disconnect).toHaveBeenCalled();
+  mounted.rerender(<LinearGradientDialog {...p} disabled />);
+  const retry = screen.getByRole('button', { name: 'Retry mask preview' });
+  expect(retry).toHaveAttribute('disabled'); // Explicit, not only fieldset inheritance.
+  fireEvent.click(retry);
+  expect(requests).toHaveLength(2);
+  mounted.unmount();
+  for (const observer of observers) expect(observer.disconnect).toHaveBeenCalled();
+  expect(removeListener).toHaveBeenCalledWith('resize', expect.any(Function));
+});
+
+it.each(['API', 'decode'] as const)('labels a failed %s update outside the retained canvas without promising a decoded image', async failure => {
+  vi.useFakeTimers();
+  const requests: { resolve: (value: Preview) => void; reject: (error: Error) => void }[] = [];
+  vi.spyOn(api, 'preview').mockImplementation(() => new Promise((resolve, reject) => requests.push({ resolve, reject })));
+  const p = props();
+  const mounted = render(<LinearGradientDialog {...p} />);
+  const feedback = mounted.container.querySelector('.linear-gradient-feedback');
+  const stage = mounted.container.querySelector('.linear-gradient-preview-stage');
+  await act(async () => requests[0].resolve(rendered('previous')));
+  const previous = screen.getByTestId('linear-gradient-preview');
+  fireEvent.load(previous);
+  const canvas = screen.getByRole('region', { name: 'Linear mask canvas' });
+  mounted.rerender(<LinearGradientDialog {...p} adjustments={{ ...p.adjustments, exposure: 1 }} />);
+  await act(async () => vi.advanceTimersByTime(250));
+  if (failure === 'API') await act(async () => requests[1].reject(new Error('Update unavailable')));
+  else {
+    await act(async () => requests[1].resolve(rendered('broken')));
+    fireEvent.error(screen.getByTestId('linear-gradient-preview'));
+  }
+  const alert = screen.getByRole('alert');
+  expect(alert.textContent).toBe(failure === 'API' ? 'Mask preview update failed.' : 'Mask preview unavailable.');
+  expect(screen.getByText(failure === 'API' ? 'Update unavailable' : 'Could not display the mask preview.', { exact: true })).toHaveClass('linear-gradient-preview-error-message');
+  expect(mounted.container.querySelector('.linear-gradient-feedback')).toBe(feedback);
+  expect(feedback).toContainElement(alert);
+  expect(stage?.parentElement).not.toContainElement(alert);
+  expect(stage).toContainElement(canvas);
+  expect(screen.getByRole('region', { name: 'Linear mask canvas' })).toBe(canvas);
+  expect(canvas).toHaveAttribute('aria-disabled', 'true');
+  if (failure === 'API') {
+    expect(screen.getByTestId('linear-gradient-preview')).toBe(previous);
+    expect(previous).toHaveAttribute('src', rendered('previous').image);
+    expect(previous).toBeVisible();
+  } else {
+    expect(screen.getByTestId('linear-gradient-preview')).not.toBe(previous);
+    expect(alert).not.toHaveTextContent(/previous preview|last preview/i);
+  }
+  const retry = screen.getByRole('button', { name: 'Retry mask preview' });
+  expect(retry).toBeEnabled();
+  fireEvent.click(retry);
+  expect(requests).toHaveLength(3);
+  expect(canvas).toHaveAttribute('aria-disabled', 'true');
+  await act(async () => requests[2].resolve(rendered('recovered')));
+  fireEvent.load(screen.getByTestId('linear-gradient-preview'));
+  expect(canvas).toHaveAttribute('aria-disabled', 'false');
+  expect(feedback).toBeEmptyDOMElement();
+  expect(p.onChange).not.toHaveBeenCalled();
+});
+
 it('selects, stages names/exposure, toggles flags, deletes and resets only the mask group', async () => {
   vi.spyOn(api, 'preview').mockResolvedValue(rendered('a'));
   const p = props(); const a = createLinearMask([]), b = createLinearMask([a]); p.adjustments.local_masks = { version: 1, items: [a, b] };
@@ -239,7 +568,7 @@ it('shows preview errors with explicit retry and never substitutes a previous ph
   const preview = vi.spyOn(api, 'preview').mockResolvedValueOnce(rendered('first')).mockRejectedValueOnce(new Error('Source unavailable')).mockResolvedValueOnce(rendered('retried'));
   const p = props(); const mounted = render(<LinearGradientDialog {...p} />); await screen.findByTestId('linear-gradient-preview');
   mounted.rerender(<LinearGradientDialog {...p} image={{ ...p.image, id: 'b' }} />);
-  expect(await screen.findByRole('alert')).toHaveTextContent('Source unavailable'); expect(screen.queryByTestId('linear-gradient-preview')).not.toBeInTheDocument();
+  expect(await screen.findByText('Source unavailable', { exact: true })).toHaveClass('linear-gradient-preview-error-message'); expect(screen.queryByTestId('linear-gradient-preview')).not.toBeInTheDocument();
   expect(preview).toHaveBeenCalledTimes(2);
   fireEvent.click(screen.getByRole('button', { name: 'Retry mask preview' }));
   expect(await screen.findByTestId('linear-gradient-preview')).toHaveAttribute('src', rendered('retried').image);
@@ -250,7 +579,7 @@ it('recovers an image decode failure explicitly without remounting the same-phot
   const preview = vi.spyOn(api, 'preview').mockResolvedValueOnce(rendered('broken')).mockResolvedValueOnce(rendered('decoded'));
   render(<LinearGradientDialog {...props()} />); const picture = await screen.findByTestId('linear-gradient-preview');
   const canvas = screen.getByRole('region', { name: 'Linear mask canvas' }); fireEvent.error(picture);
-  expect(screen.getByRole('alert')).toHaveTextContent(/could not display/i); expect(canvas).toHaveAttribute('aria-disabled', 'true');
+  expect(screen.getByText('Could not display the mask preview.', { exact: true })).toHaveClass('linear-gradient-preview-error-message'); expect(canvas).toHaveAttribute('aria-disabled', 'true');
   fireEvent.click(screen.getByRole('button', { name: 'Retry mask preview' }));
   await act(async () => {});
   expect(screen.getByTestId('linear-gradient-preview')).toHaveAttribute('src', rendered('decoded').image);
@@ -265,10 +594,10 @@ it('retries identical image URLs with a fresh decode attempt while retaining the
   const canvas = screen.getByRole('region', { name: 'Linear mask canvas' });
   expect(canvas).toHaveAttribute('aria-disabled', 'true');
   fireEvent.load(picture); expect(canvas).toHaveAttribute('aria-disabled', 'false');
-  fireEvent.error(picture); expect(screen.getByRole('alert')).toHaveTextContent(/could not display/i);
+  fireEvent.error(picture); expect(screen.getByText('Could not display the mask preview.', { exact: true })).toHaveClass('linear-gradient-preview-error-message');
   fireEvent.click(screen.getByRole('button', { name: 'Retry mask preview' }));
   fireEvent.load(picture); // Old node can still dispatch while Retry's API call is pending.
-  expect(screen.getByRole('alert')).toHaveTextContent(/could not display/i);
+  expect(screen.getByText('Could not display the mask preview.', { exact: true })).toHaveClass('linear-gradient-preview-error-message');
   expect(canvas).toHaveAttribute('aria-disabled', 'true');
   await act(async () => {});
   const retried = screen.getByTestId('linear-gradient-preview');
@@ -277,7 +606,7 @@ it('retries identical image URLs with a fresh decode attempt while retaining the
   expect(screen.getByRole('region', { name: 'Linear mask canvas' })).toBe(canvas);
   expect(canvas).toHaveAttribute('aria-disabled', 'true');
   fireEvent.load(picture); expect(canvas).toHaveAttribute('aria-disabled', 'true');
-  fireEvent.error(retried); expect(screen.getByRole('alert')).toHaveTextContent(/could not display/i);
+  fireEvent.error(retried); expect(screen.getByText('Could not display the mask preview.', { exact: true })).toHaveClass('linear-gradient-preview-error-message');
   expect(canvas).toHaveAttribute('aria-disabled', 'true');
   fireEvent.click(screen.getByRole('button', { name: 'Retry mask preview' }));
   await act(async () => {});
@@ -399,7 +728,7 @@ it.each(['API', 'decode'] as const)('cancels the active drag on replacement %s f
     fireEvent.error(screen.getByTestId('linear-gradient-preview'));
   }
   const failed = screen.getByTestId('linear-gradient-preview');
-  expect(screen.getByRole('alert')).toHaveTextContent(failure === 'API' ? 'Replacement unavailable' : /could not display/i);
+  expect(screen.getByText(failure === 'API' ? 'Replacement unavailable' : 'Could not display the mask preview.', { exact: true })).toHaveClass('linear-gradient-preview-error-message');
   expect(svg).toHaveAttribute('aria-disabled', 'true');
   expect(svg.releasePointerCapture).toHaveBeenCalledOnce();
   expect(screen.getByTestId('linear-gradient-axis')).toHaveAttribute('x1', '100');

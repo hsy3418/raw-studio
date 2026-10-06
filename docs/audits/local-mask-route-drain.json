@@ -1,0 +1,102 @@
+{
+  "original_commit": "a828b27d02459b85e97465111bc5cb0a7f76f9d0",
+  "failed_ci_run": "https://github.com/hsy3418/raw-studio/actions/runs/37394122344",
+  "ci_results": {
+    "backend_passed": 2027,
+    "frontend_passed": 1377,
+    "preview_worker_passed": 28,
+    "chromium_passed": 212,
+    "firefox_passed": 45,
+    "firefox_failed": 1
+  },
+  "probe": [
+    {
+      "browser": "firefox",
+      "version": "155.0",
+      "drainFirst": false,
+      "events": [
+        "held fetched",
+        "unroute starts with held callback pending",
+        "bypass continued",
+        "held implicitly released before gate=true",
+        "held fulfill",
+        "held threw"
+      ],
+      "errors": [
+        "route.fulfill: Route is already handled!",
+        "unroute wait: bounded probe timeout"
+      ]
+    },
+    {
+      "browser": "firefox",
+      "version": "155.0",
+      "drainFirst": true,
+      "events": [
+        "held fetched",
+        "held fulfill",
+        "held fulfilled",
+        "unroute starts after held callback settles",
+        "bypass continued"
+      ],
+      "errors": []
+    },
+    {
+      "browser": "chromium",
+      "version": "153.0.8010.12",
+      "drainFirst": false,
+      "events": [
+        "held fetched",
+        "unroute starts with held callback pending",
+        "bypass continued",
+        "held implicitly released before gate=true",
+        "held fulfill",
+        "held threw"
+      ],
+      "errors": [
+        "route.fulfill: Route is already handled!",
+        "unroute wait: bounded probe timeout"
+      ]
+    },
+    {
+      "browser": "chromium",
+      "version": "153.0.8010.12",
+      "drainFirst": true,
+      "events": [
+        "held fetched",
+        "held fulfill",
+        "held fulfilled",
+        "unroute starts after held callback settles",
+        "bypass continued"
+      ],
+      "errors": []
+    }
+  ],
+  "local_postfix": {
+    "route-drain-stress": {
+      "startTime": "2026-10-06T00:59:57.088Z",
+      "duration": 155017.427,
+      "expected": 50,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "route-drain-firefox": {
+      "startTime": "2026-10-06T01:02:32.524Z",
+      "duration": 19091.724000000002,
+      "expected": 12,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "route-drain-chromium": {
+      "startTime": "2026-10-06T01:02:52.034Z",
+      "duration": 12244.002,
+      "expected": 12,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    }
+  },
+  "production_changed": false,
+  "new_exact_head_ci": "pending"
+}
