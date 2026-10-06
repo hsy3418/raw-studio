@@ -12,6 +12,8 @@ const scenarios = [
 for (const scenario of scenarios) for (const state of ['pending', 'loaded', 'failure', 'long failure']) {
   test(`Add and recovery actions are visible without scrolling: ${scenario.name}, ${state}`, async ({ page, request }, testInfo) => {
     let id, release = () => {}, held = false;
+    let finishHeldRoute;
+    const heldRouteFinished = new Promise(resolve => { finishHeldRoute = resolve; });
     await page.setViewportSize(scenario.viewport);
     try {
       await page.goto('/');
@@ -35,14 +37,18 @@ for (const scenario of scenarios) for (const state of ['pending', 'loaded', 'fai
         const data = route.request().postDataJSON();
         if (held || data.frame.crop.width !== 1) { await route.continue(); return; }
         held = true;
-        if (state.includes('failure')) {
-          const message = 'Temporary preview failure.';
-          await route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ detail: state === 'long failure' ? message.repeat(100) : message }) });
-        } else {
-          const actual = await route.fetch();
-          expect(actual.status()).toBe(200);
-          if (state === 'pending') await gate;
-          await route.fulfill({ response: actual });
+        try {
+          if (state.includes('failure')) {
+            const message = 'Temporary preview failure.';
+            await route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ detail: state === 'long failure' ? message.repeat(100) : message }) });
+          } else {
+            const actual = await route.fetch();
+            expect(actual.status()).toBe(200);
+            if (state === 'pending') await gate;
+            await route.fulfill({ response: actual });
+          }
+        } finally {
+          finishHeldRoute();
         }
       });
       await page.getByRole('button', { name: 'Local adjustments', exact: true }).click();
@@ -94,7 +100,11 @@ for (const scenario of scenarios) for (const state of ['pending', 'loaded', 'fai
       }
       release();
     } finally {
-      release(); await page.unrouteAll({ behavior: 'wait' });
+      release();
+      // Drain our paused callback before unroute removes interception patterns:
+      // a concurrent bypass callback can otherwise auto-continue this request.
+      if (held) await heldRouteFinished;
+      await page.unrouteAll({ behavior: 'wait' });
       await page.goto('about:blank');
       if (id) expect((await request.delete(`/api/images/${id}`, { timeout: 120000 })).status()).toBe(204);
     }
