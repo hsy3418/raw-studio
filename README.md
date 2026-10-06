@@ -90,9 +90,9 @@ Use **Pick white balance** in Develop to choose a known neutral patch, or enter 
 
 Open **Noise & sharpening** in Develop for independent luminance noise reduction, color noise reduction and sharpening. Use **100%** to judge the result: Fit/thumbnail filtering uses a reduced source and cannot establish full-resolution texture quality. **Reset detail** leaves Frame, lens and color edits intact. This works on one exposure; it is not temporal stacking or AI denoise. See [algorithm, resource bounds and limitations](docs/SINGLE-FRAME-DETAIL.md).
 
-## Local exposure gradients
+## Local exposure masks
 
-Use **Local adjustments** in Develop to place up to eight named linear exposure gradients, with an overlay, invert/enable controls, pointer or keyboard placement and precise numeric endpoints. Masks remain source-anchored when framing changes, persist with edits, and are included in inspection and export. **Reset masks** leaves global edits intact. This first [manual-mask slice](docs/LOCAL-MASKS.md) does not yet include radial, brush/eraser or AI masks.
+Use **Local adjustments** in Develop to place up to eight named [linear gradients](docs/LOCAL-MASKS.md) or [radial masks](docs/RADIAL-MASKS.md), with an overlay, invert/enable controls, pointer or keyboard placement and precise numeric coordinates. Masks remain source-anchored when framing changes, persist with edits, and are included in inspection and export. **Reset masks** leaves global edits intact. The locating preview reserves its layout while loading; failed previews offer a reachable **Retry mask preview** action even on narrow-screen panoramas. See [loading, recovery and browser verification](docs/LOCAL-MASK-LOADING.md). Brush/eraser and AI masks are not implemented.
 
 ## Tone-curve editing
 

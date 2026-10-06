@@ -51,11 +51,11 @@ jobs:
         working-directory: e2e
       - run: npx playwright install chromium firefox
         working-directory: e2e
-      - name: Verify Local adjustments focus in Chromium on macOS
-        run: npx playwright test local-mask-focus.spec.js --browser=chromium
+      - name: Verify Local adjustments focus, loading and recovery in Chromium on macOS
+        run: npx playwright test local-mask-focus.spec.js local-mask-loading.spec.js local-mask-recovery.spec.js local-mask-feedback.spec.js local-mask-reachability.spec.js --browser=chromium
         working-directory: e2e
-      - name: Verify Local adjustments focus in Firefox on macOS
-        run: npx playwright test local-mask-focus.spec.js --browser=firefox
+      - name: Verify Local adjustments focus, loading and recovery in Firefox on macOS
+        run: npx playwright test local-mask-focus.spec.js local-mask-loading.spec.js local-mask-recovery.spec.js local-mask-feedback.spec.js local-mask-reachability.spec.js --browser=firefox
         working-directory: e2e
   test:
     if: github.event_name != 'workflow_dispatch' && github.event.action != 'labeled'
@@ -102,6 +102,6 @@ jobs:
         working-directory: e2e
       - run: npm test
         working-directory: e2e
-      - name: Verify Local adjustments focus in Firefox on Linux
-        run: npx playwright test local-mask-focus.spec.js --browser=firefox
+      - name: Verify Local adjustments focus, loading and recovery in Firefox on Linux
+        run: npx playwright test local-mask-focus.spec.js local-mask-loading.spec.js local-mask-recovery.spec.js local-mask-feedback.spec.js local-mask-reachability.spec.js --browser=firefox
         working-directory: e2e
