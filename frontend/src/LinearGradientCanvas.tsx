@@ -1,5 +1,5 @@
 import { useId, useRef, useState, useLayoutEffect, type KeyboardEvent, type PointerEvent } from 'react';
-import type { LocalMask, Point } from './types';
+import type { GradientMask as LocalMask, Point } from './types';
 import { gradientGeometry, moveLinearMask, type GradientHandle } from './local-masks';
 export interface LinearGradientCanvasProps {
   mask: LocalMask | null; width: number; height: number; src: string; filename: string;

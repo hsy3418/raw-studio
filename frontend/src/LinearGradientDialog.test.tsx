@@ -32,6 +32,16 @@ function props(): LinearGradientDialogProps {
   return { image: { id: 'a', record_token: 'token-a', filename: 'a.jpg', width: 200, height: 100, is_raw: false, created_at: '', adjustments: defaults() }, adjustments: defaults(), disabled: false, canUndo: false, canRedo: false, onChange: vi.fn(), onUndo: vi.fn(), onRedo: vi.fn(), onClose: vi.fn() };
 }
 
+it('brush placement help describes the available keyboard path, not nonexistent gradient handles', () => {
+  vi.spyOn(api, 'preview').mockImplementation(() => new Promise(() => {}));
+  const p = props(); p.adjustments.local_masks = { version: 1, items: [{ id: '00000000-0000-4000-8000-000000000001', name: 'Brush', kind: 'brush', enabled: true, inverted: false, exposure: 1, strokes: [] }] };
+  render(<LinearGradientDialog {...p} />);
+  const help = screen.getByText('Mask placement help').closest('details')!;
+  expect(help).not.toHaveTextContent('Focus a handle');
+  expect(help).not.toHaveTextContent('center coordinates');
+  expect(help).toHaveTextContent('Space');
+});
+
 it('keeps grouped Add before the reserved feedback slot through rendering, idle, updating and busy states', async () => {
   vi.useFakeTimers();
   const requests: { resolve: (value: Preview) => void }[] = [];
@@ -50,7 +60,8 @@ it('keeps grouped Add before the reserved feedback slot through rendering, idle,
   expect(controls.querySelector('legend')).toHaveTextContent('Local adjustments');
   expect(addRow?.parentElement).toBe(controls);
   expect(addRow?.previousElementSibling).toContainElement(screen.getByRole('combobox', { name: 'Local adjustment' }));
-  expect(addRow?.children).toHaveLength(2);
+  expect(addRow?.children).toHaveLength(3);
+  expect(screen.getByRole('button', { name: 'Add brush mask' }).parentElement).toBe(addRow);
   expect(linear.parentElement).toBe(addRow);
   expect(radial.parentElement).toBe(addRow);
   expect(addRow?.nextElementSibling).toBe(feedback);
@@ -60,7 +71,7 @@ it('keeps grouped Add before the reserved feedback slot through rendering, idle,
   expect(screen.getByRole('status')).toHaveTextContent('Rendering mask preview…');
   // The side column stays 300px on desktop; no width or cap is taken from the source stage.
   expect(css).toMatch(/\.linear-gradient-tool\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) 300px/s);
-  expect(css).toMatch(/\.linear-gradient-add-actions\s*\{[^}]*display:\s*grid[^}]*grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)[^}]*gap:\s*12px/s);
+  expect(css).toMatch(/\.linear-gradient-add-actions\s*\{[^}]*display:\s*grid[^}]*grid-template-columns:\s*repeat\(3, minmax\(0, 1fr\)\)[^}]*gap:\s*6px/s);
   expect(css).toMatch(/\.linear-gradient-feedback\s*\{[^}]*height:\s*132px/s);
   expect(css).toMatch(/\.linear-gradient-feedback\s*\{[^}]*contain:\s*size/s);
   expect(css).not.toMatch(/\.linear-gradient-preview-stage\s*>\s*(?:p|\[role="status"\])/);
@@ -427,7 +438,7 @@ it('provides numeric whole-gradient translation without changing its separation'
   expect(p.onChange).toHaveBeenLastCalledWith({ version: 1, items: [expect.objectContaining({ start: { x: .75, y: .65 }, end: { x: .75, y: .35 } })] });
   const y = screen.getByRole('spinbutton', { name: 'Linear mask center Y (%)' });
   fireEvent.change(y, { target: { value: '60' } }); fireEvent.blur(y);
-  const moved = vi.mocked(p.onChange).mock.lastCall![0].items[0]; expect(moved.start.y).toBeCloseTo(.75); expect(moved.end.y).toBeCloseTo(.45);
+  const moved = vi.mocked(p.onChange).mock.lastCall![0].items[0] as import('./types').GradientMask; expect(moved.start.y).toBeCloseTo(.75); expect(moved.end.y).toBeCloseTo(.45);
   await screen.findByTestId('linear-gradient-preview');
 });
 
@@ -657,7 +668,7 @@ it('commits one whole-group pointer edit and does not send previews during local
   expect(p.onChange).not.toHaveBeenCalled(); expect(preview).toHaveBeenCalledOnce();
   fireEvent.pointerUp(svg, { clientX: 140, clientY: 75 });
   expect(p.onChange).toHaveBeenCalledExactlyOnceWith({ version: 1, items: [{ ...a, start: { x: .7, y: .75 } }, b] });
-  const result = vi.mocked(p.onChange).mock.lastCall![0]; result.items[1].end.x = 0;
+  const result = vi.mocked(p.onChange).mock.lastCall![0]; (result.items[1] as import('./types').GradientMask).end.x = 0;
   expect(p.adjustments).toEqual(before);
 });
 

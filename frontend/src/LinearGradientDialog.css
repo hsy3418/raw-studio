@@ -22,7 +22,7 @@
   .gradient-handle:focus-visible .gradient-handle-dot { stroke: #f7c756; stroke-width: 4; }
   .gradient-handle[aria-disabled="true"] { cursor: default; opacity: .55; }
   .linear-gradient-controls { display: grid; gap: 12px; min-width: 0; border: 0; padding: 0; margin: 0; }
-  .linear-gradient-controls legend { font-size: 12px; color: var(--secondary); margin-bottom: 10px; }
+  .linear-gradient-controls legend { font-size: 12px; line-height: 14px; height: 28px; color: var(--secondary); margin-bottom: 0; }
   .linear-gradient-fields { display: grid; gap: 12px; }
   .linear-gradient-tool label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--secondary); min-width: 0; }
   .linear-gradient-tool select, .linear-gradient-tool input:not([type="checkbox"]) { width: 100%; min-width: 0; min-height: 36px; }
@@ -30,7 +30,13 @@
   .gradient-coordinate-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .gradient-coordinate-fields label { text-transform: capitalize; }
   .linear-gradient-tool .panel-note { grid-column: 1 / -1; font-size: 12px; line-height: 1.5; color: var(--secondary); margin: 0; }
-  .linear-gradient-add-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; min-width: 0; }
+  .linear-gradient-add-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; min-width: 0; }
+  .linear-gradient-add-actions > button { padding: 0 4px; min-width: 0; min-height: 34px; font-size: 12px; line-height: 16px; }
+  .brush-mask-canvas { cursor: crosshair; }
+  .brush-mask-canvas:focus-visible { outline: 2px solid #f7c756; outline-offset: 2px; }
+  .brush-budget { display: block; flex-shrink: 0; margin: 0; font-size: 12px; line-height: 14px; color: var(--secondary); }
+  .brush-validation { margin: 0; font-size: 12px; line-height: 16px; overflow: auto; min-height: 16px; max-height: 48px; }
+  .linear-gradient-feedback:has(.linear-gradient-preview-error) .brush-validation { max-height: 16px; flex-shrink: 0; }
   /* Always reserve feedback beside (mobile: below) the unchanged source stage.
      Content cannot grow this slot or move Add while a native click is in progress. */
   .linear-gradient-feedback { height: 132px; contain: size; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
@@ -52,6 +58,7 @@
     .linear-gradient-preview-panel { min-height: 140px; padding: 22px; }
     .linear-gradient-preview-stage, .linear-gradient-canvas { max-height: 42dvh; }
     .linear-gradient-tool input:not([type="checkbox"]), .linear-gradient-tool select, .linear-gradient-tool button { min-height: 44px; font-size: 16px; }
+    .linear-gradient-tool .linear-gradient-add-actions > button { font-size: 12px; line-height: 16px; }
     .linear-gradient-tool .gradient-checkbox { min-height: 44px; }
     .local-mask-help summary { min-height: 44px; }
     .local-mask-shell > .dialog-actions { gap: 8px; }

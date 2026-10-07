@@ -44,7 +44,7 @@ jobs:
       - run: npm run test:preview-worker
         working-directory: frontend
       - name: Verify native disk source access on macOS
-        run: uv run pytest backend/tests/test_folders.py backend/tests/test_folder_security.py backend/tests/test_folder_raw.py backend/tests/test_folder_review.py backend/tests/test_folder_browser.py backend/tests/test_browsing_previews.py backend/tests/test_browsing_races.py backend/tests/test_browsing_render.py backend/tests/test_browsing_orientation.py backend/tests/test_browsing_read_bounds.py backend/tests/test_preview_process.py backend/tests/test_culling.py backend/tests/test_comparison_cache.py backend/tests/test_inspection_regressions.py backend/tests/test_edit_transfer.py backend/tests/test_presets.py backend/tests/test_export_jobs.py backend/tests/test_export_storage.py backend/tests/test_export_native.py backend/tests/test_export_review.py backend/tests/test_export_contract.py backend/tests/test_export_admission_review.py backend/tests/test_export_lifecycle_blockers.py backend/tests/test_export_ownership.py backend/tests/test_export_metadata_ownership.py backend/tests/test_library_removal_guard.py backend/tests/test_duplicate_import.py backend/tests/test_recently_removed.py backend/tests/test_record_tokens.py backend/tests/test_trash_durability.py backend/tests/test_trash_integration.py backend/tests/test_trash_io_errors.py backend/tests/test_trash_purge.py backend/tests/test_trash_review_blockers.py backend/tests/test_trash_safety.py backend/tests/test_master_accounting.py backend/tests/test_local_masks.py backend/tests/test_local_masks_integration.py backend/tests/test_local_masks_export.py backend/tests/test_radial_masks.py backend/tests/test_radial_masks_integration.py -q
+        run: uv run pytest backend/tests/test_folders.py backend/tests/test_folder_security.py backend/tests/test_folder_raw.py backend/tests/test_folder_review.py backend/tests/test_folder_browser.py backend/tests/test_browsing_previews.py backend/tests/test_browsing_races.py backend/tests/test_browsing_render.py backend/tests/test_browsing_orientation.py backend/tests/test_browsing_read_bounds.py backend/tests/test_preview_process.py backend/tests/test_culling.py backend/tests/test_comparison_cache.py backend/tests/test_inspection_regressions.py backend/tests/test_edit_transfer.py backend/tests/test_presets.py backend/tests/test_export_jobs.py backend/tests/test_export_storage.py backend/tests/test_export_native.py backend/tests/test_export_review.py backend/tests/test_export_contract.py backend/tests/test_export_admission_review.py backend/tests/test_export_lifecycle_blockers.py backend/tests/test_export_ownership.py backend/tests/test_export_metadata_ownership.py backend/tests/test_library_removal_guard.py backend/tests/test_duplicate_import.py backend/tests/test_recently_removed.py backend/tests/test_record_tokens.py backend/tests/test_trash_durability.py backend/tests/test_trash_integration.py backend/tests/test_trash_io_errors.py backend/tests/test_trash_purge.py backend/tests/test_trash_review_blockers.py backend/tests/test_trash_safety.py backend/tests/test_master_accounting.py backend/tests/test_local_masks.py backend/tests/test_local_masks_integration.py backend/tests/test_local_masks_export.py backend/tests/test_radial_masks.py backend/tests/test_radial_masks_integration.py backend/tests/test_brush_masks.py backend/tests/test_brush_masks_integration.py -q
       - run: npm run build
         working-directory: frontend
       - run: npm ci
@@ -52,10 +52,10 @@ jobs:
       - run: npx playwright install chromium firefox
         working-directory: e2e
       - name: Verify Local adjustments focus, loading and recovery in Chromium on macOS
-        run: npx playwright test local-mask-focus.spec.js local-mask-loading.spec.js local-mask-recovery.spec.js local-mask-feedback.spec.js local-mask-reachability.spec.js --browser=chromium
+        run: npx playwright test brush-mask.spec.js brush-geometry.spec.js brush-performance.spec.js local-mask-focus.spec.js local-mask-loading.spec.js local-mask-recovery.spec.js local-mask-feedback.spec.js local-mask-reachability.spec.js --browser=chromium
         working-directory: e2e
       - name: Verify Local adjustments focus, loading and recovery in Firefox on macOS
-        run: npx playwright test local-mask-focus.spec.js local-mask-loading.spec.js local-mask-recovery.spec.js local-mask-feedback.spec.js local-mask-reachability.spec.js --browser=firefox
+        run: npx playwright test brush-mask.spec.js brush-geometry.spec.js brush-performance.spec.js local-mask-focus.spec.js local-mask-loading.spec.js local-mask-recovery.spec.js local-mask-feedback.spec.js local-mask-reachability.spec.js --browser=firefox
         working-directory: e2e
   test:
     if: github.event_name != 'workflow_dispatch' && github.event.action != 'labeled'
@@ -103,5 +103,5 @@ jobs:
       - run: npm test
         working-directory: e2e
       - name: Verify Local adjustments focus, loading and recovery in Firefox on Linux
-        run: npx playwright test local-mask-focus.spec.js local-mask-loading.spec.js local-mask-recovery.spec.js local-mask-feedback.spec.js local-mask-reachability.spec.js --browser=firefox
+        run: npx playwright test brush-mask.spec.js brush-geometry.spec.js brush-performance.spec.js local-mask-focus.spec.js local-mask-loading.spec.js local-mask-recovery.spec.js local-mask-feedback.spec.js local-mask-reachability.spec.js --browser=firefox
         working-directory: e2e

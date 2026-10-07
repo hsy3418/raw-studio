@@ -37,7 +37,7 @@ def render_thumbnail(folder, record):
 def cache_key(record):
     # Linked IDs are path-stable, but delete/reindex replaces their preview.
     edits = Adjustments(**record["adjustments"]).model_dump()
-    version = ["thumbnail-v6-linear-local-masks", ENGINE_VERSION, record["id"], edits, record_token(record)]
+    version = ["thumbnail-v7-brush-local-masks", ENGINE_VERSION, record["id"], edits, record_token(record)]
     if record.get("source", {}).get("kind") == "linked":
         version.append(record["source"])
     return hashlib.sha256(json.dumps(version, sort_keys=True).encode()).hexdigest().encode()
