@@ -5,7 +5,7 @@ it('creates and strictly round-trips an independent feathered radial mask', () =
   const mask = createRadialMask([]);
   expect(mask).toMatchObject({ kind: 'radial', name: 'Radial mask 1', start: { x: .25, y: .25 }, end: { x: .75, y: .75 }, exposure: 1, feather: .5 });
   const result = validateLocalMasks({ version: 1, items: [mask] });
-  expect(result.items[0]).toEqual(mask); result.items[0].start.x = .1; expect(mask.start.x).toBe(.25);
+  expect(result.items[0]).toEqual(mask); (result.items[0] as import('./types').GradientMask).start.x = .1; expect(mask.start.x).toBe(.25);
   expect(createRadialMask([mask]).name).toBe('Radial mask 2');
 });
 

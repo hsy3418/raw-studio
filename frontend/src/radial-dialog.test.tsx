@@ -65,7 +65,7 @@ it('uses source-sized ellipse overlay, staged feather and shared one-patch histo
   p.adjustments = { ...p.adjustments, local_masks: vi.mocked(p.onChange).mock.lastCall![0] }; mounted.rerender(<LinearGradientDialog {...p} />);
   expect(p.adjustments.local_masks!.items[0]).toMatchObject({ feather: .8 });
   const handle = screen.getByRole('button', { name: 'Resize radial mask top-left' }); fireEvent.keyDown(handle, { key: 'ArrowRight', shiftKey: true });
-  expect(p.onChange).toHaveBeenCalledTimes(2); expect(vi.mocked(p.onChange).mock.lastCall![0].items[0].start.x).toBeCloseTo(.251);
+  expect(p.onChange).toHaveBeenCalledTimes(2); expect((vi.mocked(p.onChange).mock.lastCall![0].items[0] as import('./types').GradientMask).start.x).toBeCloseTo(.251);
   fireEvent.click(screen.getByRole('checkbox', { name: 'Show mask overlay' })); expect(screen.queryByTestId('linear-gradient-overlay')).not.toBeInTheDocument();
   expect(p.onChange).toHaveBeenCalledTimes(2);
 });
@@ -80,11 +80,11 @@ it.each(['disable', 'history', 'identity', 'escape'] as const)('discards radial 
 });
 it('rounds numeric display only and never changes saved precision on untouched blur', async () => {
   vi.spyOn(api, 'preview').mockResolvedValue(rendered); const p = props();
-  p.adjustments.local_masks!.items[0].start.x = .33333333333333;
+  (p.adjustments.local_masks!.items[0] as import('./types').GradientMask).start.x = .33333333333333;
   render(<LinearGradientDialog {...p} />); await screen.findByTestId('linear-gradient-preview');
   const field = screen.getByRole('spinbutton', { name: 'Radial mask start X (%)' });
   expect(field).toHaveValue(33.333); fireEvent.blur(field); expect(p.onChange).not.toHaveBeenCalled();
-  expect(p.adjustments.local_masks!.items[0].start.x).toBe(.33333333333333);
+  expect((p.adjustments.local_masks!.items[0] as import('./types').GradientMask).start.x).toBe(.33333333333333);
 });
 it('shares the eight-mask limit across types and keeps invalid feather/bounds unsaved', async () => {
   vi.spyOn(api, 'preview').mockResolvedValue(rendered); const p = props(); p.adjustments.local_masks!.items.push(...Array.from({ length: 7 }, () => createLinearMask([])));

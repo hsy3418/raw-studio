@@ -40,7 +40,8 @@ describe('local mask defaults', () => {
 });
 
 
-describe('local mask editor lifecycle', () => {
+describe.each(['linear', 'brush'] as const)('local mask editor lifecycle: %s', kind => {
+  const masks = (): LocalMasks => ({ version: 1, items: [kind === 'brush' ? { id: '11111111-1111-4111-8111-111111111111', name: 'Sky', kind: 'brush', enabled: true, inverted: false, exposure: -1, strokes: [{ operation: 'add', radius: .05, feather: .5, points: [{ x: 300000, y: 500000 }, { x: 700000, y: 500000 }] }, { operation: 'erase', radius: .02, feather: .4, points: [{ x: 500000, y: 500000 }] }] } : { id: '11111111-1111-4111-8111-111111111111', name: 'Sky', kind: 'linear', enabled: true, inverted: false, start: { x: .5, y: .65 }, end: { x: .5, y: .35 }, exposure: -1 }] });
   let editor: Editor;
   beforeEach(() => { vi.useFakeTimers(); });
   afterEach(() => { editor?.dispose(); vi.useRealTimers(); sessionStorage.clear(); });
@@ -152,7 +153,8 @@ describe('local mask editor lifecycle', () => {
     const expected = structuredClone(image.adjustments);
     await load([image]);
     editor.change({ exposure: 1 });
-    image.adjustments.local_masks.items[0].start.y = 0.9;
+    const item = image.adjustments.local_masks.items[0];
+    if (item.kind === 'brush') item.strokes[0].points[0].y = 900000; else item.start.y = .9;
     editor.undo();
     expect(editor.getSnapshot().adjustments).toEqual(expected);
   });
@@ -160,7 +162,8 @@ describe('local mask editor lifecycle', () => {
     await load();
     const group = masks(); const expected = structuredClone(group);
     editor.change({ local_masks: group });
-    group.items[0].start.x = 0.2;
+    const item = group.items[0];
+    if (item.kind === 'brush') item.strokes[0].points[0].x = 200000; else item.start.x = .2;
     group.items[0].name = 'Changed outside editor';
     expect(editor.getSnapshot().adjustments?.local_masks).toEqual(expected);
     editor.undo(); expect(editor.getSnapshot().adjustments?.local_masks).toEqual(identityLocalMasks());

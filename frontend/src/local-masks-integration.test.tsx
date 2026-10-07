@@ -99,7 +99,7 @@ it('commits one pointer release through editor.change, preserving Frame and one-
   fireEvent.pointerMove(canvas, { clientX: 260, clientY: 170 });
   expect(change).not.toHaveBeenCalled();
   fireEvent.pointerUp(canvas, { clientX: 300, clientY: 180 });
-  const expected = structuredClone(original); expected.local_masks!.items[0].start = { x: .7, y: .75 };
+  const expected = structuredClone(original); (expected.local_masks!.items[0] as import('./types').GradientMask).start = { x: .7, y: .75 };
   expect(change).toHaveBeenCalledExactlyOnceWith({ local_masks: expected.local_masks });
   await waitFor(() => expect(images[0].adjustments).toEqual(expected));
   const save = fetchMock.mock.calls.filter(([url]) => url.endsWith('/adjustments')).at(-1)!;

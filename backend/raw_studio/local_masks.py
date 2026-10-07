@@ -7,8 +7,44 @@ raster, source mutation, resampling of exposure, or added spatial-filter halo.
 import numpy as np
 
 
+def brush_weight(item, x, y, width, height):
+    """Exact capsule samples on an existing bounded output tile, no mask raster."""
+    weight = np.zeros(np.broadcast_shapes(x.shape, y.shape), dtype=np.float64)
+    xmin, xmax, ymin, ymax = x.min(), x.max(), y.min(), y.max()
+    for stroke in item.strokes:
+        coverage = np.zeros_like(weight)
+        points = [(p.x / 1000000 * width, p.y / 1000000 * height) for p in stroke.points]
+        for a, b in zip(points, points[1:] or points):
+            ax, ay = a
+            bx, by = b
+            r = stroke.radius
+            if xmax < min(ax, bx) - r or xmin > max(ax, bx) + r or ymax < min(ay, by) - r or ymin > max(ay, by) + r:
+                continue
+            dx, dy = bx - ax, by - ay
+            length = dx * dx + dy * dy
+            t = np.clip(((x - ax) * dx + (y - ay) * dy) / length, 0, 1) if length else 0
+            distance = np.hypot(x - ax - t * dx, y - ay - t * dy)
+            if stroke.feather == 0:
+                segment = (distance <= r).astype(np.float64)
+            else:
+                # Normalize before feathering: r*feather can underflow for a
+                # valid positive subnormal. Divide only in the open transition
+                # band, keeping the exterior/edge exactly zero and interior one.
+                gap = (r - distance) / r
+                segment = (gap >= stroke.feather).astype(np.float64)
+                np.divide(gap, stroke.feather, out=segment,
+                          where=(gap > 0) & (gap < stroke.feather))
+            np.maximum(coverage, segment, out=coverage)
+        if stroke.operation == "erase":
+            weight *= 1 - coverage
+        else:
+            np.maximum(weight, coverage, out=weight)
+    return 1 - weight if item.inverted and item.strokes else weight
+
+
 def exposure_multiplier(framed, masks, rows, columns):
-    active = [item for item in masks.items if item.enabled and item.exposure != 0]
+    active = [item for item in masks.items if item.enabled and item.exposure != 0
+              and (item.kind != "brush" or item.strokes)]
     if not active:
         return None
     for span, limit in ((rows, framed.height), (columns, framed.width)):
@@ -30,6 +66,10 @@ def exposure_multiplier(framed, masks, rows, columns):
     x, y = x / scale, y / scale
     ev = np.zeros((rows.stop - rows.start, columns.stop - columns.start), dtype=np.float64)
     for item in active:
+        if item.kind == "brush":
+            weight = brush_weight(item, x, y, width / scale, height / scale)
+            ev += item.exposure * weight
+            continue
         ax, ay = item.start.x * width / scale, item.start.y * height / scale
         dx = item.end.x * width / scale - ax
         dy = item.end.y * height / scale - ay

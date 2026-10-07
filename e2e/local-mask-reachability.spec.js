@@ -60,7 +60,7 @@ for (const scenario of scenarios) for (const state of ['pending', 'loaded', 'fai
         await expect.soft(dialog.getByRole('alert')).toHaveText('Mask preview unavailable.');
       }
       const measurements = [];
-      for (const name of ['Add linear mask', 'Add radial mask', ...(state.includes('failure') ? ['Retry mask preview'] : []), 'Close dialog', 'Done']) {
+      for (const name of ['Add linear mask', 'Add radial mask', 'Add brush mask', ...(state.includes('failure') ? ['Retry mask preview'] : []), 'Close dialog', 'Done']) {
         const button = dialog.getByRole('button', { name, exact: true });
         const m = await button.evaluate(b => {
           const r = b.getBoundingClientRect(), body = b.closest('dialog').querySelector('.local-mask-scroll');

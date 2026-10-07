@@ -41,7 +41,7 @@ it('validates the exact group shape and returns deeply independent trimmed names
   const input = { version: 1, items: [item] };
   const parsed = validateLocalMasks(input);
   expect(parsed).toEqual({ version: 1, items: [{ ...item, name: 'Sky 🌅' }] });
-  parsed.items[0].start.x = 0; expect(item.start.x).toBe(.5);
+  (parsed.items[0] as import('./types').GradientMask).start.x = 0; expect(item.start.x).toBe(.5);
 });
 
 it.each([

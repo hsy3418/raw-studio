@@ -1,4 +1,4 @@
-# Linear and radial local exposure adjustments
+# Linear, radial and brush local exposure adjustments
 
 In Develop, open **Local adjustments → Add linear mask**. A new gradient darkens the upper part of the photograph by up to one stop. This is a manual exposure tool, not automatic sky selection.
 
@@ -35,9 +35,17 @@ Full-resolution inspection and unresized PNG export share the same analytic fiel
 
 Short **Feather** and kind-specific **Invert** explanations sit beside their controls and are associated with them for screen readers. Longer **Mask placement help** is collapsed initially. The dialog body scrolls separately from its header and Undo/Redo/**Done** actions. New masks are named `Linear mask N` or `Radial mask N`; existing names are preserved.
 
+## Paint and erase a brush mask
+
+Choose **Add brush mask**, then paint short strokes on the photograph. A new mask starts empty with +1 EV; nothing changes until you paint. **Brush operation → Erase** removes coverage from this mask, not the photo or other masks. Size and feather apply to the next stroke. Feather 0% is hard; 100% fades from the stroke center. Invert complements the composed field; an empty stroke list stays empty.
+
+Focus the photo and use arrows (Shift for finer movement), then Space to stamp at the visible ring. Each release/stamp is one history step; Escape cancels a held stroke. Preview updates wait for release. The pink overlay includes the feathered coverage and erased gaps, rather than just the outline.
+
+This deliberately bounded tool allows **64 geometry points and 32 strokes across all brush masks in one photo**, including disabled and zero-EV masks, not per mask. The controls heading shows remaining geometry/stroke capacity while drawing, including the pending endpoint. New strokes consume every received sample but construct a centreline within **2% of brush radius plus half a coordinate-quantum diagonal** of the received sample polyline. This explicitly supersedes raw-sample preservation; existing saved strokes are not resampled. Tiny loops may collapse, different hardware sequences can use different counts, and long or complex strokes can still exceed the limit. A whole over-budget or out-of-photo stroke is rejected without saving a partial path. Undo or Delete mask recovers capacity; use linear/radial masks for broad coverage. Hard edges and very small feather have no uniformly small pixel-error guarantee; erasure errors can accumulate. See the [exact construction contract, proof, evidence and limitations](BRUSH-MASKS.md).
+
 ## Limits
 
-The current slices of [#13](https://github.com/hsy3418/raw-studio/issues/13) implement linear and radial exposure masks. Brush/eraser, range masks, other per-mask adjustments and AI selection remain future work; #13 is not closed by these slices. It neither improves RAW highlight reconstruction nor validates a new camera mode.
+The current source implements linear, radial and bounded brush/eraser exposure masks. Brush/eraser is locally implemented, not yet independently reviewed or published. Range masks, other per-mask adjustments and AI selection remain future work. Issue #13 was closed prematurely; this document does not claim its wider acceptance or change remote issue state. These tools neither improve RAW highlight reconstruction nor validate a new camera mode.
 
 Ellipse bounds cannot extend outside the source photograph. A resize past the minimum span restores the original shape rather than clamping the corner; center-plus-size controls remain deferred.
 

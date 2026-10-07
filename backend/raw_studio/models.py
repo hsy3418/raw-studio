@@ -83,8 +83,6 @@ class LocalMaskBase(StrictModel):
     name: str = Field(strict=True)
     enabled: StrictBool
     inverted: StrictBool
-    start: LocalMaskPoint
-    end: LocalMaskPoint
     exposure: float = Field(ge=-4, le=4, strict=True)
 
     @field_validator("id")
@@ -106,7 +104,12 @@ class LocalMaskBase(StrictModel):
         return value
 
 
-class LocalMask(LocalMaskBase):
+class GradientMaskBase(LocalMaskBase):
+    start: LocalMaskPoint
+    end: LocalMaskPoint
+
+
+class LocalMask(GradientMaskBase):
     kind: Literal["linear"]
 
     @model_validator(mode="after")
@@ -116,7 +119,7 @@ class LocalMask(LocalMaskBase):
         return self
 
 
-class RadialMask(LocalMaskBase):
+class RadialMask(GradientMaskBase):
     kind: Literal["radial"]
     feather: float = Field(ge=0, le=1, strict=True)
 
@@ -127,9 +130,26 @@ class RadialMask(LocalMaskBase):
         return self
 
 
+class BrushPoint(StrictModel):
+    x: int = Field(ge=0, le=1000000, strict=True)
+    y: int = Field(ge=0, le=1000000, strict=True)
+
+
+class BrushStroke(StrictModel):
+    operation: Literal["add", "erase"]
+    radius: float = Field(ge=.001, le=.1, strict=True)
+    feather: float = Field(ge=0, le=1, strict=True)
+    points: list[BrushPoint] = Field(min_length=1, max_length=64)
+
+
+class BrushMask(LocalMaskBase):
+    kind: Literal["brush"]
+    strokes: list[BrushStroke] = Field(max_length=32)
+
+
 class LocalMasks(StrictModel):
     version: Literal[1]
-    items: list[Annotated[LocalMask | RadialMask, Field(discriminator="kind")]] = Field(max_length=8)
+    items: list[Annotated[LocalMask | RadialMask | BrushMask, Field(discriminator="kind")]] = Field(max_length=8)
 
     @field_validator("version", mode="before")
     @classmethod
@@ -141,6 +161,9 @@ class LocalMasks(StrictModel):
     @field_validator("items")
     @classmethod
     def unique_ids(cls, items):
+        strokes = [stroke for item in items if item.kind == "brush" for stroke in item.strokes]
+        if len(strokes) > 32 or sum(len(stroke.points) for stroke in strokes) > 64:
+            raise ValueError("Use at most 32 strokes and 64 vertices across all brush masks")
         if len({UUID(item.id) for item in items}) != len(items):
             raise ValueError("Mask IDs must be unique")
         return items

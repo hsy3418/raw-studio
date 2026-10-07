@@ -27,9 +27,12 @@ export interface Detail { luminance: number; color: number; sharpening: number }
 export const identityDetail = (): Detail => ({ luminance: 0, color: 0, sharpening: 0 });
 interface LocalMaskBase {
   id: string; name: string; enabled: boolean; inverted: boolean;
-  start: Point; end: Point; exposure: number;
+  exposure: number;
 }
-export type LocalMask = LocalMaskBase & ({ kind: 'linear' } | { kind: 'radial'; feather: number });
+export type GradientMask = LocalMaskBase & { start: Point; end: Point } & ({ kind: 'linear' } | { kind: 'radial'; feather: number });
+export interface BrushStroke { operation: 'add' | 'erase'; radius: number; feather: number; points: Point[] }
+export interface BrushMask extends LocalMaskBase { kind: 'brush'; strokes: BrushStroke[] }
+export type LocalMask = GradientMask | BrushMask;
 export interface LocalMasks { version: 1; items: LocalMask[] }
 export const identityLocalMasks = (): LocalMasks => ({ version: 1, items: [] });
 export interface Adjustments {

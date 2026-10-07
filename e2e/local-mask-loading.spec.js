@@ -22,7 +22,7 @@ async function geometry(dialog, name) {
 }
 
 for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) {
-  for (const kind of ['linear', 'radial']) {
+  for (const kind of ['linear', 'radial', 'brush']) {
     for (const arrival of ['initial', 'loaded control', 'retry']) {
       test(`${kind} Add survives ${arrival} preview arrival at ${viewport.width}px`, async ({ page, request, browser, browserName }, testInfo) => {
         let image, release = () => {}, responseHeld = false, intercepted = 0;
@@ -121,7 +121,7 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
           };
           await expect.poll(async () => (await saved()).items.length).toBe(1);
           evidence.persisted = await saved();
-          const expected = kind === 'linear'
+          const expected = kind === 'brush' ? { name: 'Brush mask 1', kind, strokes: [], exposure: 1 } : kind === 'linear'
             ? { name: 'Linear mask 1', kind, start: { x: .5, y: .65 }, end: { x: .5, y: .35 }, exposure: -1 }
             : { name: 'Radial mask 1', kind, start: { x: .25, y: .25 }, end: { x: .75, y: .75 }, exposure: 1, feather: .5 };
           expect(evidence.persisted).toEqual({ version: 1, items: [{ id: expect.stringMatching(/^[0-9a-f-]{36}$/i),

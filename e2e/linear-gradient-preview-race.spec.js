@@ -26,10 +26,12 @@ for (const kind of ['linear', 'radial']) test(`a delayed latest locating preview
   });
   const ev=d.getByRole('spinbutton',{name:'Mask exposure (EV)',exact:true});await ev.fill('-1.5');await ev.press('Enter');await expect.poll(()=>held.length).toBe(1);
   const handle=page.getByTestId('linear-gradient-start');await handle.scrollIntoViewIfNeeded();const b=await handle.boundingBox();expect(b).not.toBeNull();
+  await surface.evaluate(svg=>svg.addEventListener('pointerdown',event=>{window.nativeMaskPointer=event.pointerId;},{capture:true,once:true}));
   await page.mouse.move(b.x+b.width/2,b.y+b.height/2);await page.mouse.down();await page.mouse.move(b.x+b.width/2+30,b.y+b.height/2,{steps:5});
-  expect(await surface.evaluate(svg=>svg.hasPointerCapture(1))).toBe(true);
+  expect(await surface.evaluate(svg=>svg.hasPointerCapture(window.nativeMaskPointer))).toBe(true);
+  expect(Number.isInteger(await page.evaluate(()=>window.nativeMaskPointer))).toBe(true);
   release();await expect.poll(()=>preview.getAttribute('src')).not.toBe(old);await expect.poll(()=>preview.evaluate(i=>i.complete&&i.naturalWidth>0)).toBe(true);
-  expect(await surface.evaluate(svg=>svg.hasPointerCapture(1))).toBe(true);
+  expect(await surface.evaluate(svg=>svg.hasPointerCapture(window.nativeMaskPointer))).toBe(true);
   await page.mouse.up();await expect.poll(async()=> (await settings()).local_masks.items[0].start.x).toBeGreaterThan(original.start.x);
   expect((await settings()).local_masks.items[0].end).toEqual(original.end);
   expect((await settings()).local_masks.items[0].exposure).toBe(-1.5);

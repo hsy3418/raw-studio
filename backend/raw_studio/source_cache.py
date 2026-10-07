@@ -4,12 +4,24 @@ Only float32 upright linear RGB decoded from an *original* is cached. Derived
 masters already have a read-only float32 mapping and are never duplicated here.
 Only one cache mapping stays open; callers must finish using it before load or
 discard. Cache failure falls back to decoded pixels, never another photo's data.
+
+Every reuse hashes the entire payload, including active mappings. Publication
+compares the file against the intended NPY header/pixels, not a digest first
+learned from possibly damaged disk bytes. These are disposable-cache integrity
+checks, separate from original-source validation: no authentication is provided
+against an actor rewriting both descriptor and payload. A held read-only fd
+prevents hash/map pathname substitution; pre/post fstat and pathname checks
+reject observed races, not concurrent same-inode writes after/during validation.
+There is no filesystem snapshot/atomicity guarantee. Callers must not mutate
+cache files or retain mapped views across load/discard.
 """
 
+import hashlib
 import json
 import logging
 import os
 import shutil
+import stat as stat_module
 import threading
 from io import BytesIO
 
@@ -29,7 +41,8 @@ SOURCE_TEMP = "source.tmp.npy"
 DESCRIPTOR_TEMP = "cache.tmp.json"
 SLOTS = ((SOURCE, DESCRIPTOR), ("source-2.npy", "cache-2.json"))
 MAX_PAYLOAD_BYTES = MAX_PIXELS * 3 * 4 + 4096
-VERSION = "inspection-source-v1"
+VERSION = "inspection-source-v2"
+HASH_CHUNK_BYTES = 1024 * 1024
 MAX_DESCRIPTOR_BYTES = 4096
 
 
@@ -37,6 +50,34 @@ def source_identity(path):
     """Stat identity that changes whenever the decoded original could differ."""
     info = path.stat()
     return [info.st_size, info.st_mtime_ns, info.st_ino, info.st_dev, info.st_ctime_ns]
+
+
+def payload_digest(stream, size):
+    """Hash the entire NPY in bounded reads; never allocate a pixel-sized copy."""
+    digest = hashlib.sha256()
+    stream.seek(0)
+    remaining = size
+    while remaining:
+        block = stream.read(min(HASH_CHUNK_BYTES, remaining))
+        if not block:
+            raise OSError("Incomplete cache payload")
+        digest.update(block)
+        remaining -= len(block)
+    if stream.read(1):
+        raise OSError("Oversized cache payload")
+    return digest.hexdigest()
+
+
+def array_digest(linear, header):
+    """Digest the intended NPY serialization without copying the full array."""
+    digest = hashlib.sha256(header.getbuffer())
+    order = "F" if linear.flags.f_contiguous and not linear.flags.c_contiguous else "C"
+    with np.nditer(linear, flags=["external_loop", "buffered", "zerosize_ok"],
+                   order=order, buffersize=HASH_CHUNK_BYTES // linear.itemsize) as chunks:
+        for chunk in chunks:
+            # Noncontiguous inputs need at most one bounded iterator buffer.
+            digest.update(chunk.tobytes())
+    return digest.hexdigest()
 
 
 class SourceCache:
@@ -47,6 +88,7 @@ class SourceCache:
         self.directory = storage / DIRECTORY
         self.lock = threading.Lock()
         self.mapping = None
+        self.payload_stream = None
         self.key = None
         self.payload_identity = None
         self.slot = None
@@ -61,7 +103,10 @@ class SourceCache:
                 mapping.close()
             except (BufferError, ValueError):  # pragma: no cover - platform dependent
                 pass
+        if self.payload_stream is not None:
+            self.payload_stream.close()
         self.mapping = None
+        self.payload_stream = None
         self.key = None
         self.payload_identity = None
         self.slot = None
@@ -101,28 +146,76 @@ class SourceCache:
             return source_identity(self.directory / SLOTS[slot][0])
         except OSError:
             return None
-        # ctime detects in-place writes even if old mtime is restored. This is
-        # corruption detection, not protection against forging both files.
+
+    def _open_payload(self, slot):
+        # Hold the same read-only inode through hashing, header read and mmap.
+        # O_NONBLOCK lets a substituted FIFO fail the regular-file check safely.
+        if self.directory.is_symlink():
+            raise OSError("Cache directory is a symlink")
+        fd = os.open(self.directory / SLOTS[slot][0],
+                     os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        try:
+            if not stat_module.S_ISREG(os.fstat(fd).st_mode):
+                raise OSError("Cache payload is not a regular file")
+            return os.fdopen(fd, "rb")
+        except BaseException:
+            os.close(fd)
+            raise
+
+    def _stream_identity(self, stream):
+        info = os.fstat(stream.fileno())
+        return [info.st_size, info.st_mtime_ns, info.st_ino, info.st_dev, info.st_ctime_ns]
+
+    def _payload_matches(self, stream, slot, expected):
+        identity = self._stream_identity(stream)
+        return (
+            identity == expected.get("payload_stat")
+            and 0 < identity[0] <= MAX_PAYLOAD_BYTES
+            and identity[0] == expected.get("bytes")
+            and self._payload_identity(slot) == identity
+            and payload_digest(stream, identity[0]) == expected.get("sha256")
+            and self._stream_identity(stream) == identity
+            and self._payload_identity(slot) == identity
+        )
 
     def _load_published(self, slot, expected):
-        payload = self.directory / SLOTS[slot][0]
-        identity = self._payload_identity(slot)
-        if identity is None or identity != expected.get("payload_stat"):
-            return None
-        # Exact size: mapping a truncated payload could fault with SIGBUS.
-        if identity[0] > MAX_PAYLOAD_BYTES or identity[0] != expected.get("bytes"):
-            return None
+        stream, array = None, None
         try:
-            array = np.load(payload, mmap_mode="r", allow_pickle=False)
+            stream = self._open_payload(slot)
+            if not self._payload_matches(stream, slot, expected):
+                return None
+            stream.seek(0)
+            prefix = stream.read(10)
+            if len(prefix) != 10 or prefix[:8] != b"\x93NUMPY\x01\x00":
+                return None
+            header_size = int.from_bytes(prefix[8:], "little")
+            if not 0 < header_size <= MAX_DESCRIPTOR_BYTES:
+                return None
+            # NumPy checks max_header_size only AFTER reading the header. Bound
+            # the declared length first, and accept only our written NPY v1.0.
+            header = BytesIO(prefix[8:] + stream.read(header_size))
+            shape, fortran, dtype = np.lib.format.read_array_header_1_0(header)
+            if dtype != np.float32 or list(shape) != expected["shape"]:
+                return None
+            offset = stream.tell()
+            if offset + shape[0] * shape[1] * shape[2] * 4 != expected["bytes"]:
+                return None
+            array = np.memmap(stream, dtype=dtype, mode="r", offset=offset,
+                              shape=shape, order="F" if fortran else "C")
+            if (self._stream_identity(stream) != expected["payload_stat"]
+                    or self._payload_identity(slot) != expected["payload_stat"]):
+                return None
+            self.payload_identity = expected["payload_stat"]
+            self.payload_stream = stream
+            return array
         except (OSError, ValueError, EOFError):
             return None
-        if array.dtype != np.float32 or array.ndim != 3 or list(array.shape) != expected["shape"]:
-            mapping = getattr(array, "_mmap", None)
-            if mapping is not None:
-                mapping.close()
-            return None
-        self.payload_identity = identity
-        return array
+        finally:
+            if stream is not self.payload_stream:
+                if array is not None:
+                    array._mmap.close()
+                if stream is not None:
+                    stream.close()
 
     def _touch(self, slot):
         self.lru.remove(slot)
@@ -151,6 +244,7 @@ class SourceCache:
         required = linear.nbytes + header.tell()
         if required > MAX_PAYLOAD_BYTES:
             raise OSError("Decoded payload exceeds cache budget")
+        expected["sha256"] = array_digest(linear, header)
         # Replace an invalid/changed version of this source in its own slot.
         for slot in range(len(SLOTS)):
             stored = self._read_descriptor(slot)
@@ -181,7 +275,10 @@ class SourceCache:
                 os.fsync(stream.fileno())
             expected["bytes"] = payload_temp.stat().st_size
             os.replace(payload_temp, self.directory / SLOTS[slot][0])
-            expected["payload_stat"] = self._payload_identity(slot)
+            with self._open_payload(slot) as stream:
+                expected["payload_stat"] = self._stream_identity(stream)
+                if not self._payload_matches(stream, slot, expected):
+                    raise OSError("Cache write failed integrity validation")
             descriptor = json.dumps(expected, allow_nan=False)
             if len(descriptor) > MAX_DESCRIPTOR_BYTES:  # JSON is ASCII-escaped.
                 raise OSError("Cache descriptor exceeds budget")
@@ -211,10 +308,16 @@ class SourceCache:
                 and self.key is not None
                 and (self.key["image_id"], self.key["stat"]) == (image_id, stat)
                 and self.payload_identity is not None
+                and self.payload_stream is not None
+                and self._read_descriptor(self.slot) == self.key
                 and self._payload_identity(self.slot) == self.payload_identity
             ):
-                # Reject external truncation/replacement before touching pixels.
-                return self.mapping
+                # Stat identity alone cannot detect same-identity byte damage.
+                try:
+                    if self._payload_matches(self.payload_stream, self.slot, self.key):
+                        return self.mapping
+                except OSError:
+                    pass
             self.discard()
             for slot in range(len(SLOTS)):
                 stored = self._read_descriptor(slot)
@@ -248,10 +351,12 @@ class SourceCache:
             try:
                 slot = self._publish(linear, entry)
             except OSError as exc:
+                self._close()  # Preserve LRU accounting, not active-map state.
                 logger.warning("Inspection source cache unavailable (%s)", type(exc).__name__)
                 return linear
             mapped = self._load_published(slot, entry)
-            if mapped is None:  # pragma: no cover - concurrent external damage
+            if mapped is None:
+                self._close()
                 return linear
             self.mapping, self.key = mapped, entry
             return mapped
@@ -271,10 +376,24 @@ class SourceCache:
             isinstance(stored, dict)
             and stored.get("version") == VERSION
             and isinstance(stored.get("image_id"), str)
-            and isinstance(stored.get("stat"), list)
+            and len(stored["image_id"]) <= 128
+            and all(isinstance(stored.get(key), list)
+                    and len(stored[key]) == 5
+                    and all(type(value) is int for value in stored[key])
+                    for key in ("stat", "payload_stat"))
             and isinstance(stored.get("shape"), list)
+            and len(stored["shape"]) == 3
+            and all(type(value) is int and 0 < value <= MAX_PIXELS
+                    for value in stored["shape"])
+            and stored["shape"][2] == 3
+            and stored["shape"][0] * stored["shape"][1] <= MAX_PIXELS
             and stored.get("dtype") == "float32"
-            and isinstance(stored.get("bytes"), int)
+            and type(stored.get("bytes")) is int
+            and 0 < stored["bytes"] <= MAX_PAYLOAD_BYTES
+            and stored["payload_stat"][0] == stored["bytes"]
+            and isinstance(stored.get("sha256"), str)
+            and len(stored["sha256"]) == 64
+            and all(char in "0123456789abcdef" for char in stored["sha256"])
         ):
             return stored
         return None
